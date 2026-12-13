@@ -9,13 +9,13 @@ const COLUMNS: { column: Column; title: string; hint: string }[] = [
 function GroupRow({ group, names }: { group: Group; names: string }) {
   const count = group.playerIds.length;
   return (
-    <li className="pop-in flex items-center gap-4 rounded-2xl bg-pine-900/80 px-5 py-3">
+    <li className="pop-in flex items-center gap-4 rounded-2xl surface px-5 py-3">
       <span className="min-w-12 rounded-full bg-snow-50/10 px-3 py-1 text-center text-2xl font-bold tabular-nums" aria-label={`${count} joueur${count > 1 ? "s" : ""}`}>
         ×{count}
       </span>
       <div className="flex-1">
         <p className="text-3xl font-semibold">{group.label}</p>
-        <p className="text-xl text-snow-300">{names}</p>
+        <p className="text-xl text-snow-50/90">{names}</p>
       </div>
       <span className={`text-3xl font-bold tabular-nums ${group.points ? "text-gold-300" : "text-snow-300"}`}>
         +{group.points}

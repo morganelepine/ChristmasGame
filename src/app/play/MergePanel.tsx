@@ -24,13 +24,13 @@ export function MergePanel({ room, answers, run, busy }: Props) {
   if (groups.length < 2 && !hasMerges) return null;
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-2xl bg-pine-900/80 p-4">
+    <fieldset className="flex flex-col gap-3 rounded-2xl surface p-4">
       <legend className="px-1 text-lg font-semibold">Regrouper des réponses identiques</legend>
       <p className="text-sm text-snow-300">Cochez les réponses qui veulent dire la même chose, puis fusionnez-les.</p>
       <ul className="flex flex-col gap-1">
         {groups.map((group) => (
           <li key={group.key}>
-            <label className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-pine-800">
+            <label className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-pine-700">
               <input
                 type="checkbox"
                 className="size-5 accent-gold-300"

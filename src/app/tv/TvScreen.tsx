@@ -30,7 +30,7 @@ function PlayerChips({
                 return (
                     <li
                         key={player.id}
-                        className={`pop-in rounded-full px-5 py-2 ${done ? "bg-gold-300 text-pine-950" : "bg-pine-900/80"}`}
+                        className={`pop-in rounded-full px-5 py-2 ${done ? "bg-gold-300 text-pine-950" : "surface"}`}
                     >
                         {player.id === room.host_player_id && (
                             <span aria-label="hôte">👑 </span>
@@ -126,6 +126,7 @@ export function TvScreen({ code }: { code: string }) {
                         <Scoreboard
                             players={players}
                             roundPoints={pendingPoints(room, answers)}
+                            size="tv"
                         />
                     </aside>
                 </div>
@@ -134,9 +135,9 @@ export function TvScreen({ code }: { code: string }) {
             {room.status === "ended" && (
                 <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
                     <h1 className="text-center text-7xl font-bold">
-                        🎁 Classement final
+                        Classement final
                     </h1>
-                    <Scoreboard players={players} large />
+                    <Scoreboard players={players} size="podium" />
                 </div>
             )}
         </main>

@@ -30,13 +30,13 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
-        <CardPrompt room={room} size="phone" />
+      <div className="flex flex-col items-center gap-4 text-center">
         <Countdown endsAt={room.round_ends_at} offset={offset} size="phone" />
+        <CardPrompt room={room} size="phone" showLabel={false} />
       </div>
 
       {myAnswer ? (
-        <div className="flex flex-col gap-3 rounded-2xl bg-pine-900/80 p-5" role="status">
+        <div className="flex flex-col gap-3 rounded-2xl surface p-5" role="status">
           <p className="font-semibold text-gold-300">🔒 Réponses verrouillées</p>
           <p>Le plus cité : <strong>{myAnswer.most || "—"}</strong></p>
           <p>Le moins cité : <strong>{myAnswer.least || "—"}</strong></p>
@@ -45,7 +45,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
           </p>
         </div>
       ) : timeUp ? (
-        <p role="status" className="rounded-2xl bg-pine-900/80 p-5 text-lg">
+        <p role="status" className="rounded-2xl surface p-5 text-lg">
           ⏰ Temps écoulé : pas de réponse pour cette carte.
         </p>
       ) : (

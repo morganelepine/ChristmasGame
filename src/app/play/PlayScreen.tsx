@@ -14,85 +14,141 @@ import { AnswerForm } from "./AnswerForm";
 import { HostControls } from "./HostControls";
 import { JoinForm } from "./JoinForm";
 
-function MyRoundResult({ room, me, answers }: { room: Room; me: Player; answers: Answer[] }) {
-  const myAnswer = answers.find((answer) => answer.player_id === me.id);
-  const result = computeRound(answers, room.merges);
-  const pointsFor = (column: "most" | "least") =>
-    result[column].find((group) => group.playerIds.includes(me.id))?.points ?? 0;
-  const total = result.points[me.id] ?? 0;
+function MyRoundResult({
+    room,
+    me,
+    answers,
+}: {
+    room: Room;
+    me: Player;
+    answers: Answer[];
+}) {
+    const myAnswer = answers.find((answer) => answer.player_id === me.id);
+    const result = computeRound(answers, room.merges);
+    const pointsFor = (column: "most" | "least") =>
+        result[column].find((group) => group.playerIds.includes(me.id))
+            ?.points ?? 0;
+    const total = result.points[me.id] ?? 0;
 
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-pine-900/80 p-5" role="status">
-      {myAnswer ? (
-        <>
-          <p>Le plus cité : <strong>{myAnswer.most || "—"}</strong> → +{pointsFor("most")}</p>
-          <p>Le moins cité : <strong>{myAnswer.least || "—"}</strong> → +{pointsFor("least")}</p>
-        </>
-      ) : (
-        <p>Pas de réponse pour cette carte.</p>
-      )}
-      <p className="text-2xl font-bold text-gold-300">+{total} point{total > 1 ? "s" : ""}</p>
-      <p className="text-sm text-snow-300">Le détail est sur la TV.</p>
-    </div>
-  );
+    return (
+        <div
+            className="flex flex-col gap-3 rounded-2xl surface p-5"
+            role="status"
+        >
+            {myAnswer ? (
+                <>
+                    <p>
+                        Le plus cité : <strong>{myAnswer.most || "—"}</strong> →
+                        +{pointsFor("most")}
+                    </p>
+                    <p>
+                        Le moins cité : <strong>{myAnswer.least || "—"}</strong>{" "}
+                        → +{pointsFor("least")}
+                    </p>
+                </>
+            ) : (
+                <p>Pas de réponse pour cette carte.</p>
+            )}
+            <p className="text-2xl font-bold text-gold-300">
+                +{total} point{total > 1 ? "s" : ""}
+            </p>
+            <p className="text-sm text-snow-300">Le détail est sur la TV.</p>
+        </div>
+    );
 }
 
 export function PlayScreen({ code }: { code: string }) {
-  const state = useRoom(code);
-  const [playerId, savePlayerId] = usePlayerId(code);
-  const offset = useServerOffset();
-  const me = state.status === "ready" ? state.players.find((player) => player.id === playerId) : undefined;
-  const isHost = state.status === "ready" && !!me && state.room.host_player_id === me.id;
-  useAutoReveal(state, offset, isHost);
+    const state = useRoom(code);
+    const [playerId, savePlayerId] = usePlayerId(code);
+    const offset = useServerOffset();
+    const me =
+        state.status === "ready"
+            ? state.players.find((player) => player.id === playerId)
+            : undefined;
+    const isHost =
+        state.status === "ready" && !!me && state.room.host_player_id === me.id;
+    useAutoReveal(state, offset, isHost);
 
-  if (state.status !== "ready") return <RoomStatusScreen state={state} />;
-  const { room, players, answers } = state;
+    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
+    const { room, players, answers } = state;
 
-  return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
-      {!me ? (
-        room.status === "ended" ? (
-          <p className="text-xl">Cette partie est terminée.</p>
-        ) : (
-          <JoinForm room={room} players={players} onJoined={savePlayerId} />
-        )
-      ) : (
-        <>
-          <p className="text-snow-300">
-            Vous jouez en tant que <strong className="text-snow-50">{me.name}</strong>
-          </p>
+    return (
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
+            {!me ? (
+                room.status === "ended" ? (
+                    <p className="text-xl">Cette partie est terminée.</p>
+                ) : (
+                    <JoinForm
+                        room={room}
+                        players={players}
+                        onJoined={savePlayerId}
+                    />
+                )
+            ) : (
+                <>
+                    {room.status !== "answering" && (
+                        <p className="text-snow-300">
+                            Vous jouez en tant que{" "}
+                            <strong className="text-snow-50">{me.name}</strong>
+                        </p>
+                    )}
 
-          {room.status === "lobby" && (
-            <p className="text-xl" role="status">
-              {isHost ? "Lancez la partie quand tout le monde est là." : "En attente du lancement par l'hôte…"}
-            </p>
-          )}
+                    {room.status === "lobby" && (
+                        <p className="text-xl" role="status">
+                            {isHost
+                                ? "Lancez la partie quand tout le monde est là."
+                                : "En attente du lancement par l'hôte…"}
+                        </p>
+                    )}
 
-          {room.status === "answering" && (
-            <AnswerForm key={room.round} room={room} me={me} players={players} answers={answers} offset={offset} />
-          )}
+                    {room.status === "answering" && (
+                        <AnswerForm
+                            key={room.round}
+                            room={room}
+                            me={me}
+                            players={players}
+                            answers={answers}
+                            offset={offset}
+                        />
+                    )}
 
-          {room.status === "reveal" && (
-            <>
-              <CardPrompt room={room} size="phone" />
-              <MyRoundResult room={room} me={me} answers={answers} />
-            </>
-          )}
+                    {room.status === "reveal" && (
+                        <>
+                            <CardPrompt room={room} size="phone" />
+                            <MyRoundResult
+                                room={room}
+                                me={me}
+                                answers={answers}
+                            />
+                        </>
+                    )}
 
-          {room.status === "ended" && (
-            <>
-              <h1 className="text-3xl font-bold">🎁 Classement final</h1>
-              <Scoreboard players={players} highlightId={me.id} />
-            </>
-          )}
+                    {room.status === "ended" && (
+                        <>
+                            <h1 className="text-3xl font-bold">
+                                Classement final
+                            </h1>
+                            <Scoreboard players={players} highlightId={me.id} />
+                        </>
+                    )}
 
-          {room.status === "reveal" && !isHost && (
-            <Scoreboard players={players} roundPoints={pendingPoints(room, answers)} highlightId={me.id} />
-          )}
+                    {room.status === "reveal" && !isHost && (
+                        <Scoreboard
+                            players={players}
+                            roundPoints={pendingPoints(room, answers)}
+                            highlightId={me.id}
+                        />
+                    )}
 
-          {isHost && room.status !== "ended" && <HostControls room={room} players={players} answers={answers} />}
-        </>
-      )}
-    </main>
-  );
+                    {isHost && room.status !== "ended" && (
+                        <HostControls
+                            room={room}
+                            players={players}
+                            answers={answers}
+                        />
+                    )}
+                </>
+            )}
+        </main>
+    );
 }

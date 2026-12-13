@@ -29,7 +29,7 @@ export function JoinForm({ room, players, onJoined }: Props) {
     return (
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <h1 className="text-3xl font-bold">
-                🎄 Rejoindre la partie {room.code}
+                Rejoindre la partie &quot;{room.code}&quot;
             </h1>
             <TextField
                 label="Votre prénom"
