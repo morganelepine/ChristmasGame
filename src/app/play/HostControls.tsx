@@ -8,12 +8,13 @@ import {
     endGame,
     goToNextCard,
     hasNextCard,
-    reveal,
+    closeAnswers,
     setTimer,
+    showScores,
     startNextRound,
 } from "@/lib/room";
 import type { Answer, Player, Room } from "@/lib/types";
-import { MergePanel } from "./MergePanel";
+import { ReviewPanel } from "./ReviewPanel";
 
 const TIMER_OPTIONS = [20, 30, 45, 60, 90];
 
@@ -74,20 +75,31 @@ export function HostControls({ room, players, answers }: Props) {
                 <Button
                     variant="secondary"
                     disabled={busy}
-                    onClick={() => void run(() => reveal(room))}
+                    onClick={() => void run(() => closeAnswers(room))}
                 >
                     Révéler les réponses maintenant
                 </Button>
             )}
 
-            {room.status === "reveal" && (
+            {room.status === "grouping" && (
                 <>
-                    <MergePanel
+                    <ReviewPanel
                         room={room}
                         answers={answers}
                         run={run}
                         busy={busy}
                     />
+                    <Button
+                        disabled={busy}
+                        onClick={() => void run(() => showScores(room))}
+                    >
+                        Afficher les scores
+                    </Button>
+                </>
+            )}
+
+            {room.status === "reveal" && (
+                <>
                     <Button
                         disabled={busy}
                         onClick={() =>
@@ -101,7 +113,7 @@ export function HostControls({ room, players, answers }: Props) {
                 </>
             )}
 
-            {(room.status === "answering" || room.status === "reveal") && (
+            {room.status !== "lobby" && (
                 <Button
                     variant="secondary"
                     disabled={busy}

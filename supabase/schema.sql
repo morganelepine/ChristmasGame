@@ -5,12 +5,13 @@
 create table rooms (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
-  status text not null default 'lobby' check (status in ('lobby', 'answering', 'reveal', 'ended')),
+  status text not null default 'lobby' check (status in ('lobby', 'answering', 'grouping', 'reveal', 'ended')),
   deck text[] not null,
   round int not null default 0,
   timer_seconds int not null default 45 check (timer_seconds between 10 and 300),
   round_ends_at timestamptz,
   merges jsonb not null default '{}'::jsonb,
+  rejected text[] not null default '{}',
   scored_round int not null default 0,
   host_player_id uuid,
   created_at timestamptz not null default now()
@@ -83,6 +84,7 @@ language sql as $$
   set status = 'answering',
       round = round + 1,
       merges = '{}'::jsonb,
+      rejected = '{}',
       round_ends_at = now() + make_interval(secs => timer_seconds)
   where id = p_room_id
     and round = p_expected_round

@@ -1,4 +1,6 @@
-import type { Answer, Merges } from "./types";
+import type { Answer, Merges, Room } from "./types";
+
+export type Review = Pick<Room, "merges" | "rejected">;
 
 const LEADING_ARTICLE = /^(?:les|le|la|l|une|un|des|du|de la|de l|d)\s+/;
 
@@ -32,6 +34,7 @@ export type Group = {
   label: string;
   playerIds: string[];
   points: number;
+  rejected: boolean;
 };
 
 export type Column = "most" | "least";
@@ -43,7 +46,12 @@ export type RoundResult = {
   silentPlayerIds: Record<Column, string[]>;
 };
 
-function buildGroups(answers: Answer[], column: Column, merges: Merges) {
+export function isRejected(key: string, { merges, rejected }: Review): boolean {
+  return rejected.some((rejectedKey) => resolveKey(rejectedKey, merges) === key);
+}
+
+function buildGroups(answers: Answer[], column: Column, review: Review) {
+  const { merges } = review;
   const groups = new Map<string, Group>();
   const silent: string[] = [];
   for (const answer of answers) {
@@ -54,7 +62,13 @@ function buildGroups(answers: Answer[], column: Column, merges: Merges) {
       continue;
     }
     const key = resolveKey(ownKey, merges);
-    const group = groups.get(key) ?? { key, label: raw, playerIds: [], points: 0 };
+    const group = groups.get(key) ?? {
+      key,
+      label: raw,
+      playerIds: [],
+      points: 0,
+      rejected: isRejected(key, review),
+    };
     if (ownKey === key && group.playerIds.length > 0 && normalizeAnswer(group.label) !== key) {
       group.label = raw;
     }
@@ -67,12 +81,14 @@ function buildGroups(answers: Answer[], column: Column, merges: Merges) {
 const pointsForMost = (count: number, max: number) => (count === 1 ? 0 : count === max ? 2 : 1);
 const pointsForLeast = (count: number, max: number) => (count === 1 ? 2 : count === max ? 0 : 1);
 
-export function computeRound(answers: Answer[], merges: Merges): RoundResult {
+// Rejected groups score 0 and don't count towards the majority.
+export function computeRound(answers: Answer[], review: Review): RoundResult {
   const points: Record<string, number> = {};
   const score = (column: Column, rule: (count: number, max: number) => number) => {
-    const { groups, silent } = buildGroups(answers, column, merges);
-    const max = Math.max(0, ...groups.map((group) => group.playerIds.length));
-    for (const group of groups) {
+    const { groups, silent } = buildGroups(answers, column, review);
+    const valid = groups.filter((group) => !group.rejected);
+    const max = Math.max(0, ...valid.map((group) => group.playerIds.length));
+    for (const group of valid) {
       group.points = rule(group.playerIds.length, max);
       for (const playerId of group.playerIds) {
         points[playerId] = (points[playerId] ?? 0) + group.points;
@@ -83,8 +99,9 @@ export function computeRound(answers: Answer[], merges: Merges): RoundResult {
 
   const most = score("most", pointsForMost);
   const least = score("least", pointsForLeast);
-  most.groups.sort((a, b) => b.playerIds.length - a.playerIds.length);
-  least.groups.sort((a, b) => a.playerIds.length - b.playerIds.length);
+  const rejectedLast = (a: Group, b: Group) => Number(a.rejected) - Number(b.rejected);
+  most.groups.sort((a, b) => rejectedLast(a, b) || b.playerIds.length - a.playerIds.length);
+  least.groups.sort((a, b) => rejectedLast(a, b) || a.playerIds.length - b.playerIds.length);
 
   return {
     most: most.groups,
@@ -94,15 +111,22 @@ export function computeRound(answers: Answer[], merges: Merges): RoundResult {
   };
 }
 
-// Groups across both columns, for the host's merge panel.
-export function listMergeableGroups(answers: Answer[], merges: Merges): { key: string; label: string }[] {
-  const labels = new Map<string, string>();
+export type ReviewItem = { key: string; label: string; rejected: boolean };
+
+// Groups across both columns, for the host's review panel.
+export function listReviewItems(answers: Answer[], review: Review): ReviewItem[] {
+  const items = new Map<string, ReviewItem>();
   for (const column of ["most", "least"] as const) {
-    for (const group of buildGroups(answers, column, merges).groups) {
-      if (!labels.has(group.key)) labels.set(group.key, group.label);
+    for (const { key, label, rejected } of buildGroups(answers, column, review).groups) {
+      if (!items.has(key)) items.set(key, { key, label, rejected });
     }
   }
-  return [...labels].map(([key, label]) => ({ key, label })).sort((a, b) => a.label.localeCompare(b.label, "fr"));
+  return [...items.values()].sort((a, b) => a.label.localeCompare(b.label, "fr"));
+}
+
+export function toggleRejected({ merges, rejected }: Review, key: string): string[] {
+  const remaining = rejected.filter((rejectedKey) => resolveKey(rejectedKey, merges) !== key);
+  return remaining.length === rejected.length ? [...rejected, key] : remaining;
 }
 
 export function mergeKeys(merges: Merges, keys: string[]): Merges {

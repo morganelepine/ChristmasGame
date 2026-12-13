@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { reveal } from "@/lib/room";
+import { closeAnswers } from "@/lib/room";
 import type { RoomState } from "./useRoom";
 
 const REVEAL_DELAY_MS = 1000;
 
-// Run by the TV and the host's phone; reveal() is idempotent so both can do it.
+// Run by the TV and the host's phone; closeAnswers() is idempotent so both can do it.
 export function useAutoReveal(state: RoomState, offset: number, enabled: boolean) {
   useEffect(() => {
     if (!enabled || state.status !== "ready") return;
@@ -17,7 +17,7 @@ export function useAutoReveal(state: RoomState, offset: number, enabled: boolean
     const delay = everyoneAnswered
       ? REVEAL_DELAY_MS
       : new Date(room.round_ends_at).getTime() - offset - Date.now() + REVEAL_DELAY_MS;
-    const timer = setTimeout(() => void reveal(room).catch(() => {}), Math.max(0, delay));
+    const timer = setTimeout(() => void closeAnswers(room).catch(() => {}), Math.max(0, delay));
     return () => clearTimeout(timer);
   }, [state, offset, enabled]);
 }

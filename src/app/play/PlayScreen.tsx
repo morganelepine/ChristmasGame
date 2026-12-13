@@ -24,7 +24,7 @@ function MyRoundResult({
     answers: Answer[];
 }) {
     const myAnswer = answers.find((answer) => answer.player_id === me.id);
-    const result = computeRound(answers, room.merges);
+    const result = computeRound(answers, room);
     const pointsFor = (column: "most" | "least") =>
         result[column].find((group) => group.playerIds.includes(me.id))
             ?.points ?? 0;
@@ -110,6 +110,18 @@ export function PlayScreen({ code }: { code: string }) {
                             answers={answers}
                             offset={offset}
                         />
+                    )}
+
+                    {room.status === "grouping" && (
+                        <>
+                            <CardPrompt room={room} size="phone" />
+                            {!isHost && (
+                                <p className="text-xl" role="status">
+                                    L&apos;hôte regroupe les réponses
+                                    identiques… Regardez la TV !
+                                </p>
+                            )}
+                        </>
                     )}
 
                     {room.status === "reveal" && (

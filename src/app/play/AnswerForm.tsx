@@ -37,7 +37,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
 
       {myAnswer ? (
         <div className="flex flex-col gap-3 rounded-2xl surface p-5" role="status">
-          <p className="font-semibold text-gold-300">🔒 Réponses verrouillées</p>
+          <p className="font-semibold text-gold-300">Réponses verrouillées</p>
           <p>Le plus cité : <strong>{myAnswer.most || "—"}</strong></p>
           <p>Le moins cité : <strong>{myAnswer.least || "—"}</strong></p>
           <p className="text-snow-300">
@@ -46,7 +46,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
         </div>
       ) : timeUp ? (
         <p role="status" className="rounded-2xl surface p-5 text-lg">
-          ⏰ Temps écoulé : pas de réponse pour cette carte.
+          Temps écoulé : pas de réponse pour cette carte.
         </p>
       ) : (
         <form onSubmit={onSubmit} className="flex flex-col gap-4">

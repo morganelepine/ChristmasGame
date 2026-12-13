@@ -1,7 +1,7 @@
 import { CARDS } from "@/data/cards";
-import { computeRound } from "./scoring";
+import { computeRound, type Review } from "./scoring";
 import { getSupabase } from "./supabase";
-import type { Answer, Merges, Player, Room } from "./types";
+import type { Answer, Player, Room, RoomStatus } from "./types";
 
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const CODE_LENGTH = 4;
@@ -59,18 +59,23 @@ export async function startNextRound(room: Room) {
   if (error) fail(error);
 }
 
-export async function reveal(room: Room) {
+async function moveTo(room: Room, from: RoomStatus, to: RoomStatus) {
   const { error } = await getSupabase()
     .from("rooms")
-    .update({ status: "reveal" })
+    .update({ status: to })
     .eq("id", room.id)
-    .eq("status", "answering")
+    .eq("status", from)
     .eq("round", room.round);
   if (error) fail(error);
 }
 
-export async function setMerges(room: Room, merges: Merges) {
-  const { error } = await getSupabase().from("rooms").update({ merges }).eq("id", room.id);
+// Answers are shown without points first, so the host can merge identical ones.
+export const closeAnswers = (room: Room) => moveTo(room, "answering", "grouping");
+
+export const showScores = (room: Room) => moveTo(room, "grouping", "reveal");
+
+export async function updateReview(room: Room, review: Partial<Review>) {
+  const { error } = await getSupabase().from("rooms").update(review).eq("id", room.id);
   if (error) fail(error);
 }
 
@@ -98,7 +103,7 @@ async function applyScores(room: Room, players: Player[], answers: Answer[]) {
   if (error) fail(error);
   if (!data?.length) return;
 
-  const { points } = computeRound(answers, room.merges);
+  const { points } = computeRound(answers, room);
   const updates = players
     .filter((player) => points[player.id])
     .map((player) => supabase.from("players").update({ score: player.score + points[player.id] }).eq("id", player.id));
@@ -116,7 +121,7 @@ export async function goToNextCard(room: Room, players: Player[], answers: Answe
 }
 
 export async function endGame(room: Room, players: Player[], answers: Answer[]) {
-  if (room.status === "reveal") await applyScores(room, players, answers);
+  if (room.status === "grouping" || room.status === "reveal") await applyScores(room, players, answers);
   const { error } = await getSupabase().from("rooms").update({ status: "ended" }).eq("id", room.id);
   if (error) fail(error);
 }
@@ -124,5 +129,5 @@ export async function endGame(room: Room, players: Player[], answers: Answer[]) 
 // Points of the round being revealed, as long as they are not yet added to the scores.
 export function pendingPoints(room: Room, answers: Answer[]): Record<string, number> {
   if (room.status !== "reveal" || room.scored_round >= room.round) return {};
-  return computeRound(answers, room.merges).points;
+  return computeRound(answers, room).points;
 }

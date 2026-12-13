@@ -1,4 +1,4 @@
-export type RoomStatus = "lobby" | "answering" | "reveal" | "ended";
+export type RoomStatus = "lobby" | "answering" | "grouping" | "reveal" | "ended";
 
 export type Merges = Record<string, string>;
 
@@ -11,6 +11,8 @@ export type Room = {
   timer_seconds: number;
   round_ends_at: string | null;
   merges: Merges;
+  // Group keys refused by the host for the current round.
+  rejected: string[];
   scored_round: number;
   host_player_id: string | null;
 };

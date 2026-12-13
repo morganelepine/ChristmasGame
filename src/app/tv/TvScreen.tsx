@@ -32,10 +32,10 @@ function PlayerChips({
                         key={player.id}
                         className={`pop-in rounded-full px-5 py-2 ${done ? "bg-gold-300 text-pine-950" : "surface"}`}
                     >
-                        {player.id === room.host_player_id && (
-                            <span aria-label="hôte">👑 </span>
-                        )}
                         {player.name}
+                        {player.id === room.host_player_id && (
+                            <span> · hôte</span>
+                        )}
                         {done && <span aria-label=", a répondu"> ✓</span>}
                     </li>
                 );
@@ -58,7 +58,9 @@ export function TvScreen({ code }: { code: string }) {
                 <div className="flex flex-1 items-center justify-center gap-20">
                     <RoomQrCode code={room.code} />
                     <div className="flex max-w-2xl flex-col gap-8">
-                        <h1 className="text-7xl font-bold">Le Jeu de Noël</h1>
+                        <h1 className="text-7xl font-bold">
+                            Les Esprits de Noël
+                        </h1>
                         <p className="text-3xl">
                             Scannez le QR code ou entrez le code{" "}
                             <strong className="font-display text-7xl tracking-widest text-gold-300">
@@ -111,6 +113,21 @@ export function TvScreen({ code }: { code: string }) {
                 </>
             )}
 
+            {room.status === "grouping" && (
+                <div className="flex flex-col gap-8">
+                    <CardPrompt room={room} size="tv" />
+                    <p className="text-3xl text-snow-300" role="status">
+                        L&apos;hôte regroupe les réponses identiques…
+                    </p>
+                    <RevealBoard
+                        answers={answers}
+                        players={players}
+                        review={room}
+                        showPoints={false}
+                    />
+                </div>
+            )}
+
             {room.status === "reveal" && (
                 <div className="grid flex-1 grid-cols-[1fr_24rem] gap-12">
                     <div className="flex flex-col gap-8">
@@ -118,7 +135,8 @@ export function TvScreen({ code }: { code: string }) {
                         <RevealBoard
                             answers={answers}
                             players={players}
-                            merges={room.merges}
+                            review={room}
+                            showPoints
                         />
                     </div>
                     <aside className="flex flex-col gap-4">

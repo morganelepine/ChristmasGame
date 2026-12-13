@@ -42,7 +42,7 @@ export function JoinForm({ room, players, onJoined }: Props) {
                 variant="secondary"
                 onClick={() => setName(randomNickname(taken))}
             >
-                🎲 Proposer un surnom
+                Proposer un surnom
             </Button>
             <Button type="submit" disabled={busy}>
                 {busy ? "Connexion…" : "Rejoindre"}
