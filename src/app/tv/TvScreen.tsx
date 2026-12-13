@@ -2,14 +2,18 @@
 
 import { CardPrompt } from "@/components/CardPrompt";
 import { Countdown } from "@/components/Countdown";
-import { RevealBoard } from "@/components/RevealBoard";
+import { Garland } from "@/components/Garland";
+import { Podium } from "@/components/Podium";
+import { RevealBoard, revealDurationMs } from "@/components/RevealBoard";
 import { RoomQrCode } from "@/components/RoomQrCode";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { Scoreboard } from "@/components/Scoreboard";
+import { SnowBank } from "@/components/SnowBank";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
 import { pendingPoints } from "@/lib/room";
+import { computeRound } from "@/lib/scoring";
 import type { Answer, Player, Room } from "@/lib/types";
 
 function PlayerChips({
@@ -30,7 +34,7 @@ function PlayerChips({
                 return (
                     <li
                         key={player.id}
-                        className={`pop-in rounded-full px-5 py-2 ${done ? "bg-gold-300 text-pine-950" : "surface"}`}
+                        className={`pop-in rounded-full px-5 py-2 ${done ? "chip-done bg-gold-300 text-pine-950" : "surface"}`}
                     >
                         {player.name}
                         {player.id === room.host_player_id && (
@@ -51,9 +55,12 @@ export function TvScreen({ code }: { code: string }) {
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
+    const progress = room.status === "ended" ? 1 : room.round / room.deck.length;
 
     return (
-        <main className="flex flex-1 flex-col gap-10 p-12">
+        <main className="flex flex-1 flex-col gap-10 px-12 pt-16 pb-[11vh]">
+            <Garland />
+            <SnowBank progress={progress} />
             {room.status === "lobby" && (
                 <div className="flex flex-1 items-center justify-center gap-20">
                     <RoomQrCode code={room.code} />
@@ -138,17 +145,20 @@ export function TvScreen({ code }: { code: string }) {
                             players={players}
                             roundPoints={pendingPoints(room, answers)}
                             size="tv"
+                            revealDelayMs={revealDurationMs(
+                                computeRound(answers, room),
+                            )}
                         />
                     </aside>
                 </div>
             )}
 
             {room.status === "ended" && (
-                <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+                <div className="flex flex-col gap-10">
                     <h1 className="text-center text-7xl font-bold">
                         Classement final
                     </h1>
-                    <Scoreboard players={players} size="podium" />
+                    <Podium players={players} />
                 </div>
             )}
         </main>

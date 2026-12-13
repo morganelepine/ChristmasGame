@@ -1,4 +1,5 @@
-import { computeRound, type Column, type Group, type Review } from "@/lib/scoring";
+import { computeRound, type Column, type Group, type Review, type RoundResult } from "@/lib/scoring";
+import { Sparkles } from "./Sparkles";
 import type { Answer, Player } from "@/lib/types";
 
 const COLUMNS: { column: Column; title: string; hint: string }[] = [
@@ -6,10 +7,24 @@ const COLUMNS: { column: Column; title: string; hint: string }[] = [
   { column: "least", title: "Le moins cité", hint: "2 pts si unique, 1 pt si peu partagée" },
 ];
 
-function GroupRow({ group, names }: { group: Group; names: string }) {
+const STAGGER_MS = 350;
+const POINTS_DELAY_MS = 400;
+
+// Time for every card (and its points) to be revealed, so the scoreboard can update afterwards.
+export function revealDurationMs(result: RoundResult): number {
+  return (result.most.length + result.least.length) * STAGGER_MS + POINTS_DELAY_MS + 300;
+}
+
+type RowProps = { group: Group; names: string; delayMs: number; sparkles: boolean };
+
+function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
   const count = group.playerIds.length;
+  const pointsDelay = { animationDelay: `${delayMs + POINTS_DELAY_MS}ms` };
   return (
-    <li className={`pop-in flex items-center gap-4 rounded-2xl surface px-5 py-3 ${group.rejected ? "opacity-60" : ""}`}>
+    <li
+      className={`flip-in flex items-center gap-4 rounded-2xl surface px-5 py-3 ${group.rejected ? "opacity-60" : ""}`}
+      style={{ animationDelay: `${delayMs}ms` }}
+    >
       <span className="min-w-12 rounded-full bg-snow-50/10 px-3 py-1 text-center text-2xl font-bold tabular-nums" aria-label={`${count} joueur${count > 1 ? "s" : ""}`}>
         ×{count}
       </span>
@@ -18,10 +33,16 @@ function GroupRow({ group, names }: { group: Group; names: string }) {
         <p className="text-xl text-snow-50/90">{names}</p>
       </div>
       {group.rejected ? (
-        <span className="rounded-full bg-berry-500 px-4 py-1 text-xl font-semibold text-white">Refusée</span>
+        <span className="points-pop rounded-full bg-berry-500 px-4 py-1 text-xl font-semibold text-white" style={pointsDelay}>
+          Refusée
+        </span>
       ) : (
-        <span className={`text-3xl font-bold tabular-nums ${group.points ? "text-gold-300" : "text-snow-300"}`}>
+        <span
+          className={`points-pop relative text-3xl font-bold tabular-nums ${group.points ? "text-gold-300" : "text-snow-300"}`}
+          style={pointsDelay}
+        >
           +{group.points}
+          {sparkles && <Sparkles delayMs={delayMs + POINTS_DELAY_MS + 150} />}
         </span>
       )}
     </li>
@@ -32,6 +53,8 @@ type Props = { answers: Answer[]; players: Player[]; review: Review };
 
 export function RevealBoard({ answers, players, review }: Props) {
   const result = computeRound(answers, review);
+  const delayOf = (column: Column, index: number) =>
+    (column === "most" ? index : result.most.length + index) * STAGGER_MS;
   const nameOf = (id: string) => players.find((player) => player.id === id)?.name ?? "?";
   const answered = new Set(answers.map((answer) => answer.player_id));
   const absent = players.filter((player) => !answered.has(player.id)).map((player) => player.name);
@@ -44,11 +67,13 @@ export function RevealBoard({ answers, players, review }: Props) {
             <h3 className="text-4xl font-bold">{title}</h3>
             <p className="text-lg text-snow-300">{hint}</p>
             <ul className="flex flex-col gap-3">
-              {result[column].map((group) => (
+              {result[column].map((group, index) => (
                 <GroupRow
                   key={group.key}
                   group={group}
                   names={group.playerIds.map(nameOf).join(", ")}
+                  delayMs={delayOf(column, index)}
+                  sparkles={column === "least" && !group.rejected && group.points === 2}
                 />
               ))}
             </ul>

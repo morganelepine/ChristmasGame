@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button } from "@/components/Button";
 import { CardPrompt } from "@/components/CardPrompt";
 import { Countdown } from "@/components/Countdown";
@@ -22,6 +22,20 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
   const secondsLeft = useSecondsLeft(room.round_ends_at, offset);
   const myAnswer = answers.find((answer) => answer.player_id === me.id);
   const timeUp = secondsLeft === 0;
+
+  const leastRef = useRef<HTMLInputElement>(null);
+
+  // Enter (the keyboard's "Next"/"OK" key) must never submit: answers are final once sent.
+  const onMostKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    leastRef.current?.focus();
+  };
+  const onLeastKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    event.currentTarget.blur();
+  };
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -57,6 +71,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
             onChange={(event) => setMost(event.target.value)}
             maxLength={MAX_LENGTH}
             enterKeyHint="next"
+            onKeyDown={onMostKeyDown}
           />
           <TextField
             label="Le moins cité"
@@ -64,7 +79,9 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
             value={least}
             onChange={(event) => setLeast(event.target.value)}
             maxLength={MAX_LENGTH}
-            enterKeyHint="send"
+            enterKeyHint="done"
+            onKeyDown={onLeastKeyDown}
+            ref={leastRef}
           />
           <Button type="submit" disabled={busy}>
             {busy ? "Envoi…" : "Valider mes réponses"}

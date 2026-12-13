@@ -1,42 +1,95 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { Player } from "@/lib/types";
+import { AnimatedNumber } from "./AnimatedNumber";
 
-const MEDALS = ["🥇", "🥈", "🥉"];
+export const MEDALS = ["🥇", "🥈", "🥉"];
 
-const SIZES = { phone: "text-lg", tv: "text-2xl", podium: "text-4xl" } as const;
+const SIZES = { phone: "text-lg", tv: "text-2xl" } as const;
+
+export type RankedPlayer = Player & { total: number; rank: number };
+
+// Players with the same total share the same rank (and medal).
+export function rankPlayers(players: Player[], roundPoints: Record<string, number> = {}): RankedPlayer[] {
+    const sorted = players
+        .map((player) => ({ ...player, total: player.score + (roundPoints[player.id] ?? 0) }))
+        .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "fr"));
+    return sorted.map((player) => ({
+        ...player,
+        rank: sorted.findIndex((other) => other.total === player.total),
+    }));
+}
+
+// FLIP: rows slide from their previous position to the new one when the order changes.
+function useReorderAnimation() {
+    const rows = useRef(new Map<string, HTMLLIElement>());
+    const previousTops = useRef(new Map<string, number>());
+
+    useLayoutEffect(() => {
+        const animate = !prefersReducedMotion();
+        for (const [id, row] of rows.current) {
+            const top = row.offsetTop;
+            const previous = previousTops.current.get(id);
+            if (animate && previous !== undefined && previous !== top) {
+                row.animate([{ transform: `translateY(${previous - top}px)` }, { transform: "none" }], {
+                    duration: 700,
+                    easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+                });
+            }
+            previousTops.current.set(id, top);
+        }
+    });
+
+    return (id: string) => (row: HTMLLIElement | null) => {
+        if (row) rows.current.set(id, row);
+        else rows.current.delete(id);
+    };
+}
 
 type Props = {
-  players: Player[];
-  roundPoints?: Record<string, number>;
-  highlightId?: string | null;
-  size?: keyof typeof SIZES;
+    players: Player[];
+    roundPoints?: Record<string, number>;
+    highlightId?: string | null;
+    size?: keyof typeof SIZES;
+    // When set, the ranking is first shown without the round's points, which are added after this delay.
+    revealDelayMs?: number;
 };
 
-export function Scoreboard({ players, roundPoints = {}, highlightId, size = "phone" }: Props) {
-  const ranked = players
-    .map((player) => ({ ...player, total: player.score + (roundPoints[player.id] ?? 0) }))
-    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "fr"));
+export function Scoreboard({ players, roundPoints = {}, highlightId, size = "phone", revealDelayMs }: Props) {
+    const [pointsAdded, setPointsAdded] = useState(revealDelayMs === undefined);
+    const rowRef = useReorderAnimation();
 
-  return (
-    <ol className={`flex flex-col gap-2 ${SIZES[size]}`}>
-      {ranked.map((player) => {
-        const rank = ranked.findIndex((other) => other.total === player.total);
-        const gained = roundPoints[player.id];
-        return (
-          <li
-            key={player.id}
-            className={`flex items-center gap-3 rounded-xl px-4 py-2 ${player.id === highlightId ? "bg-gold-300/20 ring-2 ring-gold-300" : "surface"}`}
-          >
-            <span className="w-10 text-center tabular-nums" aria-label={`${rank + 1}e`}>
-              {MEDALS[rank] ?? rank + 1}
-            </span>
-            <span className="flex-1 truncate">{player.name}</span>
-            {gained ? <span className="text-gold-300">+{gained}</span> : null}
-            <span className="font-bold tabular-nums">
-              {player.total} pt{player.total > 1 ? "s" : ""}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
+    useEffect(() => {
+        if (revealDelayMs === undefined) return;
+        const timer = setTimeout(() => setPointsAdded(true), revealDelayMs);
+        return () => clearTimeout(timer);
+    }, [revealDelayMs]);
+
+    const ranked = rankPlayers(players, pointsAdded ? roundPoints : {});
+
+    return (
+        <ol className={`flex flex-col gap-2 ${SIZES[size]}`}>
+            {ranked.map((player) => {
+                const gained = pointsAdded ? roundPoints[player.id] : 0;
+                return (
+                    <li
+                        key={player.id}
+                        ref={rowRef(player.id)}
+                        className={`flex items-center gap-3 rounded-xl px-4 py-2 ${player.id === highlightId ? "bg-gold-300/20 ring-2 ring-gold-300" : "surface"}`}
+                    >
+                        <span className="w-10 text-center tabular-nums" aria-label={`${player.rank + 1}e`}>
+                            {MEDALS[player.rank] ?? player.rank + 1}
+                        </span>
+                        <span className="flex-1 truncate">{player.name}</span>
+                        {gained ? <span className="gain-in text-gold-300">+{gained}</span> : null}
+                        <span className="font-bold tabular-nums">
+                            <AnimatedNumber value={player.total} /> pt{player.total > 1 ? "s" : ""}
+                        </span>
+                    </li>
+                );
+            })}
+        </ol>
+    );
 }

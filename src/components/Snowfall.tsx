@@ -1,5 +1,4 @@
 const FLAKE_COUNT = 45;
-const RED_EVERY = 7;
 
 // Seeded so server and client render the same flakes (no hydration mismatch).
 function seededRandom(seed: number) {
@@ -12,7 +11,7 @@ function seededRandom(seed: number) {
 }
 
 const random = seededRandom(2512);
-const FLAKES = Array.from({ length: FLAKE_COUNT }, (_, index) => {
+const FLAKES = Array.from({ length: FLAKE_COUNT }, () => {
     const duration = 10 + random() * 14;
     return {
         left: `${random() * 100}%`,
@@ -21,7 +20,6 @@ const FLAKES = Array.from({ length: FLAKE_COUNT }, (_, index) => {
         // Negative delay: flakes are already spread over the screen on load.
         delay: `${-random() * duration}s`,
         opacity: 0.35 + random() * 0.5,
-        red: index % RED_EVERY === 0,
     };
 });
 
@@ -32,7 +30,7 @@ export function Snowfall() {
             {FLAKES.map((flake, index) => (
                 <span
                     key={index}
-                    className={`snowflake ${flake.red ? "bg-berry-500" : "bg-snow-50"}`}
+                    className="snowflake bg-snow-50"
                     style={{
                         left: flake.left,
                         width: flake.size,

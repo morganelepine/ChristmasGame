@@ -2,7 +2,9 @@
 
 import { CardPrompt } from "@/components/CardPrompt";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
-import { Scoreboard } from "@/components/Scoreboard";
+import { Confetti } from "@/components/Confetti";
+import { Crown } from "@/components/Crown";
+import { rankPlayers, Scoreboard } from "@/components/Scoreboard";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
 import { usePlayerId } from "@/hooks/usePlayerId";
 import { useRoom } from "@/hooks/useRoom";
@@ -136,6 +138,15 @@ export function PlayScreen({ code }: { code: string }) {
 
                     {room.status === "ended" && (
                         <>
+                            {rankPlayers(players).find((player) => player.id === me.id)?.rank === 0 && (
+                                <div className="pop-in flex flex-col items-center gap-2" role="status">
+                                    <Crown className="w-24" />
+                                    <p className="font-display text-4xl text-gold-300">
+                                        Vous avez gagné !
+                                    </p>
+                                    <Confetti />
+                                </div>
+                            )}
                             <h1 className="text-3xl font-bold">
                                 Classement final
                             </h1>
