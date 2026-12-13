@@ -1,13 +1,26 @@
 "use client";
 
+import { useEffect } from "react";
 import { useSecondsLeft } from "@/hooks/useServerClock";
+import { playTick } from "@/lib/sound";
 
 const SIZES = { tv: "size-48 text-8xl border-8", phone: "size-24 text-5xl border-4" } as const;
 
-export function Countdown({ endsAt, offset, size }: { endsAt: string | null; offset: number; size: keyof typeof SIZES }) {
+const URGENT_SECONDS = 5;
+
+type Props = { endsAt: string | null; offset: number; size: keyof typeof SIZES; ticking?: boolean };
+
+export function Countdown({ endsAt, offset, size, ticking = false }: Props) {
   const secondsLeft = useSecondsLeft(endsAt, offset);
+
+  useEffect(() => {
+    if (ticking && secondsLeft !== null && secondsLeft >= 1 && secondsLeft <= URGENT_SECONDS) {
+      playTick(secondsLeft % 2 === 1);
+    }
+  }, [secondsLeft, ticking]);
+
   if (secondsLeft === null) return null;
-  const urgent = secondsLeft <= 5;
+  const urgent = secondsLeft <= URGENT_SECONDS;
   return (
     <div
       role="timer"

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { CardPrompt } from "@/components/CardPrompt";
 import { Countdown } from "@/components/Countdown";
 import { Garland } from "@/components/Garland";
@@ -9,6 +10,7 @@ import { RoomQrCode } from "@/components/RoomQrCode";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { Scoreboard } from "@/components/Scoreboard";
 import { SnowBank } from "@/components/SnowBank";
+import { SoundToggle } from "@/components/SoundToggle";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
@@ -49,6 +51,7 @@ function PlayerChips({
 }
 
 export function TvScreen({ code }: { code: string }) {
+    const [soundOn, setSoundOn] = useState(true);
     const state = useRoom(code);
     const offset = useServerOffset();
     useAutoReveal(state, offset, true);
@@ -60,6 +63,7 @@ export function TvScreen({ code }: { code: string }) {
     return (
         <main className="flex flex-1 flex-col gap-10 px-12 pt-16 pb-[11vh]">
             <Garland />
+            <SoundToggle enabled={soundOn} onChange={setSoundOn} />
             <SnowBank progress={progress} />
             {room.status === "lobby" && (
                 <div className="flex flex-1 items-center justify-center gap-20">
@@ -96,6 +100,7 @@ export function TvScreen({ code }: { code: string }) {
                             endsAt={room.round_ends_at}
                             offset={offset}
                             size="tv"
+                            ticking={soundOn}
                         />
                     </div>
                     <p className="text-3xl text-snow-300">
