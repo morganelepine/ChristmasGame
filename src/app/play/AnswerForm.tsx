@@ -1,0 +1,78 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/Button";
+import { CardPrompt } from "@/components/CardPrompt";
+import { Countdown } from "@/components/Countdown";
+import { ErrorMessage } from "@/components/ErrorMessage";
+import { TextField } from "@/components/TextField";
+import { useAction } from "@/hooks/useAction";
+import { useSecondsLeft } from "@/hooks/useServerClock";
+import { submitAnswer } from "@/lib/room";
+import type { Answer, Player, Room } from "@/lib/types";
+
+type Props = { room: Room; me: Player; players: Player[]; answers: Answer[]; offset: number };
+
+const MAX_LENGTH = 60;
+
+export function AnswerForm({ room, me, players, answers, offset }: Props) {
+  const [most, setMost] = useState("");
+  const [least, setLeast] = useState("");
+  const { run, busy, error } = useAction();
+  const secondsLeft = useSecondsLeft(room.round_ends_at, offset);
+  const myAnswer = answers.find((answer) => answer.player_id === me.id);
+  const timeUp = secondsLeft === 0;
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void run(() => submitAnswer(room, me.id, most, least));
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-start justify-between gap-4">
+        <CardPrompt room={room} size="phone" />
+        <Countdown endsAt={room.round_ends_at} offset={offset} size="phone" />
+      </div>
+
+      {myAnswer ? (
+        <div className="flex flex-col gap-3 rounded-2xl bg-pine-900/80 p-5" role="status">
+          <p className="font-semibold text-gold-300">🔒 Réponses verrouillées</p>
+          <p>Le plus cité : <strong>{myAnswer.most || "—"}</strong></p>
+          <p>Le moins cité : <strong>{myAnswer.least || "—"}</strong></p>
+          <p className="text-snow-300">
+            En attente des autres ({answers.length}/{players.length})…
+          </p>
+        </div>
+      ) : timeUp ? (
+        <p role="status" className="rounded-2xl bg-pine-900/80 p-5 text-lg">
+          ⏰ Temps écoulé : pas de réponse pour cette carte.
+        </p>
+      ) : (
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+          <TextField
+            label="Le plus cité"
+            hint="La réponse que la majorité va donner."
+            value={most}
+            onChange={(event) => setMost(event.target.value)}
+            maxLength={MAX_LENGTH}
+            enterKeyHint="next"
+          />
+          <TextField
+            label="Le moins cité"
+            hint="Une réponse valable que personne d'autre ne donnera."
+            value={least}
+            onChange={(event) => setLeast(event.target.value)}
+            maxLength={MAX_LENGTH}
+            enterKeyHint="send"
+          />
+          <Button type="submit" disabled={busy}>
+            {busy ? "Envoi…" : "Valider mes réponses"}
+          </Button>
+          <p className="text-sm text-snow-300">Une fois validées, les réponses ne peuvent plus être modifiées.</p>
+          <ErrorMessage message={error} />
+        </form>
+      )}
+    </div>
+  );
+}
