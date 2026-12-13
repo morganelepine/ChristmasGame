@@ -117,8 +117,7 @@ export function PlayScreen({ code }: { code: string }) {
                             <CardPrompt room={room} size="phone" />
                             {!isHost && (
                                 <p className="text-xl" role="status">
-                                    L&apos;hôte regroupe les réponses
-                                    identiques… Regardez la TV !
+                                    L&apos;hôte vérifie les réponses…
                                 </p>
                             )}
                         </>
@@ -152,7 +151,7 @@ export function PlayScreen({ code }: { code: string }) {
                         />
                     )}
 
-                    {isHost && room.status !== "ended" && (
+                    {isHost && (
                         <HostControls
                             room={room}
                             players={players}

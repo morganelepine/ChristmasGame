@@ -33,8 +33,10 @@ export function normalizeRoomCode(code: string): string {
 
 export const ROOM_CODE_LENGTH = CODE_LENGTH;
 
+const newDeck = () => shuffle(CARDS.filter((card) => card.type === "common").map((card) => card.id));
+
 export async function createRoom(): Promise<Room> {
-  const deck = shuffle(CARDS.filter((card) => card.type === "common").map((card) => card.id));
+  const deck = newDeck();
   for (let attempt = 0; attempt < 5; attempt++) {
     const { data, error } = await getSupabase().from("rooms").insert({ code: randomCode(), deck }).select().single();
     if (!error) return data as Room;
@@ -130,4 +132,9 @@ export async function endGame(room: Room, players: Player[], answers: Answer[]) 
 export function pendingPoints(room: Room, answers: Answer[]): Record<string, number> {
   if (room.status !== "reveal" || room.scored_round >= room.round) return {};
   return computeRound(answers, room).points;
+}
+
+export async function restartGame(room: Room) {
+  const { error } = await getSupabase().rpc("restart_game", { p_room_id: room.id, p_deck: newDeck() });
+  if (error) fail(error);
 }

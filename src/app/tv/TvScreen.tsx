@@ -116,15 +116,9 @@ export function TvScreen({ code }: { code: string }) {
             {room.status === "grouping" && (
                 <div className="flex flex-col gap-8">
                     <CardPrompt room={room} size="tv" />
-                    <p className="text-3xl text-snow-300" role="status">
-                        L&apos;hôte regroupe les réponses identiques…
+                    <p className="text-4xl text-snow-300" role="status">
+                        L&apos;hôte vérifie les réponses…
                     </p>
-                    <RevealBoard
-                        answers={answers}
-                        players={players}
-                        review={room}
-                        showPoints={false}
-                    />
                 </div>
             )}
 
@@ -136,7 +130,6 @@ export function TvScreen({ code }: { code: string }) {
                             answers={answers}
                             players={players}
                             review={room}
-                            showPoints
                         />
                     </div>
                     <aside className="flex flex-col gap-4">

@@ -28,13 +28,41 @@ h3 {
 }
 
 body {
-  background: radial-gradient(circle at top, var(--color-pine-800), var(--color-pine-950) 70%) fixed;
+  background:
+    radial-gradient(circle at 100% 100%, rgb(214 51 74 / 0.22), transparent 35%) fixed,
+    radial-gradient(circle at 0% 100%, rgb(214 51 74 / 0.12), transparent 30%) fixed,
+    radial-gradient(circle at top, var(--color-pine-800), var(--color-pine-950) 70%) fixed;
   color: var(--color-snow-50);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .pop-in {
     animation: pop-in 300ms ease-out both;
+  }
+}
+
+.snowflake {
+  position: absolute;
+  top: -2vh;
+  border-radius: 9999px;
+  animation: snowfall linear infinite;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(3vw, 52vh, 0);
+  }
+  100% {
+    transform: translate3d(-1vw, 104vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
   }
 }
 

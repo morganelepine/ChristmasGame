@@ -8,6 +8,7 @@ import {
     endGame,
     goToNextCard,
     hasNextCard,
+    restartGame,
     closeAnswers,
     setTimer,
     showScores,
@@ -113,7 +114,16 @@ export function HostControls({ room, players, answers }: Props) {
                 </>
             )}
 
-            {room.status !== "lobby" && (
+            {room.status === "ended" && (
+                <Button
+                    disabled={busy}
+                    onClick={() => void run(() => restartGame(room))}
+                >
+                    Rejouer
+                </Button>
+            )}
+
+            {room.status !== "lobby" && room.status !== "ended" && (
                 <Button
                     variant="secondary"
                     disabled={busy}

@@ -91,6 +91,21 @@ language sql as $$
     and round < coalesce(array_length(deck, 1), 0);
 $$;
 
+create function restart_game(p_room_id uuid, p_deck text[]) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from rooms where id = p_room_id and status = 'ended') then
+    return;
+  end if;
+  delete from answers where room_id = p_room_id;
+  update players set score = 0 where room_id = p_room_id;
+  update rooms
+  set status = 'lobby', deck = p_deck, round = 0, scored_round = 0,
+      merges = '{}'::jsonb, rejected = '{}', round_ends_at = null
+  where id = p_room_id;
+end;
+$$;
+
 create function server_now() returns timestamptz language sql stable as $$ select now() $$;
 
 grant select, insert, update on rooms to anon;
@@ -98,6 +113,7 @@ grant select, update on players to anon;
 grant select, insert on answers to anon;
 grant execute on function join_room(uuid, text) to anon;
 grant execute on function start_round(uuid, int) to anon;
+grant execute on function restart_game(uuid, text[]) to anon;
 grant execute on function server_now() to anon;
 
 alter publication supabase_realtime add table rooms, players, answers;

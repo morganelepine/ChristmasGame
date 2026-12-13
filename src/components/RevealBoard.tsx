@@ -6,7 +6,7 @@ const COLUMNS: { column: Column; title: string; hint: string }[] = [
   { column: "least", title: "Le moins cité", hint: "2 pts si unique, 1 pt si peu partagée" },
 ];
 
-function GroupRow({ group, names, showPoints }: { group: Group; names: string; showPoints: boolean }) {
+function GroupRow({ group, names }: { group: Group; names: string }) {
   const count = group.playerIds.length;
   return (
     <li className={`pop-in flex items-center gap-4 rounded-2xl surface px-5 py-3 ${group.rejected ? "opacity-60" : ""}`}>
@@ -19,7 +19,7 @@ function GroupRow({ group, names, showPoints }: { group: Group; names: string; s
       </div>
       {group.rejected ? (
         <span className="rounded-full bg-berry-500 px-4 py-1 text-xl font-semibold text-white">Refusée</span>
-      ) : showPoints && (
+      ) : (
         <span className={`text-3xl font-bold tabular-nums ${group.points ? "text-gold-300" : "text-snow-300"}`}>
           +{group.points}
         </span>
@@ -28,9 +28,9 @@ function GroupRow({ group, names, showPoints }: { group: Group; names: string; s
   );
 }
 
-type Props = { answers: Answer[]; players: Player[]; review: Review; showPoints: boolean };
+type Props = { answers: Answer[]; players: Player[]; review: Review };
 
-export function RevealBoard({ answers, players, review, showPoints }: Props) {
+export function RevealBoard({ answers, players, review }: Props) {
   const result = computeRound(answers, review);
   const nameOf = (id: string) => players.find((player) => player.id === id)?.name ?? "?";
   const answered = new Set(answers.map((answer) => answer.player_id));
@@ -42,14 +42,13 @@ export function RevealBoard({ answers, players, review, showPoints }: Props) {
         {COLUMNS.map(({ column, title, hint }) => (
           <section key={column} className="flex flex-col gap-3">
             <h3 className="text-4xl font-bold">{title}</h3>
-            {showPoints && <p className="text-lg text-snow-300">{hint}</p>}
+            <p className="text-lg text-snow-300">{hint}</p>
             <ul className="flex flex-col gap-3">
               {result[column].map((group) => (
                 <GroupRow
                   key={group.key}
                   group={group}
                   names={group.playerIds.map(nameOf).join(", ")}
-                  showPoints={showPoints}
                 />
               ))}
             </ul>
