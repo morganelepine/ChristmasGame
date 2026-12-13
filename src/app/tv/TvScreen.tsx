@@ -12,6 +12,7 @@ import { Scoreboard } from "@/components/Scoreboard";
 import { SnowBank } from "@/components/SnowBank";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
+import { useRememberGame } from "@/hooks/useLastGame";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
 import { pendingPoints } from "@/lib/room";
@@ -55,6 +56,7 @@ export function TvScreen({ code }: { code: string }) {
     const state = useRoom(code);
     const offset = useServerOffset();
     useAutoReveal(state, offset, true);
+    useRememberGame("tv", code, state.status === "ready");
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
@@ -64,6 +66,7 @@ export function TvScreen({ code }: { code: string }) {
         <main className="flex flex-1 flex-col gap-10 px-12 pt-16 pb-[11vh]">
             <Garland />
             <SoundToggle enabled={soundOn} onChange={setSoundOn} />
+
             <SnowBank progress={progress} />
             {room.status === "lobby" && (
                 <div className="flex flex-1 items-center justify-center gap-20">

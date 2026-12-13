@@ -6,6 +6,7 @@ import { Confetti } from "@/components/Confetti";
 import { Crown } from "@/components/Crown";
 import { rankPlayers, Scoreboard } from "@/components/Scoreboard";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
+import { useRememberGame } from "@/hooks/useLastGame";
 import { usePlayerId } from "@/hooks/usePlayerId";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
@@ -70,6 +71,7 @@ export function PlayScreen({ code }: { code: string }) {
     const isHost =
         state.status === "ready" && !!me && state.room.host_player_id === me.id;
     useAutoReveal(state, offset, isHost);
+    useRememberGame("play", code, !!me);
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;

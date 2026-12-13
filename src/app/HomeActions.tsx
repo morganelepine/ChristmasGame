@@ -1,17 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { TextField } from "@/components/TextField";
 import { useAction } from "@/hooks/useAction";
+import { useLastGame } from "@/hooks/useLastGame";
 import { createRoom, normalizeRoomCode, ROOM_CODE_LENGTH } from "@/lib/room";
 
 export function HomeActions() {
     const router = useRouter();
     const [code, setCode] = useState("");
     const { run, busy, error } = useAction();
+    const lastGame = useLastGame();
 
     const onJoin = (event: FormEvent) => {
         event.preventDefault();
@@ -23,6 +26,23 @@ export function HomeActions() {
 
     return (
         <div className="flex w-full flex-col gap-8">
+            {lastGame && (
+                <Link
+                    href={`/${lastGame.screen}/${lastGame.code}`}
+                    className="surface flex min-h-12 flex-col items-center rounded-2xl px-6 py-3 text-center text-lg font-semibold focus-visible:outline-3 focus-visible:outline-gold-300"
+                >
+                    Reprendre la partie{" "}
+                    <span className="font-display text-3xl tracking-widest text-gold-300">
+                        {lastGame.code}
+                    </span>
+                    {lastGame.screen === "tv" && (
+                        <span className="text-sm font-normal text-snow-300">
+                            sur l&apos;écran partagé
+                        </span>
+                    )}
+                </Link>
+            )}
+
             <form onSubmit={onJoin} className="flex flex-col gap-3">
                 <TextField
                     placeholder="Code de la partie"
