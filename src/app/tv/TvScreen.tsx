@@ -12,93 +12,133 @@ import { useServerOffset } from "@/hooks/useServerClock";
 import { pendingPoints } from "@/lib/room";
 import type { Answer, Player, Room } from "@/lib/types";
 
-function PlayerChips({ players, answers, room }: { players: Player[]; answers: Answer[]; room: Room }) {
-  const answered = new Set(answers.map((answer) => answer.player_id));
-  return (
-    <ul className="flex flex-wrap gap-3 text-2xl" aria-label="Joueurs">
-      {players.map((player) => {
-        const done = room.status === "answering" && answered.has(player.id);
-        return (
-          <li
-            key={player.id}
-            className={`pop-in rounded-full px-5 py-2 ${done ? "bg-gold-300 text-pine-950" : "bg-pine-900/80"}`}
-          >
-            {player.id === room.host_player_id && <span aria-label="hôte">👑 </span>}
-            {player.name}
-            {done && <span aria-label=", a répondu"> ✓</span>}
-          </li>
-        );
-      })}
-    </ul>
-  );
+function PlayerChips({
+    players,
+    answers,
+    room,
+}: {
+    players: Player[];
+    answers: Answer[];
+    room: Room;
+}) {
+    const answered = new Set(answers.map((answer) => answer.player_id));
+    return (
+        <ul className="flex flex-wrap gap-3 text-2xl" aria-label="Joueurs">
+            {players.map((player) => {
+                const done =
+                    room.status === "answering" && answered.has(player.id);
+                return (
+                    <li
+                        key={player.id}
+                        className={`pop-in rounded-full px-5 py-2 ${done ? "bg-gold-300 text-pine-950" : "bg-pine-900/80"}`}
+                    >
+                        {player.id === room.host_player_id && (
+                            <span aria-label="hôte">👑 </span>
+                        )}
+                        {player.name}
+                        {done && <span aria-label=", a répondu"> ✓</span>}
+                    </li>
+                );
+            })}
+        </ul>
+    );
 }
 
 export function TvScreen({ code }: { code: string }) {
-  const state = useRoom(code);
-  const offset = useServerOffset();
-  useAutoReveal(state, offset, true);
+    const state = useRoom(code);
+    const offset = useServerOffset();
+    useAutoReveal(state, offset, true);
 
-  if (state.status !== "ready") return <RoomStatusScreen state={state} />;
-  const { room, players, answers } = state;
+    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
+    const { room, players, answers } = state;
 
-  return (
-    <main className="flex flex-1 flex-col gap-10 p-12">
-      {room.status === "lobby" && (
-        <div className="flex flex-1 items-center justify-center gap-20">
-          <RoomQrCode code={room.code} />
-          <div className="flex max-w-2xl flex-col gap-8">
-            <h1 className="text-7xl font-bold">🎄 Le Jeu de Noël</h1>
-            <p className="text-3xl">
-              Scannez le QR code ou entrez le code <strong className="font-mono text-6xl text-gold-300">{room.code}</strong>
-            </p>
-            <p className="text-2xl text-snow-300">
-              {players.length === 0
-                ? "La première personne à rejoindre sera l'hôte et lancera la partie."
-                : `${players.length} joueur${players.length > 1 ? "s" : ""} connecté${players.length > 1 ? "s" : ""}`}
-            </p>
-            <PlayerChips players={players} answers={answers} room={room} />
-          </div>
-        </div>
-      )}
+    return (
+        <main className="flex flex-1 flex-col gap-10 p-12">
+            {room.status === "lobby" && (
+                <div className="flex flex-1 items-center justify-center gap-20">
+                    <RoomQrCode code={room.code} />
+                    <div className="flex max-w-2xl flex-col gap-8">
+                        <h1 className="text-7xl font-bold">Le Jeu de Noël</h1>
+                        <p className="text-3xl">
+                            Scannez le QR code ou entrez le code{" "}
+                            <strong className="font-display text-7xl tracking-widest text-gold-300">
+                                {room.code}
+                            </strong>
+                        </p>
+                        <p className="text-2xl text-snow-300">
+                            {players.length === 0
+                                ? "La première personne à rejoindre sera l'hôte et lancera la partie."
+                                : `${players.length} joueur${players.length > 1 ? "s" : ""} connecté${players.length > 1 ? "s" : ""}`}
+                        </p>
+                        <PlayerChips
+                            players={players}
+                            answers={answers}
+                            room={room}
+                        />
+                    </div>
+                </div>
+            )}
 
-      {room.status === "answering" && (
-        <>
-          <div className="flex items-start justify-between gap-10">
-            <CardPrompt room={room} size="tv" />
-            <Countdown endsAt={room.round_ends_at} offset={offset} size="tv" />
-          </div>
-          <p className="text-3xl text-snow-300">
-            Écrivez <strong className="text-snow-50">la réponse la plus citée</strong> et{" "}
-            <strong className="text-snow-50">la moins citée</strong> selon vous.
-          </p>
-          <div className="mt-auto flex flex-col gap-4">
-            <p className="text-2xl" aria-live="polite">
-              {answers.length}/{players.length} ont répondu
-            </p>
-            <PlayerChips players={players} answers={answers} room={room} />
-          </div>
-        </>
-      )}
+            {room.status === "answering" && (
+                <>
+                    <div className="flex items-start justify-between gap-10">
+                        <CardPrompt room={room} size="tv" />
+                        <Countdown
+                            endsAt={room.round_ends_at}
+                            offset={offset}
+                            size="tv"
+                        />
+                    </div>
+                    <p className="text-3xl text-snow-300">
+                        Écrivez{" "}
+                        <strong className="text-snow-50">
+                            la réponse la plus citée
+                        </strong>{" "}
+                        et{" "}
+                        <strong className="text-snow-50">la moins citée</strong>{" "}
+                        selon vous.
+                    </p>
+                    <div className="mt-auto flex flex-col gap-4">
+                        <p className="text-2xl" aria-live="polite">
+                            {answers.length}/{players.length} ont répondu
+                        </p>
+                        <PlayerChips
+                            players={players}
+                            answers={answers}
+                            room={room}
+                        />
+                    </div>
+                </>
+            )}
 
-      {room.status === "reveal" && (
-        <div className="grid flex-1 grid-cols-[1fr_24rem] gap-12">
-          <div className="flex flex-col gap-8">
-            <CardPrompt room={room} size="tv" />
-            <RevealBoard answers={answers} players={players} merges={room.merges} />
-          </div>
-          <aside className="flex flex-col gap-4">
-            <h2 className="text-3xl font-bold">Classement</h2>
-            <Scoreboard players={players} roundPoints={pendingPoints(room, answers)} />
-          </aside>
-        </div>
-      )}
+            {room.status === "reveal" && (
+                <div className="grid flex-1 grid-cols-[1fr_24rem] gap-12">
+                    <div className="flex flex-col gap-8">
+                        <CardPrompt room={room} size="tv" />
+                        <RevealBoard
+                            answers={answers}
+                            players={players}
+                            merges={room.merges}
+                        />
+                    </div>
+                    <aside className="flex flex-col gap-4">
+                        <h2 className="text-3xl font-bold">Classement</h2>
+                        <Scoreboard
+                            players={players}
+                            roundPoints={pendingPoints(room, answers)}
+                        />
+                    </aside>
+                </div>
+            )}
 
-      {room.status === "ended" && (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-          <h1 className="text-center text-7xl font-bold">🎁 Classement final</h1>
-          <Scoreboard players={players} large />
-        </div>
-      )}
-    </main>
-  );
+            {room.status === "ended" && (
+                <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+                    <h1 className="text-center text-7xl font-bold">
+                        🎁 Classement final
+                    </h1>
+                    <Scoreboard players={players} large />
+                </div>
+            )}
+        </main>
+    );
 }
