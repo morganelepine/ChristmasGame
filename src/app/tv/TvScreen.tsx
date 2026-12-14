@@ -62,7 +62,8 @@ export function TvScreen({ code }: { code: string }) {
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
-    const progress = room.status === "ended" ? 1 : room.round / room.deck.length;
+    const progress =
+        room.status === "ended" ? 1 : room.round / room.deck.length;
 
     return (
         <main className="flex h-dvh flex-col gap-10 overflow-hidden px-12 pt-16 pb-[11vh]">
@@ -141,27 +142,27 @@ export function TvScreen({ code }: { code: string }) {
 
             {room.status === "reveal" && (
                 <FitToHeight className="flex-1">
-                <div className="grid grid-cols-[1fr_24rem] gap-12">
-                    <div className="flex flex-col gap-6">
-                        <CardPrompt room={room} size="tvCompact" />
-                        <RevealBoard
-                            answers={answers}
-                            players={players}
-                            review={room}
-                        />
+                    <div className="grid grid-cols-[1fr_24rem] gap-12">
+                        <div className="flex flex-col gap-6">
+                            <CardPrompt room={room} size="tvCompact" />
+                            <RevealBoard
+                                answers={answers}
+                                players={players}
+                                review={room}
+                            />
+                        </div>
+                        <aside className="flex flex-col gap-4">
+                            <h2 className="text-3xl font-bold">Classement</h2>
+                            <Scoreboard
+                                players={players}
+                                roundPoints={pendingPoints(room, answers)}
+                                size="tv"
+                                revealDelayMs={revealDurationMs(
+                                    computeRound(answers, room),
+                                )}
+                            />
+                        </aside>
                     </div>
-                    <aside className="flex flex-col gap-4">
-                        <h2 className="text-3xl font-bold">Classement</h2>
-                        <Scoreboard
-                            players={players}
-                            roundPoints={pendingPoints(room, answers)}
-                            size="tv"
-                            revealDelayMs={revealDurationMs(
-                                computeRound(answers, room),
-                            )}
-                        />
-                    </aside>
-                </div>
                 </FitToHeight>
             )}
 

@@ -140,8 +140,13 @@ export function PlayScreen({ code }: { code: string }) {
 
                     {room.status === "ended" && (
                         <>
-                            {rankPlayers(players).find((player) => player.id === me.id)?.rank === 0 && (
-                                <div className="pop-in flex flex-col items-center gap-2" role="status">
+                            {rankPlayers(players).find(
+                                (player) => player.id === me.id,
+                            )?.rank === 0 && (
+                                <div
+                                    className="pop-in flex flex-col items-center gap-2"
+                                    role="status"
+                                >
                                     <Crown className="w-24" />
                                     <p className="font-display text-4xl text-gold-300">
                                         Vous avez gagné !

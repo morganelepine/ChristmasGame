@@ -2,7 +2,13 @@
 
 import { unlockAudio } from "@/lib/sound";
 
-export function SoundToggle({ enabled, onChange }: { enabled: boolean; onChange: (enabled: boolean) => void }) {
+export function SoundToggle({
+    enabled,
+    onChange,
+}: {
+    enabled: boolean;
+    onChange: (enabled: boolean) => void;
+}) {
     return (
         <button
             type="button"

@@ -52,7 +52,8 @@ export function JoinForm({ room, players, onJoined }: Props) {
             {players.length > 0 && (
                 <div className="flex flex-col gap-2 border-t border-snow-300/20 pt-5">
                     <p className="text-snow-300">
-                        Déjà dans la partie ? Touchez votre nom pour la reprendre :
+                        Déjà dans la partie ? Touchez votre nom pour la
+                        reprendre :
                     </p>
                     <ul className="flex flex-wrap gap-2">
                         {players.map((player) => (

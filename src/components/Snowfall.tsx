@@ -26,7 +26,10 @@ const FLAKES = Array.from({ length: FLAKE_COUNT }, () => {
 // CSS-only (transform + opacity) so it stays on the GPU and costs nothing to React.
 export function Snowfall() {
     return (
-        <div aria-hidden className="snowfall pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div
+            aria-hidden
+            className="snowfall pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+        >
             {FLAKES.map((flake, index) => (
                 <span
                     key={index}

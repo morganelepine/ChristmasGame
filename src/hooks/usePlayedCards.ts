@@ -9,24 +9,24 @@ const KEY = "christmas-game:played-cards";
 export type PlayedCards = Record<string, string>;
 
 function parse(raw: string | null): PlayedCards {
-  try {
-    return raw ? (JSON.parse(raw) as PlayedCards) : {};
-  } catch {
-    return {};
-  }
+    try {
+        return raw ? (JSON.parse(raw) as PlayedCards) : {};
+    } catch {
+        return {};
+    }
 }
 
 // Kept on the host's phone so a later game with the same people can avoid repeats.
 export function usePlayedCards() {
-  const [raw, save] = useStoredValue(KEY);
-  const played = useMemo(() => parse(raw), [raw]);
-  const markPlayed = useCallback(
-    (cardId: string) => {
-      const current = parse(localStorage.getItem(KEY));
-      current[cardId] = new Date().toISOString();
-      save(JSON.stringify(current));
-    },
-    [save],
-  );
-  return { played, markPlayed };
+    const [raw, save] = useStoredValue(KEY);
+    const played = useMemo(() => parse(raw), [raw]);
+    const markPlayed = useCallback(
+        (cardId: string) => {
+            const current = parse(localStorage.getItem(KEY));
+            current[cardId] = new Date().toISOString();
+            save(JSON.stringify(current));
+        },
+        [save],
+    );
+    return { played, markPlayed };
 }

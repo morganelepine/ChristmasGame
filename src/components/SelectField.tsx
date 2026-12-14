@@ -8,7 +8,13 @@ type Props = {
     disabled?: boolean;
 };
 
-export function SelectField({ label, value, options, onChange, disabled }: Props) {
+export function SelectField({
+    label,
+    value,
+    options,
+    onChange,
+    disabled,
+}: Props) {
     const id = useId();
     return (
         <div className="flex flex-col gap-1">

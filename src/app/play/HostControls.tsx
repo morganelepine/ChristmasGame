@@ -20,7 +20,10 @@ import type { Answer, Player, Room } from "@/lib/types";
 import { CardPicker } from "./CardPicker";
 import { ReviewPanel } from "./ReviewPanel";
 
-const TIMER_OPTIONS = [20, 30, 45, 60, 90].map((seconds) => ({ value: seconds, label: `${seconds} secondes` }));
+const TIMER_OPTIONS = [20, 30, 45, 60, 90].map((seconds) => ({
+    value: seconds,
+    label: `${seconds} secondes`,
+}));
 
 type Props = { room: Room; players: Player[]; answers: Answer[] };
 
@@ -28,7 +31,8 @@ export function HostControls({ room, players, answers }: Props) {
     const { run, busy, error } = useAction();
     const titleId = useId();
     const { played, markPlayed } = usePlayedCards();
-    const currentCardId = room.status === "answering" ? room.deck[room.round - 1] : undefined;
+    const currentCardId =
+        room.status === "answering" ? room.deck[room.round - 1] : undefined;
 
     useEffect(() => {
         if (currentCardId) markPlayed(currentCardId);
@@ -43,25 +47,33 @@ export function HostControls({ room, players, answers }: Props) {
             aria-labelledby={titleId}
             className="flex flex-col gap-3 border-t border-snow-300/20 pt-5"
         >
-            <h2
-                id={titleId}
-                className="text-lg font-semibold text-gold-300"
-            >
+            <h2 id={titleId} className="text-lg font-semibold text-gold-300">
                 Vous êtes l&apos;hôte
             </h2>
 
             {room.status === "lobby" && (
                 <>
-                    <CardPicker room={room} played={played} run={run} busy={busy} />
+                    <CardPicker
+                        room={room}
+                        played={played}
+                        run={run}
+                        busy={busy}
+                    />
                     <SelectField
                         label="Temps par carte"
                         value={room.timer_seconds}
                         options={TIMER_OPTIONS}
                         disabled={busy}
-                        onChange={(seconds) => void run(() => setTimer(room, seconds))}
+                        onChange={(seconds) =>
+                            void run(() => setTimer(room, seconds))
+                        }
                     />
                     <Button
-                        disabled={busy || players.length === 0 || room.deck.length === 0}
+                        disabled={
+                            busy ||
+                            players.length === 0 ||
+                            room.deck.length === 0
+                        }
                         onClick={() => void run(() => startNextRound(room))}
                     >
                         Lancer la partie
@@ -114,7 +126,11 @@ export function HostControls({ room, players, answers }: Props) {
             {room.status === "ended" && (
                 <Button
                     disabled={busy}
-                    onClick={() => void run(() => restartGame(room, new Set(Object.keys(played))))}
+                    onClick={() =>
+                        void run(() =>
+                            restartGame(room, new Set(Object.keys(played))),
+                        )
+                    }
                 >
                     Rejouer
                 </Button>

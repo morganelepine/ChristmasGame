@@ -1,10 +1,24 @@
-import { computeRound, type Column, type Group, type Review, type RoundResult } from "@/lib/scoring";
+import {
+    computeRound,
+    type Column,
+    type Group,
+    type Review,
+    type RoundResult,
+} from "@/lib/scoring";
 import { Sparkles } from "./Sparkles";
 import type { Answer, Player } from "@/lib/types";
 
 const COLUMNS: { column: Column; title: string; hint: string }[] = [
-  { column: "most", title: "Le plus cité", hint: "2 pts pour la réponse la plus donnée, 1 pt si partagée" },
-  { column: "least", title: "Le moins cité", hint: "2 pts si unique, 1 pt si peu partagée" },
+    {
+        column: "most",
+        title: "Le plus cité",
+        hint: "2 pts pour la réponse la plus donnée, 1 pt si partagée",
+    },
+    {
+        column: "least",
+        title: "Le moins cité",
+        hint: "2 pts si unique, 1 pt si peu partagée",
+    },
 ];
 
 const STAGGER_MS = 350;
@@ -12,78 +26,117 @@ const POINTS_DELAY_MS = 400;
 
 // Time for every card (and its points) to be revealed, so the scoreboard can update afterwards.
 export function revealDurationMs(result: RoundResult): number {
-  return (result.most.length + result.least.length) * STAGGER_MS + POINTS_DELAY_MS + 300;
+    return (
+        (result.most.length + result.least.length) * STAGGER_MS +
+        POINTS_DELAY_MS +
+        300
+    );
 }
 
-type RowProps = { group: Group; names: string; delayMs: number; sparkles: boolean };
+type RowProps = {
+    group: Group;
+    names: string;
+    delayMs: number;
+    sparkles: boolean;
+};
 
 function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
-  const count = group.playerIds.length;
-  const pointsDelay = { animationDelay: `${delayMs + POINTS_DELAY_MS}ms` };
-  return (
-    <li
-      className={`flip-in flex items-center gap-4 rounded-2xl surface px-5 py-2 ${group.rejected ? "opacity-60" : ""}`}
-      style={{ animationDelay: `${delayMs}ms` }}
-    >
-      <span className="min-w-12 rounded-full bg-snow-50/10 px-3 py-1 text-center text-xl font-bold tabular-nums" aria-label={`${count} joueur${count > 1 ? "s" : ""}`}>
-        ×{count}
-      </span>
-      <div className="flex-1">
-        <p className={`text-2xl font-semibold ${group.rejected ? "line-through" : ""}`}>{group.label}</p>
-        <p className="text-lg text-snow-50/90">{names}</p>
-      </div>
-      {group.rejected ? (
-        <span className="points-pop rounded-full bg-berry-500 px-4 py-1 text-xl font-semibold text-white" style={pointsDelay}>
-          Refusée
-        </span>
-      ) : (
-        <span
-          className={`points-pop relative text-3xl font-bold tabular-nums ${group.points ? "text-gold-300" : "text-snow-300"}`}
-          style={pointsDelay}
+    const count = group.playerIds.length;
+    const pointsDelay = { animationDelay: `${delayMs + POINTS_DELAY_MS}ms` };
+    return (
+        <li
+            className={`flip-in flex items-center gap-4 rounded-2xl surface px-5 py-2 ${group.rejected ? "opacity-60" : ""}`}
+            style={{ animationDelay: `${delayMs}ms` }}
         >
-          +{group.points}
-          {sparkles && <Sparkles delayMs={delayMs + POINTS_DELAY_MS + 150} />}
-        </span>
-      )}
-    </li>
-  );
+            <span
+                className="min-w-12 rounded-full bg-snow-50/10 px-3 py-1 text-center text-xl font-bold tabular-nums"
+                aria-label={`${count} joueur${count > 1 ? "s" : ""}`}
+            >
+                ×{count}
+            </span>
+            <div className="flex-1">
+                <p
+                    className={`text-2xl font-semibold ${group.rejected ? "line-through" : ""}`}
+                >
+                    {group.label}
+                </p>
+                <p className="text-lg text-snow-50/90">{names}</p>
+            </div>
+            {group.rejected ? (
+                <span
+                    className="points-pop rounded-full bg-berry-500 px-4 py-1 text-xl font-semibold text-white"
+                    style={pointsDelay}
+                >
+                    Refusée
+                </span>
+            ) : (
+                <span
+                    className={`points-pop relative text-3xl font-bold tabular-nums ${group.points ? "text-gold-300" : "text-snow-300"}`}
+                    style={pointsDelay}
+                >
+                    +{group.points}
+                    {sparkles && (
+                        <Sparkles delayMs={delayMs + POINTS_DELAY_MS + 150} />
+                    )}
+                </span>
+            )}
+        </li>
+    );
 }
 
 type Props = { answers: Answer[]; players: Player[]; review: Review };
 
 export function RevealBoard({ answers, players, review }: Props) {
-  const result = computeRound(answers, review);
-  const delayOf = (column: Column, index: number) =>
-    (column === "most" ? index : result.most.length + index) * STAGGER_MS;
-  const nameOf = (id: string) => players.find((player) => player.id === id)?.name ?? "?";
-  const answered = new Set(answers.map((answer) => answer.player_id));
-  const absent = players.filter((player) => !answered.has(player.id)).map((player) => player.name);
+    const result = computeRound(answers, review);
+    const delayOf = (column: Column, index: number) =>
+        (column === "most" ? index : result.most.length + index) * STAGGER_MS;
+    const nameOf = (id: string) =>
+        players.find((player) => player.id === id)?.name ?? "?";
+    const answered = new Set(answers.map((answer) => answer.player_id));
+    const absent = players
+        .filter((player) => !answered.has(player.id))
+        .map((player) => player.name);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-8">
-        {COLUMNS.map(({ column, title, hint }) => (
-          <section key={column} className="flex flex-col gap-3">
-            <h3 className="text-3xl font-bold">{title}</h3>
-            <p className="text-lg text-snow-300">{hint}</p>
-            <ul className="flex flex-col gap-3">
-              {result[column].map((group, index) => (
-                <GroupRow
-                  key={group.key}
-                  group={group}
-                  names={group.playerIds.map(nameOf).join(", ")}
-                  delayMs={delayOf(column, index)}
-                  sparkles={column === "least" && !group.rejected && group.points === 2}
-                />
-              ))}
-            </ul>
-            {result.silentPlayerIds[column].length > 0 && (
-              <p className="text-xl text-snow-300">Sans réponse : {result.silentPlayerIds[column].map(nameOf).join(", ")}</p>
+    return (
+        <div className="flex flex-col gap-6">
+            <div className="grid grid-cols-2 gap-8">
+                {COLUMNS.map(({ column, title, hint }) => (
+                    <section key={column} className="flex flex-col gap-3">
+                        <h3 className="text-3xl font-bold">{title}</h3>
+                        <p className="text-lg text-snow-300">{hint}</p>
+                        <ul className="flex flex-col gap-3">
+                            {result[column].map((group, index) => (
+                                <GroupRow
+                                    key={group.key}
+                                    group={group}
+                                    names={group.playerIds
+                                        .map(nameOf)
+                                        .join(", ")}
+                                    delayMs={delayOf(column, index)}
+                                    sparkles={
+                                        column === "least" &&
+                                        !group.rejected &&
+                                        group.points === 2
+                                    }
+                                />
+                            ))}
+                        </ul>
+                        {result.silentPlayerIds[column].length > 0 && (
+                            <p className="text-xl text-snow-300">
+                                Sans réponse :{" "}
+                                {result.silentPlayerIds[column]
+                                    .map(nameOf)
+                                    .join(", ")}
+                            </p>
+                        )}
+                    </section>
+                ))}
+            </div>
+            {absent.length > 0 && (
+                <p className="text-xl text-snow-300">
+                    N&apos;ont pas répondu : {absent.join(", ")}
+                </p>
             )}
-          </section>
-        ))}
-      </div>
-      {absent.length > 0 && <p className="text-xl text-snow-300">N&apos;ont pas répondu : {absent.join(", ")}</p>}
-    </div>
-  );
+        </div>
+    );
 }

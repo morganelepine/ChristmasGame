@@ -12,10 +12,18 @@ const SIZES = { phone: "text-lg", tv: "text-2xl" } as const;
 export type RankedPlayer = Player & { total: number; rank: number };
 
 // Players with the same total share the same rank (and medal).
-export function rankPlayers(players: Player[], roundPoints: Record<string, number> = {}): RankedPlayer[] {
+export function rankPlayers(
+    players: Player[],
+    roundPoints: Record<string, number> = {},
+): RankedPlayer[] {
     const sorted = players
-        .map((player) => ({ ...player, total: player.score + (roundPoints[player.id] ?? 0) }))
-        .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "fr"));
+        .map((player) => ({
+            ...player,
+            total: player.score + (roundPoints[player.id] ?? 0),
+        }))
+        .sort(
+            (a, b) => b.total - a.total || a.name.localeCompare(b.name, "fr"),
+        );
     return sorted.map((player) => ({
         ...player,
         rank: sorted.findIndex((other) => other.total === player.total),
@@ -33,10 +41,16 @@ function useReorderAnimation() {
             const top = row.offsetTop;
             const previous = previousTops.current.get(id);
             if (animate && previous !== undefined && previous !== top) {
-                row.animate([{ transform: `translateY(${previous - top}px)` }, { transform: "none" }], {
-                    duration: 700,
-                    easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-                });
+                row.animate(
+                    [
+                        { transform: `translateY(${previous - top}px)` },
+                        { transform: "none" },
+                    ],
+                    {
+                        duration: 700,
+                        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+                    },
+                );
             }
             previousTops.current.set(id, top);
         }
@@ -57,7 +71,13 @@ type Props = {
     revealDelayMs?: number;
 };
 
-export function Scoreboard({ players, roundPoints = {}, highlightId, size = "phone", revealDelayMs }: Props) {
+export function Scoreboard({
+    players,
+    roundPoints = {},
+    highlightId,
+    size = "phone",
+    revealDelayMs,
+}: Props) {
     const [pointsAdded, setPointsAdded] = useState(revealDelayMs === undefined);
     const rowRef = useReorderAnimation();
 
@@ -79,13 +99,21 @@ export function Scoreboard({ players, roundPoints = {}, highlightId, size = "pho
                         ref={rowRef(player.id)}
                         className={`flex items-center gap-3 rounded-xl px-4 py-2 ${player.id === highlightId ? "bg-gold-300/20 ring-2 ring-gold-300" : "surface"}`}
                     >
-                        <span className="w-10 text-center tabular-nums" aria-label={`${player.rank + 1}e`}>
+                        <span
+                            className="w-10 text-center tabular-nums"
+                            aria-label={`${player.rank + 1}e`}
+                        >
                             {MEDALS[player.rank] ?? player.rank + 1}
                         </span>
                         <span className="flex-1 truncate">{player.name}</span>
-                        {gained ? <span className="gain-in text-gold-300">+{gained}</span> : null}
+                        {gained ? (
+                            <span className="gain-in text-gold-300">
+                                +{gained}
+                            </span>
+                        ) : null}
                         <span className="font-bold tabular-nums">
-                            <AnimatedNumber value={player.total} /> pt{player.total > 1 ? "s" : ""}
+                            <AnimatedNumber value={player.total} /> pt
+                            {player.total > 1 ? "s" : ""}
                         </span>
                     </li>
                 );

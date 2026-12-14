@@ -11,14 +11,29 @@ const REST_DELAY_MS = 2200;
 // Confetti is rendered by the parent: position: fixed breaks inside a scaled (transformed) ancestor.
 export const PODIUM_CONFETTI_DELAY_MS = 1700;
 
-function Step({ player, height, delayMs }: { player: RankedPlayer; height: string; delayMs: number }) {
+function Step({
+    player,
+    height,
+    delayMs,
+}: {
+    player: RankedPlayer;
+    height: string;
+    delayMs: number;
+}) {
     return (
-        <li className="podium-rise flex w-64 flex-col items-center gap-3" style={{ animationDelay: `${delayMs}ms` }}>
+        <li
+            className="podium-rise flex w-64 flex-col items-center gap-3"
+            style={{ animationDelay: `${delayMs}ms` }}
+        >
             <span className="text-6xl" aria-label={`${player.rank + 1}e`}>
                 {MEDALS[player.rank] ?? player.rank + 1}
             </span>
-            <span className="w-full truncate text-center text-4xl font-semibold">{player.name}</span>
-            <div className={`surface flex w-full items-start justify-center rounded-t-2xl pt-4 ${height}`}>
+            <span className="w-full truncate text-center text-4xl font-semibold">
+                {player.name}
+            </span>
+            <div
+                className={`surface flex w-full items-start justify-center rounded-t-2xl pt-4 ${height}`}
+            >
                 <span className="font-display text-5xl text-gold-300">
                     {player.total} pt{player.total > 1 ? "s" : ""}
                 </span>
@@ -36,7 +51,12 @@ export function Podium({ players }: { players: Player[] }) {
             <ol className="flex items-end justify-center gap-6">
                 {STEPS.map(({ place, height, delayMs }) =>
                     ranked[place] ? (
-                        <Step key={ranked[place].id} player={ranked[place]} height={height} delayMs={delayMs} />
+                        <Step
+                            key={ranked[place].id}
+                            player={ranked[place]}
+                            height={height}
+                            delayMs={delayMs}
+                        />
                     ) : null,
                 )}
             </ol>
@@ -46,8 +66,12 @@ export function Podium({ players }: { players: Player[] }) {
                     style={{ animationDelay: `${REST_DELAY_MS}ms` }}
                 >
                     {rest.map((player) => (
-                        <li key={player.id} className="surface rounded-full px-5 py-2">
-                            {player.rank + 1}. {player.name} · {player.total} pt{player.total > 1 ? "s" : ""}
+                        <li
+                            key={player.id}
+                            className="surface rounded-full px-5 py-2"
+                        >
+                            {player.rank + 1}. {player.name} · {player.total} pt
+                            {player.total > 1 ? "s" : ""}
                         </li>
                     ))}
                 </ol>
