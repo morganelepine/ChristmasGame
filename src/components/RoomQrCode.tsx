@@ -3,7 +3,14 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
-export function RoomQrCode({ code }: { code: string }) {
+// forHost: shown before the host has joined, without the URL so guests can't join first.
+export function RoomQrCode({
+    code,
+    forHost = false,
+}: {
+    code: string;
+    forHost?: boolean;
+}) {
     const [qr, setQr] = useState<{ url: string; image: string } | null>(null);
 
     useEffect(() => {
@@ -26,14 +33,20 @@ export function RoomQrCode({ code }: { code: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- data URL, nothing for next/image to optimize */}
             <img
                 src={qr.image}
-                alt={`QR code pour rejoindre la partie : ${qr.url}`}
+                alt={
+                    forHost
+                        ? "QR code réservé à l'hôte"
+                        : `QR code pour rejoindre la partie : ${qr.url}`
+                }
                 width={320}
                 height={320}
                 className="rounded-2xl"
             />
-            <figcaption className="text-xl text-snow-300">
-                {qr.url.replace(/^https?:\/\//, "")}
-            </figcaption>
+            {!forHost && (
+                <figcaption className="text-xl text-snow-300">
+                    {qr.url.replace(/^https?:\/\//, "")}
+                </figcaption>
+            )}
         </figure>
     );
 }

@@ -76,7 +76,25 @@ export function TvScreen({ code }: { code: string }) {
             <SoundToggle enabled={soundOn} onChange={setSoundOn} />
 
             <SnowBank progress={progress} />
-            {room.status === "lobby" && (
+            {room.status === "lobby" && !room.host_player_id && (
+                <div className="flex flex-1 items-center justify-center gap-20">
+                    <RoomQrCode code={room.code} forHost />
+                    <div className="flex max-w-2xl flex-col gap-8">
+                        <h1 className="text-7xl font-bold">
+                            Les Esprits de Noël
+                        </h1>
+                        <p className="text-4xl">
+                            <strong className="text-gold-300">Hôte</strong>,
+                            scannez ce QR code pour ouvrir la partie.
+                        </p>
+                        <p className="text-2xl text-snow-300">
+                            Les autres joueurs pourront rejoindre juste après.
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {room.status === "lobby" && room.host_player_id && (
                 <div className="flex flex-1 items-center justify-center gap-20">
                     <RoomQrCode code={room.code} />
                     <div className="flex max-w-2xl flex-col gap-8">
@@ -90,9 +108,7 @@ export function TvScreen({ code }: { code: string }) {
                             </strong>
                         </p>
                         <p className="text-2xl text-snow-300">
-                            {players.length === 0
-                                ? "La première personne à rejoindre sera l'hôte et lancera la partie."
-                                : `${players.length} joueur${players.length > 1 ? "s" : ""} connecté${players.length > 1 ? "s" : ""}`}
+                            {`${players.length} joueur${players.length > 1 ? "s" : ""} connecté${players.length > 1 ? "s" : ""}`}
                         </p>
                         <PlayerChips
                             players={players}

@@ -1,19 +1,29 @@
 # Les Esprits de Noël
 
-Jeu d'ambiance de Noël qui se joue à plusieurs : la TV (ou un ordinateur) affiche les questions, chacun répond sur son téléphone.
+Jeu d'ambiance de Noël qui se joue à plusieurs : la TV (ou un ordinateur) affiche les questions, chacun·e répond sur son téléphone.
 
 ## Le jeu : Esprit commun
 
-Pour chaque carte (« Un dessert de Noël »), chaque joueur écrit deux réponses avant la fin du timer :
+Pour chaque carte (« Un dessert de Noël »), chaque joueur·euse écrit deux réponses avant la fin du timer :
 
-| Réponse           | 2 points                       | 1 point                        | 0 point                        |
-| ----------------- | ------------------------------ | ------------------------------ | ------------------------------ |
-| **Le plus cité**  | réponse la plus donnée         | partagée avec d'autres joueurs | personne d'autre ne l'a donnée |
-| **Le moins cité** | personne d'autre ne l'a donnée | partagée par une minorité      | réponse la plus donnée         |
+| Réponse            | 2 points                       | 1 point                              | 0 point                        |
+| ------------------ | ------------------------------ | ------------------------------------ | ------------------------------ |
+| **La plus citée**  | réponse la plus donnée         | partagée avec d'autres joueur·euse·s | personne d'autre ne l'a donnée |
+| **La moins citée** | personne d'autre ne l'a donnée | partagée par une minorité            | réponse la plus donnée         |
 
-Une réponse envoyée ne peut plus être modifiée. Avant d'afficher les scores, l'hôte vérifie les réponses sur son téléphone : il fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet (0 point).
+Une réponse envoyée ne peut plus être modifiée. Avant d'afficher les scores, l'hôte·sse vérifie les réponses sur son téléphone : il·elle fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet (0 point).
 
-Déroulé : la TV crée la partie et affiche un QR code, les joueurs le scannent. **Le premier inscrit devient l'hôte** : il choisit les cartes et le temps par carte, lance la partie, passe d'une carte à l'autre et peut relancer une partie à la fin.
+## Déroulé d'une partie
+
+1. **Sur la TV**, « Créer une partie » affiche d'abord un QR code **réservé à l'hôte·sse**, sans le code de la partie : l'hôte·sse le scanne et s'inscrit en premier.
+2. La TV affiche alors le QR code et le code à 4 lettres pour **les autres joueur·euse·s**, qui s'inscrivent avec leur prénom ou un surnom tiré au hasard.
+3. **L'hôte·sse** choisit les cartes (à la main, « Toutes », « Non jouées » ou 5 / 10 / 15 au hasard) et le temps par carte, puis lance la partie.
+4. Pour chaque carte : tout le monde répond, l'hôte·sse vérifie les réponses, puis la TV affiche les réponses, les points et le classement. L'hôte·sse passe à la carte suivante ou termine la partie.
+5. Au classement final, l'hôte·sse peut **rejouer** avec les mêmes joueur·euse·s : scores à zéro, nouvelles cartes.
+
+L'hôte·sse peut **donner son rôle** à un·e autre joueur·euse à tout moment. Le téléphone de l'hôte·sse retient les cartes déjà jouées (avec leur date) pour éviter de reposer les mêmes questions lors d'une autre soirée.
+
+Une page fermée par erreur se rouvre depuis l'accueil (« Reprendre la partie ») : le téléphone retrouve automatiquement son·a joueur·euse. Depuis un autre navigateur, le formulaire d'inscription permet de reprendre son nom. Pendant la partie, le code reste affiché au-dessus de la question sur la TV.
 
 ## Stack
 
@@ -50,10 +60,6 @@ Prérequis : Node.js 22 ou plus récent, npm, un projet Supabase (l'offre gratui
 
     Pour jouer avec de vrais téléphones sur le même Wi-Fi, lancer `npx next dev -H 0.0.0.0` et ouvrir la TV sur l'adresse IP de l'ordinateur (`http://192.168.x.x:3000`, voir `ipconfig`), pas sur `localhost` : le QR code reprend l'adresse de la page.
 
-### Mettre à jour une base existante
-
-[`supabase/schema.sql`](supabase/schema.sql) contient toujours le schéma complet. Une base créée avec une version plus ancienne se met à jour en exécutant, dans l'ordre, les fichiers de [`supabase/migrations/`](supabase/migrations/) qu'elle n'a pas encore reçus.
-
 ## Commandes
 
 | Commande               | Rôle                                      |
@@ -66,12 +72,6 @@ Prérequis : Node.js 22 ou plus récent, npm, un projet Supabase (l'offre gratui
 | `npm run format`       | formate le code avec Prettier             |
 | `npm run format:check` | vérifie le formatage sans rien modifier   |
 
-## Déploiement
-
-Le projet Vercel est relié au dépôt GitHub : chaque push sur `main` redéploie le site. Les deux variables d'environnement de `.env` doivent être renseignées dans les réglages du projet Vercel.
-
-Une migration SQL s'exécute à la main dans Supabase, de préférence **avant** de pousser le code qui en dépend.
-
 ## Organisation du code
 
 ```
@@ -79,7 +79,7 @@ src/
   app/
     page.tsx, HomeActions.tsx   accueil : créer, rejoindre ou reprendre une partie
     tv/                         écran partagé (TV)
-    play/                       écran joueur (téléphone) et contrôles de l'hôte
+    play/                       écran joueur·euse (téléphone) et contrôles de l'hôte·sse
   components/                   composants d'interface et animations
   data/cards.ts                 liste des cartes
   hooks/                        état de la partie en temps réel, timer, stockage local
@@ -91,10 +91,12 @@ supabase/
   migrations/                   mises à jour d'une base existante
 ```
 
-Pour ajouter ou modifier des cartes, éditer [`src/data/cards.ts`](src/data/cards.ts). Les cartes « Qui de nous ? » sont déjà listées mais ce mode n'est pas encore jouable.
+Pour ajouter ou modifier des cartes, éditer [`src/data/cards.ts`](src/data/cards.ts).
 
 ## Limites connues
 
 - Sans comptes, une personne qui utilise directement l'API Supabase pourrait lire les réponses avant leur révélation ou modifier une partie. C'est acceptable pour un jeu entre proches.
-- L'historique des cartes déjà jouées est enregistré sur le téléphone de l'hôte uniquement.
-- Les anciennes parties restent dans la base ; on peut les supprimer depuis le Table Editor de Supabase (table `rooms`, les joueurs et réponses suivent).
+- L'historique des cartes déjà jouées est enregistré sur le téléphone de l'hôte·sse uniquement (même téléphone et même navigateur d'une soirée à l'autre).
+- Seul·e l'hôte·sse peut donner son rôle : si son téléphone s'éteint, personne ne peut reprendre les contrôles de la partie en cours.
+- N'importe quel·le joueur·euse peut choisir le nom d'un·e autre dans « Déjà dans la partie ? » : pas de comptes, donc pas de vérification.
+- Les anciennes parties restent dans la base ; on peut les supprimer depuis le Table Editor de Supabase (table `rooms`, les joueur·euse·s et réponses suivent).

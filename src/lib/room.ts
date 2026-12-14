@@ -219,3 +219,11 @@ export async function restartGame(room: Room, playedIds: ReadonlySet<string>) {
     });
     if (error) fail(error);
 }
+
+export async function transferHost(room: Room, playerId: string) {
+    const { error } = await getSupabase()
+        .from("rooms")
+        .update({ host_player_id: playerId })
+        .eq("id", room.id);
+    if (error) fail(error);
+}
