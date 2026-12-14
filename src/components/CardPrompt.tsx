@@ -3,6 +3,7 @@ import type { Room } from "@/lib/types";
 
 const SIZES = {
   tv: { label: "text-2xl", prompt: "text-8xl" },
+  tvCompact: { label: "text-xl", prompt: "text-5xl" },
   phone: { label: "text-sm", prompt: "text-4xl" },
 } as const;
 
@@ -20,7 +21,7 @@ export function CardPrompt({ room, size, showLabel = true }: Props) {
       {showLabel && (
         <p className={`font-semibold tracking-wide text-gold-300 uppercase ${SIZES[size].label}`}>
           {/* The TV keeps the code visible so people can (re)join mid-game. */}
-          {size === "tv" && `Partie ${room.code} · `}
+          {size !== "phone" && `Partie ${room.code} · `}
           {CARD_TYPE_LABELS[card.type]} · carte {room.round}/{room.deck.length}
         </p>
       )}

@@ -1,5 +1,4 @@
 import type { Player } from "@/lib/types";
-import { Confetti } from "./Confetti";
 import { MEDALS, rankPlayers, type RankedPlayer } from "./Scoreboard";
 
 // Display order left to right: 2nd, 1st, 3rd. Revealed from 3rd to 1st.
@@ -9,7 +8,8 @@ const STEPS = [
     { place: 2, height: "h-40", delayMs: 0 },
 ];
 const REST_DELAY_MS = 2200;
-const CONFETTI_DELAY_MS = 1700;
+// Confetti is rendered by the parent: position: fixed breaks inside a scaled (transformed) ancestor.
+export const PODIUM_CONFETTI_DELAY_MS = 1700;
 
 function Step({ player, height, delayMs }: { player: RankedPlayer; height: string; delayMs: number }) {
     return (
@@ -52,7 +52,6 @@ export function Podium({ players }: { players: Player[] }) {
                     ))}
                 </ol>
             )}
-            <Confetti delayMs={CONFETTI_DELAY_MS} />
         </div>
     );
 }

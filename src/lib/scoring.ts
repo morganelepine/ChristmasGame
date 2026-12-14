@@ -50,13 +50,20 @@ export function isRejected(key: string, { merges, rejected }: Review): boolean {
   return rejected.some((rejectedKey) => resolveKey(rejectedKey, merges) === key);
 }
 
+// Keys are prefixed with their column ("most:buche") so merges and rejections in one
+// column never affect the other.
+const columnKey = (column: Column, raw: string) => {
+  const normalized = normalizeAnswer(raw);
+  return normalized ? `${column}:${normalized}` : "";
+};
+
 function buildGroups(answers: Answer[], column: Column, review: Review) {
   const { merges } = review;
   const groups = new Map<string, Group>();
   const silent: string[] = [];
   for (const answer of answers) {
     const raw = answer[column].trim();
-    const ownKey = normalizeAnswer(raw);
+    const ownKey = columnKey(column, raw);
     if (!ownKey) {
       silent.push(answer.player_id);
       continue;
@@ -69,7 +76,7 @@ function buildGroups(answers: Answer[], column: Column, review: Review) {
       points: 0,
       rejected: isRejected(key, review),
     };
-    if (ownKey === key && group.playerIds.length > 0 && normalizeAnswer(group.label) !== key) {
+    if (ownKey === key && group.playerIds.length > 0 && columnKey(column, group.label) !== key) {
       group.label = raw;
     }
     group.playerIds.push(answer.player_id);
@@ -113,15 +120,11 @@ export function computeRound(answers: Answer[], review: Review): RoundResult {
 
 export type ReviewItem = { key: string; label: string; rejected: boolean };
 
-// Groups across both columns, for the host's review panel.
-export function listReviewItems(answers: Answer[], review: Review): ReviewItem[] {
-  const items = new Map<string, ReviewItem>();
-  for (const column of ["most", "least"] as const) {
-    for (const { key, label, rejected } of buildGroups(answers, column, review).groups) {
-      if (!items.has(key)) items.set(key, { key, label, rejected });
-    }
-  }
-  return [...items.values()].sort((a, b) => a.label.localeCompare(b.label, "fr"));
+// Groups of one column, alphabetically, for the host's review panel.
+export function listReviewItems(answers: Answer[], review: Review, column: Column): ReviewItem[] {
+  return buildGroups(answers, column, review)
+    .groups.map(({ key, label, rejected }) => ({ key, label, rejected }))
+    .sort((a, b) => a.label.localeCompare(b.label, "fr"));
 }
 
 export function toggleRejected({ merges, rejected }: Review, key: string): string[] {

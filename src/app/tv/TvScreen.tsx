@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { CardPrompt } from "@/components/CardPrompt";
 import { Countdown } from "@/components/Countdown";
+import { FitToHeight } from "@/components/FitToHeight";
 import { Garland } from "@/components/Garland";
-import { Podium } from "@/components/Podium";
+import { Confetti } from "@/components/Confetti";
+import { Podium, PODIUM_CONFETTI_DELAY_MS } from "@/components/Podium";
 import { RevealBoard, revealDurationMs } from "@/components/RevealBoard";
 import { RoomQrCode } from "@/components/RoomQrCode";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
@@ -63,7 +65,7 @@ export function TvScreen({ code }: { code: string }) {
     const progress = room.status === "ended" ? 1 : room.round / room.deck.length;
 
     return (
-        <main className="flex flex-1 flex-col gap-10 px-12 pt-16 pb-[11vh]">
+        <main className="flex h-dvh flex-col gap-10 overflow-hidden px-12 pt-16 pb-[11vh]">
             <Garland />
             <SoundToggle enabled={soundOn} onChange={setSoundOn} />
 
@@ -138,9 +140,10 @@ export function TvScreen({ code }: { code: string }) {
             )}
 
             {room.status === "reveal" && (
-                <div className="grid flex-1 grid-cols-[1fr_24rem] gap-12">
-                    <div className="flex flex-col gap-8">
-                        <CardPrompt room={room} size="tv" />
+                <FitToHeight className="flex-1">
+                <div className="grid grid-cols-[1fr_24rem] gap-12">
+                    <div className="flex flex-col gap-6">
+                        <CardPrompt room={room} size="tvCompact" />
                         <RevealBoard
                             answers={answers}
                             players={players}
@@ -159,15 +162,21 @@ export function TvScreen({ code }: { code: string }) {
                         />
                     </aside>
                 </div>
+                </FitToHeight>
             )}
 
             {room.status === "ended" && (
-                <div className="flex flex-col gap-10">
-                    <h1 className="text-center text-7xl font-bold">
-                        Classement final
-                    </h1>
-                    <Podium players={players} />
-                </div>
+                <>
+                    <FitToHeight className="flex-1">
+                        <div className="flex flex-col gap-10">
+                            <h1 className="text-center text-7xl font-bold">
+                                Classement final
+                            </h1>
+                            <Podium players={players} />
+                        </div>
+                    </FitToHeight>
+                    <Confetti delayMs={PODIUM_CONFETTI_DELAY_MS} />
+                </>
             )}
         </main>
     );

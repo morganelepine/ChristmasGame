@@ -22,15 +22,15 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
   const pointsDelay = { animationDelay: `${delayMs + POINTS_DELAY_MS}ms` };
   return (
     <li
-      className={`flip-in flex items-center gap-4 rounded-2xl surface px-5 py-3 ${group.rejected ? "opacity-60" : ""}`}
+      className={`flip-in flex items-center gap-4 rounded-2xl surface px-5 py-2 ${group.rejected ? "opacity-60" : ""}`}
       style={{ animationDelay: `${delayMs}ms` }}
     >
-      <span className="min-w-12 rounded-full bg-snow-50/10 px-3 py-1 text-center text-2xl font-bold tabular-nums" aria-label={`${count} joueur${count > 1 ? "s" : ""}`}>
+      <span className="min-w-12 rounded-full bg-snow-50/10 px-3 py-1 text-center text-xl font-bold tabular-nums" aria-label={`${count} joueur${count > 1 ? "s" : ""}`}>
         ×{count}
       </span>
       <div className="flex-1">
-        <p className={`text-3xl font-semibold ${group.rejected ? "line-through" : ""}`}>{group.label}</p>
-        <p className="text-xl text-snow-50/90">{names}</p>
+        <p className={`text-2xl font-semibold ${group.rejected ? "line-through" : ""}`}>{group.label}</p>
+        <p className="text-lg text-snow-50/90">{names}</p>
       </div>
       {group.rejected ? (
         <span className="points-pop rounded-full bg-berry-500 px-4 py-1 text-xl font-semibold text-white" style={pointsDelay}>
@@ -64,7 +64,7 @@ export function RevealBoard({ answers, players, review }: Props) {
       <div className="grid grid-cols-2 gap-8">
         {COLUMNS.map(({ column, title, hint }) => (
           <section key={column} className="flex flex-col gap-3">
-            <h3 className="text-4xl font-bold">{title}</h3>
+            <h3 className="text-3xl font-bold">{title}</h3>
             <p className="text-lg text-snow-300">{hint}</p>
             <ul className="flex flex-col gap-3">
               {result[column].map((group, index) => (
