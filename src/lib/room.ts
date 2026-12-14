@@ -33,10 +33,18 @@ export function normalizeRoomCode(code: string): string {
 
 export const ROOM_CODE_LENGTH = CODE_LENGTH;
 
-const newDeck = () => shuffle(CARDS.filter((card) => card.type === "common").map((card) => card.id));
+export const PLAYABLE_CARDS = CARDS.filter((card) => card.type === "common");
+
+// Random deck that uses cards not played yet first, then the others.
+export function drawDeck(size: number, playedIds: ReadonlySet<string> = new Set()): string[] {
+  const ids = PLAYABLE_CARDS.map((card) => card.id);
+  const fresh = shuffle(ids.filter((id) => !playedIds.has(id)));
+  const played = shuffle(ids.filter((id) => playedIds.has(id)));
+  return [...fresh, ...played].slice(0, size);
+}
 
 export async function createRoom(): Promise<Room> {
-  const deck = newDeck();
+  const deck = drawDeck(PLAYABLE_CARDS.length);
   for (let attempt = 0; attempt < 5; attempt++) {
     const { data, error } = await getSupabase().from("rooms").insert({ code: randomCode(), deck }).select().single();
     if (!error) return data as Room;
@@ -53,6 +61,16 @@ export async function joinRoom(roomId: string, name: string): Promise<Player> {
 
 export async function setTimer(room: Room, seconds: number) {
   const { error } = await getSupabase().from("rooms").update({ timer_seconds: seconds }).eq("id", room.id);
+  if (error) fail(error);
+}
+
+// The chosen cards, played in random order.
+export async function setDeck(room: Room, cardIds: string[]) {
+  const { error } = await getSupabase()
+    .from("rooms")
+    .update({ deck: shuffle(cardIds) })
+    .eq("id", room.id)
+    .eq("status", "lobby");
   if (error) fail(error);
 }
 
@@ -134,7 +152,8 @@ export function pendingPoints(room: Room, answers: Answer[]): Record<string, num
   return computeRound(answers, room).points;
 }
 
-export async function restartGame(room: Room) {
-  const { error } = await getSupabase().rpc("restart_game", { p_room_id: room.id, p_deck: newDeck() });
+export async function restartGame(room: Room, playedIds: ReadonlySet<string>) {
+  const deck = drawDeck(room.deck.length, playedIds);
+  const { error } = await getSupabase().rpc("restart_game", { p_room_id: room.id, p_deck: deck });
   if (error) fail(error);
 }

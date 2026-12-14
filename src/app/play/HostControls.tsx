@@ -1,9 +1,11 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { Button } from "@/components/Button";
 import { ErrorMessage } from "@/components/ErrorMessage";
+import { SelectField } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
+import { usePlayedCards } from "@/hooks/usePlayedCards";
 import {
     endGame,
     goToNextCard,
@@ -15,15 +17,22 @@ import {
     startNextRound,
 } from "@/lib/room";
 import type { Answer, Player, Room } from "@/lib/types";
+import { CardPicker } from "./CardPicker";
 import { ReviewPanel } from "./ReviewPanel";
 
-const TIMER_OPTIONS = [20, 30, 45, 60, 90];
+const TIMER_OPTIONS = [20, 30, 45, 60, 90].map((seconds) => ({ value: seconds, label: `${seconds} secondes` }));
 
 type Props = { room: Room; players: Player[]; answers: Answer[] };
 
 export function HostControls({ room, players, answers }: Props) {
     const { run, busy, error } = useAction();
-    const timerId = useId();
+    const titleId = useId();
+    const { played, markPlayed } = usePlayedCards();
+    const currentCardId = room.status === "answering" ? room.deck[room.round - 1] : undefined;
+
+    useEffect(() => {
+        if (currentCardId) markPlayed(currentCardId);
+    }, [currentCardId, markPlayed]);
     const confirmEnd = () => {
         if (window.confirm("Terminer la partie et afficher le classement ?"))
             void run(() => endGame(room, players, answers));
@@ -31,11 +40,11 @@ export function HostControls({ room, players, answers }: Props) {
 
     return (
         <section
-            aria-labelledby={`${timerId}-title`}
+            aria-labelledby={titleId}
             className="flex flex-col gap-3 border-t border-snow-300/20 pt-5"
         >
             <h2
-                id={`${timerId}-title`}
+                id={titleId}
                 className="text-lg font-semibold text-gold-300"
             >
                 Vous êtes l&apos;hôte
@@ -43,28 +52,16 @@ export function HostControls({ room, players, answers }: Props) {
 
             {room.status === "lobby" && (
                 <>
-                    <label htmlFor={timerId} className="font-semibold">
-                        Temps par carte
-                    </label>
-                    <select
-                        id={timerId}
+                    <CardPicker room={room} played={played} run={run} busy={busy} />
+                    <SelectField
+                        label="Temps par carte"
                         value={room.timer_seconds}
+                        options={TIMER_OPTIONS}
                         disabled={busy}
-                        onChange={(event) =>
-                            void run(() =>
-                                setTimer(room, Number(event.target.value)),
-                            )
-                        }
-                        className="min-h-12 rounded-xl border border-snow-300/40 bg-pine-950 px-4 text-lg"
-                    >
-                        {TIMER_OPTIONS.map((seconds) => (
-                            <option key={seconds} value={seconds}>
-                                {seconds} secondes
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(seconds) => void run(() => setTimer(room, seconds))}
+                    />
                     <Button
-                        disabled={busy || players.length === 0}
+                        disabled={busy || players.length === 0 || room.deck.length === 0}
                         onClick={() => void run(() => startNextRound(room))}
                     >
                         Lancer la partie
@@ -117,7 +114,7 @@ export function HostControls({ room, players, answers }: Props) {
             {room.status === "ended" && (
                 <Button
                     disabled={busy}
-                    onClick={() => void run(() => restartGame(room))}
+                    onClick={() => void run(() => restartGame(room, new Set(Object.keys(played))))}
                 >
                     Rejouer
                 </Button>
