@@ -29,7 +29,9 @@ export function CardPicker({ room, played, run, busy }: Props) {
     const choose = (cardIds: string[]) =>
         void run(() => setDeck(room, cardIds));
 
+    // Checkboxes stay enabled (and focused) while saving: clicks are just ignored.
     const toggle = (cardId: string) =>
+        busy ||
         choose(
             selected.has(cardId)
                 ? room.deck.filter((id) => id !== cardId)
@@ -48,7 +50,7 @@ export function CardPicker({ room, played, run, busy }: Props) {
                         <Button
                             key={size}
                             variant="secondary"
-                            disabled={busy}
+                            pending={busy}
                             onClick={() => choose(drawDeck(size, playedIds))}
                         >
                             {size} au hasard
@@ -56,7 +58,7 @@ export function CardPicker({ room, played, run, busy }: Props) {
                     ))}
                     <Button
                         variant="secondary"
-                        disabled={busy}
+                        pending={busy}
                         onClick={() =>
                             choose(PLAYABLE_CARDS.map((card) => card.id))
                         }
@@ -66,7 +68,7 @@ export function CardPicker({ room, played, run, busy }: Props) {
                     {playedIds.size > 0 && unplayed.length > 0 && (
                         <Button
                             variant="secondary"
-                            disabled={busy}
+                            pending={busy}
                             onClick={() => choose(unplayed)}
                         >
                             Non jouées ({unplayed.length})
@@ -87,7 +89,7 @@ export function CardPicker({ room, played, run, busy }: Props) {
                                     type="checkbox"
                                     className="size-5 shrink-0 accent-gold-300"
                                     checked={selected.has(card.id)}
-                                    disabled={busy}
+                                    aria-disabled={busy || undefined}
                                     onChange={() => toggle(card.id)}
                                 />
                                 <span className="flex-1">{card.prompt}</span>

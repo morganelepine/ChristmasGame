@@ -63,17 +63,16 @@ export function HostControls({ room, players, answers }: Props) {
                         label="Temps par carte"
                         value={room.timer_seconds}
                         options={TIMER_OPTIONS}
-                        disabled={busy}
+                        pending={busy}
                         onChange={(seconds) =>
                             void run(() => setTimer(room, seconds))
                         }
                     />
                     <Button
                         disabled={
-                            busy ||
-                            players.length === 0 ||
-                            room.deck.length === 0
+                            players.length === 0 || room.deck.length === 0
                         }
+                        pending={busy}
                         onClick={() => void run(() => startNextRound(room))}
                     >
                         Lancer la partie
@@ -84,7 +83,7 @@ export function HostControls({ room, players, answers }: Props) {
             {room.status === "answering" && (
                 <Button
                     variant="secondary"
-                    disabled={busy}
+                    pending={busy}
                     onClick={() => void run(() => closeAnswers(room))}
                 >
                     Révéler les réponses maintenant
@@ -100,7 +99,7 @@ export function HostControls({ room, players, answers }: Props) {
                         busy={busy}
                     />
                     <Button
-                        disabled={busy}
+                        pending={busy}
                         onClick={() => void run(() => showScores(room))}
                     >
                         Afficher les scores
@@ -111,7 +110,7 @@ export function HostControls({ room, players, answers }: Props) {
             {room.status === "reveal" && (
                 <>
                     <Button
-                        disabled={busy}
+                        pending={busy}
                         onClick={() =>
                             void run(() => goToNextCard(room, players, answers))
                         }
@@ -125,7 +124,7 @@ export function HostControls({ room, players, answers }: Props) {
 
             {room.status === "ended" && (
                 <Button
-                    disabled={busy}
+                    pending={busy}
                     onClick={() =>
                         void run(() =>
                             restartGame(room, new Set(Object.keys(played))),
@@ -137,11 +136,7 @@ export function HostControls({ room, players, answers }: Props) {
             )}
 
             {room.status !== "lobby" && room.status !== "ended" && (
-                <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={confirmEnd}
-                >
+                <Button variant="secondary" pending={busy} onClick={confirmEnd}>
                     Terminer la partie
                 </Button>
             )}

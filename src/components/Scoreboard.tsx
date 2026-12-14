@@ -5,9 +5,21 @@ import { prefersReducedMotion } from "@/lib/motion";
 import type { Player } from "@/lib/types";
 import { AnimatedNumber } from "./AnimatedNumber";
 
-export const MEDALS = ["🥇", "🥈", "🥉"];
+const MEDALS = ["🥇", "🥈", "🥉"];
 
 const SIZES = { phone: "text-lg", tv: "text-2xl" } as const;
+
+// Medal emoji for the eye, plain rank for screen readers.
+export function RankLabel({ rank }: { rank: number }) {
+    return (
+        <>
+            <span aria-hidden>{MEDALS[rank] ?? rank + 1}</span>
+            <span className="sr-only">
+                {rank === 0 ? "1er" : `${rank + 1}e`},
+            </span>
+        </>
+    );
+}
 
 export type RankedPlayer = Player & { total: number; rank: number };
 
@@ -99,11 +111,8 @@ export function Scoreboard({
                         ref={rowRef(player.id)}
                         className={`flex items-center gap-3 rounded-xl px-4 py-2 ${player.id === highlightId ? "bg-gold-300/20 ring-2 ring-gold-300" : "surface"}`}
                     >
-                        <span
-                            className="w-10 text-center tabular-nums"
-                            aria-label={`${player.rank + 1}e`}
-                        >
-                            {MEDALS[player.rank] ?? player.rank + 1}
+                        <span className="w-10 text-center tabular-nums">
+                            <RankLabel rank={player.rank} />
                         </span>
                         <span className="flex-1 truncate">{player.name}</span>
                         {gained ? (

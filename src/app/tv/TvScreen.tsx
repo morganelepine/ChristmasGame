@@ -45,7 +45,12 @@ function PlayerChips({
                         {player.id === room.host_player_id && (
                             <span> · hôte</span>
                         )}
-                        {done && <span aria-label=", a répondu"> ✓</span>}
+                        {done && (
+                            <>
+                                <span aria-hidden> ✓</span>
+                                <span className="sr-only">, a répondu</span>
+                            </>
+                        )}
                     </li>
                 );
             })}

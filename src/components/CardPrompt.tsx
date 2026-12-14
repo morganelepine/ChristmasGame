@@ -28,9 +28,9 @@ export function CardPrompt({ room, size, showLabel = true }: Props) {
                     {room.deck.length}
                 </p>
             )}
-            <h2 className={`font-bold text-balance ${SIZES[size].prompt}`}>
+            <h1 className={`font-bold text-balance ${SIZES[size].prompt}`}>
                 {card.prompt}
-            </h2>
+            </h1>
         </div>
     );
 }

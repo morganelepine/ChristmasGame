@@ -13,12 +13,17 @@ import { createRoom, normalizeRoomCode, ROOM_CODE_LENGTH } from "@/lib/room";
 export function HomeActions() {
     const router = useRouter();
     const [code, setCode] = useState("");
+    const [codeError, setCodeError] = useState<string | null>(null);
     const { run, busy, error } = useAction();
     const lastGame = useLastGame();
 
     const onJoin = (event: FormEvent) => {
         event.preventDefault();
-        router.push(`/play/${normalizeRoomCode(code)}`);
+        if (code.length !== ROOM_CODE_LENGTH) {
+            setCodeError(`Le code fait ${ROOM_CODE_LENGTH} lettres.`);
+            return;
+        }
+        router.push(`/play/${code}`);
     };
 
     const onCreate = () =>
@@ -47,27 +52,24 @@ export function HomeActions() {
                 <TextField
                     placeholder="Code de la partie"
                     value={code}
-                    onChange={(event) =>
-                        setCode(normalizeRoomCode(event.target.value))
-                    }
+                    onChange={(event) => {
+                        setCode(normalizeRoomCode(event.target.value));
+                        setCodeError(null);
+                    }}
                     maxLength={ROOM_CODE_LENGTH}
                     autoCapitalize="characters"
                     enterKeyHint="go"
                     className="text-center font-display text-3xl tracking-[0.4em] uppercase"
                 />
-                <Button
-                    type="submit"
-                    disabled={code.length !== ROOM_CODE_LENGTH}
-                >
-                    Rejoindre
-                </Button>
+                <Button type="submit">Rejoindre</Button>
+                <ErrorMessage message={codeError} />
             </form>
 
             <div className="flex flex-col gap-3 border-t border-snow-300/20 pt-8">
                 <p className="text-snow-300">
                     Sur l&apos;écran partagé (TV, ordinateur) :
                 </p>
-                <Button variant="secondary" disabled={busy} onClick={onCreate}>
+                <Button variant="secondary" pending={busy} onClick={onCreate}>
                     {busy ? "Création…" : "Créer une partie"}
                 </Button>
                 <ErrorMessage message={error} />

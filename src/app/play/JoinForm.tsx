@@ -22,6 +22,7 @@ export function JoinForm({ room, players, onJoined }: Props) {
 
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
+        if (busy) return;
         const finalName = name.trim() || randomNickname(taken);
         void run(async () => onJoined((await joinRoom(room.id, finalName)).id));
     };
@@ -44,7 +45,7 @@ export function JoinForm({ room, players, onJoined }: Props) {
             >
                 Proposer un surnom
             </Button>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" pending={busy}>
                 {busy ? "Connexion…" : "Rejoindre"}
             </Button>
             <ErrorMessage message={error} />

@@ -1,5 +1,5 @@
 import type { Player } from "@/lib/types";
-import { MEDALS, rankPlayers, type RankedPlayer } from "./Scoreboard";
+import { RankLabel, rankPlayers, type RankedPlayer } from "./Scoreboard";
 
 // Display order left to right: 2nd, 1st, 3rd. Revealed from 3rd to 1st.
 const STEPS = [
@@ -25,8 +25,8 @@ function Step({
             className="podium-rise flex w-64 flex-col items-center gap-3"
             style={{ animationDelay: `${delayMs}ms` }}
         >
-            <span className="text-6xl" aria-label={`${player.rank + 1}e`}>
-                {MEDALS[player.rank] ?? player.rank + 1}
+            <span className="text-6xl">
+                <RankLabel rank={player.rank} />
             </span>
             <span className="w-full truncate text-center text-4xl font-semibold">
                 {player.name}

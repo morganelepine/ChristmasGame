@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Button } from "@/components/Button";
+import { Button, PENDING_CLASS } from "@/components/Button";
 import { updateReview } from "@/lib/room";
 import {
     listReviewItems,
@@ -82,9 +82,9 @@ function ColumnReview({
                         <button
                             type="button"
                             aria-pressed={item.rejected}
-                            aria-label={`Refuser « ${item.label} » (${COLUMN_TITLES[column].toLowerCase()})`}
-                            disabled={busy}
+                            aria-disabled={busy || undefined}
                             onClick={() =>
+                                busy ||
                                 void run(() =>
                                     updateReview(room, {
                                         rejected: toggleRejected(
@@ -94,9 +94,11 @@ function ColumnReview({
                                     }),
                                 )
                             }
-                            className={`min-h-11 rounded-full px-4 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-gold-300 disabled:opacity-50 ${item.rejected ? "bg-berry-500 text-white" : "border border-snow-300/40"}`}
+                            className={`min-h-11 rounded-full px-4 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-gold-300 ${PENDING_CLASS} ${item.rejected ? "bg-berry-500 text-white" : "border border-snow-300/40"}`}
                         >
-                            {item.rejected ? "Refusée" : "Refuser"}
+                            {item.rejected && <span aria-hidden>✓ </span>}
+                            Refuser
+                            <span className="sr-only"> « {item.label} »</span>
                         </button>
                     </li>
                 ))}
@@ -104,7 +106,8 @@ function ColumnReview({
             {items.length > 1 && (
                 <Button
                     variant="secondary"
-                    disabled={busy || validSelection.length < 2}
+                    disabled={validSelection.length < 2}
+                    pending={busy}
                     onClick={() => void merge()}
                 >
                     Fusionner ({validSelection.length})
@@ -141,7 +144,7 @@ export function ReviewPanel(props: Props) {
             {hasChanges && (
                 <Button
                     variant="secondary"
-                    disabled={busy}
+                    pending={busy}
                     onClick={() =>
                         void run(() =>
                             updateReview(room, { merges: {}, rejected: [] }),

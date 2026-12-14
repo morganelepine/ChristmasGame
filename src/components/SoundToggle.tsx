@@ -12,7 +12,6 @@ export function SoundToggle({
     return (
         <button
             type="button"
-            aria-pressed={enabled}
             onClick={() => {
                 unlockAudio();
                 onChange(!enabled);

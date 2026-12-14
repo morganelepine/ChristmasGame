@@ -7,6 +7,8 @@
     --color-pine-700: #1d5138;
     --color-berry-500: #d6334a;
     --color-berry-600: #b8283d;
+    /* Red for text and borders on the dark background (berry-500 is too dark: 2.7:1). */
+    --color-berry-300: #ff8090;
     --color-gold-300: #f3c969;
     --color-snow-50: #f7f4ee;
     --color-snow-300: #c9d6cd;

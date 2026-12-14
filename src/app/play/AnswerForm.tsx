@@ -1,6 +1,12 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+    useEffect,
+    useRef,
+    useState,
+    type FormEvent,
+    type KeyboardEvent,
+} from "react";
 import { Button } from "@/components/Button";
 import { CardPrompt } from "@/components/CardPrompt";
 import { Countdown } from "@/components/Countdown";
@@ -30,6 +36,15 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
     const timeUp = secondsLeft === 0;
 
     const leastRef = useRef<HTMLInputElement>(null);
+    const lockedRef = useRef<HTMLDivElement>(null);
+    const hasAnswered = Boolean(myAnswer);
+
+    // The form (and its focused button) disappears once sent: keep focus on the result.
+    useEffect(() => {
+        if (hasAnswered && document.activeElement === document.body) {
+            lockedRef.current?.focus();
+        }
+    }, [hasAnswered]);
 
     // Enter (the keyboard's "Next"/"OK" key) must never submit: answers are final once sent.
     const onMostKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -61,8 +76,9 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
 
             {myAnswer ? (
                 <div
-                    className="flex flex-col gap-3 rounded-2xl surface p-5"
-                    role="status"
+                    ref={lockedRef}
+                    tabIndex={-1}
+                    className="flex flex-col gap-3 rounded-2xl surface p-5 focus:outline-none"
                 >
                     <p className="font-semibold text-gold-300">
                         Réponses verrouillées
@@ -79,7 +95,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                     </p>
                 </div>
             ) : timeUp ? (
-                <p role="status" className="rounded-2xl surface p-5 text-lg">
+                <p className="rounded-2xl surface p-5 text-lg">
                     Temps écoulé : pas de réponse pour cette carte.
                 </p>
             ) : (
@@ -103,7 +119,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                         onKeyDown={onLeastKeyDown}
                         ref={leastRef}
                     />
-                    <Button type="submit" disabled={busy}>
+                    <Button type="submit" pending={busy}>
                         {busy ? "Envoi…" : "Valider mes réponses"}
                     </Button>
                     <p className="text-sm text-snow-300">

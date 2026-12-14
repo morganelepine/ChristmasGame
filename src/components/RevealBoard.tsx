@@ -48,11 +48,11 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
             className={`flip-in flex items-center gap-4 rounded-2xl surface px-5 py-2 ${group.rejected ? "opacity-60" : ""}`}
             style={{ animationDelay: `${delayMs}ms` }}
         >
-            <span
-                className="min-w-12 rounded-full bg-snow-50/10 px-3 py-1 text-center text-xl font-bold tabular-nums"
-                aria-label={`${count} joueur${count > 1 ? "s" : ""}`}
-            >
-                ×{count}
+            <span className="min-w-12 rounded-full bg-snow-50/10 px-3 py-1 text-center text-xl font-bold tabular-nums">
+                <span aria-hidden>×{count}</span>
+                <span className="sr-only">
+                    {count} joueur{count > 1 ? "s" : ""} :
+                </span>
             </span>
             <div className="flex-1">
                 <p

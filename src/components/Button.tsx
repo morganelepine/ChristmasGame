@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, MouseEvent } from "react";
 
 const VARIANTS = {
     primary: "bg-berry-500 text-white hover:bg-berry-600",
@@ -6,20 +6,35 @@ const VARIANTS = {
         "border border-snow-300/40 bg-pine-800 text-snow-50 hover:bg-pine-700",
 } as const;
 
+// Shared by Button and the other controls that ignore input while an action runs.
+export const PENDING_CLASS =
+    "aria-disabled:cursor-wait aria-disabled:opacity-50";
+
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
     variant?: keyof typeof VARIANTS;
+    // While an action runs: inert but still focusable. A native `disabled`
+    // would drop keyboard / screen reader focus back to the top of the page.
+    pending?: boolean;
 };
 
 export function Button({
     variant = "primary",
     className = "",
     type = "button",
+    pending = false,
+    onClick,
     ...props
 }: Props) {
+    const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+        if (pending) event.preventDefault();
+        else onClick?.(event);
+    };
     return (
         <button
             type={type}
-            className={`min-h-12 rounded-full px-6 py-3 text-lg font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+            aria-disabled={pending || undefined}
+            onClick={handleClick}
+            className={`min-h-12 rounded-full px-6 py-3 text-lg font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50 ${PENDING_CLASS} ${VARIANTS[variant]} ${className}`}
             {...props}
         />
     );

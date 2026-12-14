@@ -1,6 +1,6 @@
 "use client";
 
-import { CardPrompt } from "@/components/CardPrompt";
+import { CardPrompt, currentCard } from "@/components/CardPrompt";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { Confetti } from "@/components/Confetti";
 import { Crown } from "@/components/Crown";
@@ -34,10 +34,7 @@ function MyRoundResult({
     const total = result.points[me.id] ?? 0;
 
     return (
-        <div
-            className="flex flex-col gap-3 rounded-2xl surface p-5"
-            role="status"
-        >
+        <div className="flex flex-col gap-3 rounded-2xl surface p-5">
             {myAnswer ? (
                 <>
                     <p>
@@ -60,6 +57,38 @@ function MyRoundResult({
     );
 }
 
+// Phase changes replace the whole screen: newly inserted role="status" blocks are often
+// not read, so one live region that stays mounted announces each phase instead.
+function announcementFor(
+    room: Room,
+    me: Player,
+    players: Player[],
+    answers: Answer[],
+): string {
+    switch (room.status) {
+        case "answering": {
+            if (answers.some((answer) => answer.player_id === me.id)) {
+                return "Réponses verrouillées. En attente des autres joueurs.";
+            }
+            const card = currentCard(room);
+            return card ? `Carte ${room.round} : ${card.prompt}` : "";
+        }
+        case "grouping":
+            return "L'hôte vérifie les réponses.";
+        case "reveal": {
+            const points = pendingPoints(room, answers)[me.id] ?? 0;
+            return `Scores affichés : ${points} point${points > 1 ? "s" : ""} pour vous sur cette carte.`;
+        }
+        case "ended":
+            return rankPlayers(players).find((player) => player.id === me.id)
+                ?.rank === 0
+                ? "Partie terminée. Vous avez gagné !"
+                : "Partie terminée. Le classement final est affiché.";
+        default:
+            return "";
+    }
+}
+
 export function PlayScreen({ code }: { code: string }) {
     const state = useRoom(code);
     const [playerId, savePlayerId] = usePlayerId(code);
@@ -78,6 +107,9 @@ export function PlayScreen({ code }: { code: string }) {
 
     return (
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
+            <p aria-live="polite" className="sr-only">
+                {me ? announcementFor(room, me, players, answers) : ""}
+            </p>
             {!me ? (
                 room.status === "ended" ? (
                     <p className="text-xl">Cette partie est terminée.</p>
@@ -98,7 +130,7 @@ export function PlayScreen({ code }: { code: string }) {
                     )}
 
                     {room.status === "lobby" && (
-                        <p className="text-xl" role="status">
+                        <p className="text-xl">
                             {isHost
                                 ? "Lancez la partie quand tout le monde est là."
                                 : "En attente du lancement par l'hôte…"}
@@ -120,7 +152,7 @@ export function PlayScreen({ code }: { code: string }) {
                         <>
                             <CardPrompt room={room} size="phone" />
                             {!isHost && (
-                                <p className="text-xl" role="status">
+                                <p className="text-xl">
                                     L&apos;hôte vérifie les réponses…
                                 </p>
                             )}
@@ -143,10 +175,7 @@ export function PlayScreen({ code }: { code: string }) {
                             {rankPlayers(players).find(
                                 (player) => player.id === me.id,
                             )?.rank === 0 && (
-                                <div
-                                    className="pop-in flex flex-col items-center gap-2"
-                                    role="status"
-                                >
+                                <div className="pop-in flex flex-col items-center gap-2">
                                     <Crown className="w-24" />
                                     <p className="font-display text-4xl text-gold-300">
                                         Vous avez gagné !

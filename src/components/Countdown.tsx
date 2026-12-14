@@ -38,7 +38,7 @@ export function Countdown({ endsAt, offset, size, ticking = false }: Props) {
         <div
             role="timer"
             aria-label={`${secondsLeft} secondes restantes`}
-            className={`flex shrink-0 items-center justify-center rounded-full font-display tabular-nums ${SIZES[size]} ${urgent ? "timer-urgent border-berry-500 text-berry-500" : "border-gold-300 text-gold-300"}`}
+            className={`flex shrink-0 items-center justify-center rounded-full font-display tabular-nums ${SIZES[size]} ${urgent ? "timer-urgent border-berry-300 text-berry-300" : "border-gold-300 text-gold-300"}`}
         >
             {secondsLeft}
         </div>
