@@ -23,8 +23,8 @@ export function CardPrompt({ room, size, showLabel = true }: Props) {
                     className={`font-semibold tracking-wide text-gold-300 uppercase ${SIZES[size].label}`}
                 >
                     {/* The TV keeps the code visible so people can (re)join mid-game. */}
-                    {size !== "phone" && `Partie ${room.code} · `}
-                    {CARD_TYPE_LABELS[card.type]} · carte {room.round}/
+                    {size !== "phone" && `Partie ${room.code} ~ `}
+                    {CARD_TYPE_LABELS[card.type]} ~ carte {room.round}/
                     {room.deck.length}
                 </p>
             )}

@@ -15,36 +15,45 @@ import { SnowBank } from "@/components/SnowBank";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
 import { useRememberGame } from "@/hooks/useLastGame";
+import { usePresence, type Presence } from "@/hooks/usePresence";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
 import { pendingPoints } from "@/lib/room";
 import { computeRound } from "@/lib/scoring";
+import { HostRescue } from "./HostRescue";
 import type { Answer, Player, Room } from "@/lib/types";
 
 function PlayerChips({
     players,
     answers,
     room,
+    presence,
 }: {
     players: Player[];
     answers: Answer[];
     room: Room;
+    presence: Presence;
 }) {
     const answered = new Set(answers.map((answer) => answer.player_id));
     return (
-        <ul className="flex flex-wrap gap-3 text-2xl" aria-label="Joueurs">
+        <ul
+            className="flex flex-wrap gap-3 text-2xl"
+            aria-label="Joueur·euse·s"
+        >
             {players.map((player) => {
                 const done =
                     room.status === "answering" && answered.has(player.id);
+                const absent = !done && presence.isAbsent(player.id);
                 return (
                     <li
                         key={player.id}
-                        className={`pop-in rounded-full px-5 py-2 ${done ? "chip-done bg-gold-300 text-pine-950" : "surface"}`}
+                        className={`pop-in rounded-full px-5 py-2 ${done ? "chip-done bg-gold-300 text-pine-950" : "surface"} ${absent ? "opacity-50" : ""}`}
                     >
                         {player.name}
                         {player.id === room.host_player_id && (
-                            <span> · hôte</span>
+                            <span> ~ hôte·sse</span>
                         )}
+                        {absent && <span> ~ absent</span>}
                         {done && (
                             <>
                                 <span aria-hidden> ✓</span>
@@ -62,7 +71,11 @@ export function TvScreen({ code }: { code: string }) {
     const [soundOn, setSoundOn] = useState(true);
     const state = useRoom(code);
     const offset = useServerOffset();
-    useAutoReveal(state, offset, true);
+    const presence = usePresence(
+        state.status === "ready" ? state.room.id : undefined,
+        null,
+    );
+    useAutoReveal(state, offset, true, presence);
     useRememberGame("tv", code, state.status === "ready");
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
@@ -74,6 +87,7 @@ export function TvScreen({ code }: { code: string }) {
         <main className="flex h-dvh flex-col gap-10 overflow-hidden px-12 pt-16 pb-[11vh]">
             <Garland />
             <SoundToggle enabled={soundOn} onChange={setSoundOn} />
+            <HostRescue room={room} players={players} presence={presence} />
 
             <SnowBank progress={progress} />
             {room.status === "lobby" && !room.host_player_id && (
@@ -84,11 +98,12 @@ export function TvScreen({ code }: { code: string }) {
                             Les Esprits de Noël
                         </h1>
                         <p className="text-4xl">
-                            <strong className="text-gold-300">Hôte</strong>,
+                            <strong className="text-gold-300">Hôte·sse</strong>,
                             scannez ce QR code pour ouvrir la partie.
                         </p>
                         <p className="text-2xl text-snow-300">
-                            Les autres joueurs pourront rejoindre juste après.
+                            Les autres joueur·euse·s pourront rejoindre juste
+                            après.
                         </p>
                     </div>
                 </div>
@@ -108,12 +123,13 @@ export function TvScreen({ code }: { code: string }) {
                             </strong>
                         </p>
                         <p className="text-2xl text-snow-300">
-                            {`${players.length} joueur${players.length > 1 ? "s" : ""} connecté${players.length > 1 ? "s" : ""}`}
+                            {`${players.length} joueur·euse${players.length > 1 ? "·s" : ""} connecté${players.length > 1 ? "s" : ""}`}
                         </p>
                         <PlayerChips
                             players={players}
                             answers={answers}
                             room={room}
+                            presence={presence}
                         />
                     </div>
                 </div>
@@ -147,6 +163,7 @@ export function TvScreen({ code }: { code: string }) {
                             players={players}
                             answers={answers}
                             room={room}
+                            presence={presence}
                         />
                     </div>
                 </>
@@ -156,7 +173,7 @@ export function TvScreen({ code }: { code: string }) {
                 <div className="flex flex-col gap-8">
                     <CardPrompt room={room} size="tv" />
                     <p className="text-4xl text-snow-300" role="status">
-                        L&apos;hôte vérifie les réponses…
+                        L&apos;hôte·sse vérifie les réponses…
                     </p>
                 </div>
             )}

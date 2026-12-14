@@ -70,7 +70,7 @@ export function Podium({ players }: { players: Player[] }) {
                             key={player.id}
                             className="surface rounded-full px-5 py-2"
                         >
-                            {player.rank + 1}. {player.name} · {player.total} pt
+                            {player.rank + 1}. {player.name} ~ {player.total} pt
                             {player.total > 1 ? "s" : ""}
                         </li>
                     ))}

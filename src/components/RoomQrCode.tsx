@@ -35,7 +35,7 @@ export function RoomQrCode({
                 src={qr.image}
                 alt={
                     forHost
-                        ? "QR code réservé à l'hôte"
+                        ? "QR code réservé à l'hôte·sse"
                         : `QR code pour rejoindre la partie : ${qr.url}`
                 }
                 width={320}

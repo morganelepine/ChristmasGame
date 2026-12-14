@@ -8,6 +8,7 @@ import { rankPlayers, Scoreboard } from "@/components/Scoreboard";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
 import { useRememberGame } from "@/hooks/useLastGame";
 import { usePlayerId } from "@/hooks/usePlayerId";
+import { usePresence } from "@/hooks/usePresence";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
 import { pendingPoints } from "@/lib/room";
@@ -68,13 +69,13 @@ function announcementFor(
     switch (room.status) {
         case "answering": {
             if (answers.some((answer) => answer.player_id === me.id)) {
-                return "Réponses verrouillées. En attente des autres joueurs.";
+                return "Réponses verrouillées. En attente des autres joueur·euse·s.";
             }
             const card = currentCard(room);
             return card ? `Carte ${room.round} : ${card.prompt}` : "";
         }
         case "grouping":
-            return "L'hôte vérifie les réponses.";
+            return "L'hôte·sse vérifie les réponses.";
         case "reveal": {
             const points = pendingPoints(room, answers)[me.id] ?? 0;
             return `Scores affichés : ${points} point${points > 1 ? "s" : ""} pour vous sur cette carte.`;
@@ -99,7 +100,11 @@ export function PlayScreen({ code }: { code: string }) {
             : undefined;
     const isHost =
         state.status === "ready" && !!me && state.room.host_player_id === me.id;
-    useAutoReveal(state, offset, isHost);
+    const presence = usePresence(
+        state.status === "ready" ? state.room.id : undefined,
+        me?.id ?? null,
+    );
+    useAutoReveal(state, offset, isHost, presence);
     useRememberGame("play", code, !!me);
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
@@ -117,6 +122,7 @@ export function PlayScreen({ code }: { code: string }) {
                     <JoinForm
                         room={room}
                         players={players}
+                        presence={presence}
                         onJoined={savePlayerId}
                     />
                 )
@@ -153,7 +159,7 @@ export function PlayScreen({ code }: { code: string }) {
                             <CardPrompt room={room} size="phone" />
                             {!isHost && (
                                 <p className="text-xl">
-                                    L&apos;hôte vérifie les réponses…
+                                    L&apos;hôte·sse vérifie les réponses…
                                 </p>
                             )}
                         </>

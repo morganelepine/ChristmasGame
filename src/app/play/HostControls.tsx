@@ -42,7 +42,7 @@ export function HostControls({ room, players, answers }: Props) {
         (player) => player.id !== room.host_player_id,
     );
     const giveHost = (player: Player) => {
-        if (window.confirm(`Donner le rôle d'hôte à ${player.name} ?`))
+        if (window.confirm(`Donner le rôle d'hôte·sse à ${player.name} ?`))
             void run(() => transferHost(room, player.id));
     };
     const confirmEnd = () => {
@@ -56,7 +56,7 @@ export function HostControls({ room, players, answers }: Props) {
             className="flex flex-col gap-3 border-t border-snow-300/20 pt-5"
         >
             <h2 id={titleId} className="text-lg font-semibold text-gold-300">
-                Vous êtes l&apos;hôte
+                Vous êtes l&apos;hôte·sse
             </h2>
 
             {room.status === "lobby" && (
@@ -152,7 +152,7 @@ export function HostControls({ room, players, answers }: Props) {
             {otherPlayers.length > 0 && (
                 <details className="surface rounded-2xl p-4">
                     <summary className="min-h-11 cursor-pointer content-center font-semibold">
-                        Donner le rôle d&apos;hôte
+                        Donner le rôle d&apos;hôte·sse
                     </summary>
                     <ul className="mt-3 flex flex-wrap gap-2">
                         {otherPlayers.map((player) => (

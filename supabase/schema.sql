@@ -117,3 +117,11 @@ grant execute on function restart_game(uuid, text[]) to anon;
 grant execute on function server_now() to anon;
 
 alter publication supabase_realtime add table rooms, players, answers;
+
+-- Nettoyage : chaque lundi (4 h UTC), suppression des parties de plus de 7 jours.
+create extension if not exists pg_cron with schema pg_catalog;
+select cron.schedule(
+  'delete-old-rooms',
+  '0 4 * * 1',
+  $$ delete from public.rooms where created_at < now() - interval '7 days' $$
+);

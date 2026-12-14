@@ -7,15 +7,21 @@ import { TextField } from "@/components/TextField";
 import { useAction } from "@/hooks/useAction";
 import { randomNickname } from "@/lib/nicknames";
 import { joinRoom } from "@/lib/room";
+import type { Presence } from "@/hooks/usePresence";
 import type { Player, Room } from "@/lib/types";
 
 type Props = {
     room: Room;
     players: Player[];
+    presence: Presence;
     onJoined: (playerId: string) => void;
 };
 
-export function JoinForm({ room, players, onJoined }: Props) {
+export function JoinForm({ room, players, presence, onJoined }: Props) {
+    // Only players whose device is gone can be taken over, not someone still playing.
+    const offlinePlayers = presence.synced
+        ? players.filter((player) => !presence.isOnline(player.id))
+        : [];
     const [name, setName] = useState("");
     const { run, busy, error } = useAction();
     const taken = players.map((player) => player.name);
@@ -50,14 +56,14 @@ export function JoinForm({ room, players, onJoined }: Props) {
             </Button>
             <ErrorMessage message={error} />
 
-            {players.length > 0 && (
+            {offlinePlayers.length > 0 && (
                 <div className="flex flex-col gap-2 border-t border-snow-300/20 pt-5">
                     <p className="text-snow-300">
                         Déjà dans la partie ? Touchez votre nom pour la
                         reprendre :
                     </p>
                     <ul className="flex flex-wrap gap-2">
-                        {players.map((player) => (
+                        {offlinePlayers.map((player) => (
                             <li key={player.id}>
                                 <Button
                                     variant="secondary"
