@@ -26,7 +26,7 @@ export function HostRescue({ room, players, presence }: Props) {
     return (
         <section
             aria-labelledby="host-rescue-title"
-            className="surface fixed bottom-6 left-6 z-10 flex max-w-xl flex-col gap-3 rounded-2xl p-4"
+            className="surface flex flex-col gap-3 rounded-2xl p-4"
         >
             <h2 id="host-rescue-title" className="text-2xl">
                 L&apos;hôte·sse semble déconnecté·e

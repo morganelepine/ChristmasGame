@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CardPrompt } from "@/components/CardPrompt";
+import { ClaimRequests } from "@/components/ClaimRequests";
 import { currentCardType } from "@/data/cards";
 import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
@@ -76,7 +77,10 @@ export function TvScreen({ code }: { code: string }) {
         state.status === "ready" ? state.room.id : undefined,
         null,
     );
-    useAutoReveal(state, offset, true, presence);
+    // Opened elsewhere with the code, this screen can show the game but not control it.
+    const canControl =
+        state.status === "ready" && state.room.tv_user_id === state.userId;
+    useAutoReveal(state, offset, canControl, presence);
     useRememberGame("tv", code, state.status === "ready");
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
@@ -88,7 +92,16 @@ export function TvScreen({ code }: { code: string }) {
         <main className="flex h-dvh flex-col gap-10 overflow-hidden px-12 pt-16 pb-[11vh]">
             <Garland />
             <SoundToggle enabled={soundOn} onChange={setSoundOn} />
-            <HostRescue room={room} players={players} presence={presence} />
+            {canControl && (
+                <div className="fixed bottom-6 left-6 z-10 flex max-w-xl flex-col gap-4">
+                    <ClaimRequests players={players} />
+                    <HostRescue
+                        room={room}
+                        players={players}
+                        presence={presence}
+                    />
+                </div>
+            )}
 
             <SnowBank progress={progress} />
             {room.status === "lobby" && !room.host_player_id && (

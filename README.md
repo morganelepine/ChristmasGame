@@ -29,7 +29,7 @@ Pour chaque carte (« Ouvrir ses cadeaux en avance »), chaque joueur·euse choi
 
 L'hôte·sse peut **donner son rôle** à un·e autre joueur·euse à tout moment. S'il ou elle est déconnecté·e depuis plus de 30 secondes, la TV le signale et permet de choisir un·e remplaçant·e parmi les joueur·euse·s connecté·e·s. Les joueur·euse·s absent·e·s sont grisé·e·s sur la TV et ne bloquent pas la fin d'une question. Le téléphone de l'hôte·sse retient les cartes déjà jouées (avec leur date) pour éviter de reposer les mêmes questions lors d'une autre soirée.
 
-Une page fermée par erreur se rouvre depuis l'accueil (« Reprendre la partie ») : le téléphone retrouve automatiquement son·a joueur·euse. Depuis un autre navigateur, le formulaire d'inscription permet de reprendre son nom (seul·e·s les joueur·euse·s déconnecté·e·s sont proposé·e·s). Pendant la partie, le code reste affiché au-dessus de la question sur la TV.
+Une page fermée par erreur se rouvre depuis l'accueil (« Reprendre la partie ») : le téléphone retrouve automatiquement son·a joueur·euse. Depuis un autre navigateur, le formulaire d'inscription permet de reprendre son nom (seul·e·s les joueur·euse·s déconnecté·e·s sont proposé·e·s), avec l'accord de l'hôte·sse. Pendant la partie, le code reste affiché au-dessus de la question sur la TV.
 
 Les parties de plus de 7 jours sont supprimées automatiquement chaque lundi (tâche `pg_cron` `delete-old-rooms`).
 
@@ -39,7 +39,7 @@ Les parties de plus de 7 jours sont supprimées automatiquement chaque lundi (t�
 - [Supabase](https://supabase.com) : base Postgres et temps réel pour synchroniser la TV et les téléphones
 - Hébergement sur [Vercel](https://vercel.com)
 
-Il n'y a pas de comptes : tout passe par la clé publique Supabase. Les règles importantes (réponse définitive, refusée après le timer) sont appliquées par la base elle-même.
+Il n'y a pas de comptes : chaque appareil reçoit une identité anonyme Supabase. La base elle-même applique les règles : il faut le code d'une partie pour la lire, on ne répond que pour soi (réponse définitive, refusée après le timer), et seul·e l'hôte·sse qui a créé la partie peut la piloter. La création de parties et les essais de codes sont limités.
 
 ## Installation
 
@@ -51,7 +51,7 @@ Prérequis : Node.js 22 ou plus récent, npm, un projet Supabase (l'offre gratui
     npm install
     ```
 
-2. Créer la base : dans Supabase, ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**.
+2. Dans Supabase, activer **Authentication > Sign In / Providers > Allow anonymous sign-ins**, puis créer la base : ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**.
 
 3. Copier `.env.example` en `.env` et le remplir avec les valeurs de **Project Settings > API** :
 
@@ -103,6 +103,5 @@ Pour ajouter ou modifier des cartes, éditer [`src/data/cards.ts`](src/data/card
 
 ## Limites connues
 
-- Sans comptes, une personne qui utilise directement l'API Supabase pourrait lire les réponses avant leur révélation ou modifier une partie. C'est acceptable pour un jeu entre proches.
+- L'offre gratuite de Supabase accepte 200 connexions simultanées (une par téléphone et par TV), soit environ 28 parties de 6 personnes en même temps.
 - L'historique des cartes déjà jouées est enregistré sur le téléphone de l'hôte·sse uniquement (même téléphone et même navigateur d'une soirée à l'autre).
-- « Déjà dans la partie ? » ne propose que les joueur·euse·s déconnecté·e·s, mais sans comptes, rien n'empêche de choisir le nom d'un·e autre joueur·euse absent·e.

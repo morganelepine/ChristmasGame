@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getSupabase } from "@/lib/supabase";
+import { ensureUserId, getSupabase } from "@/lib/supabase";
 import type { Answer, Player, Room } from "@/lib/types";
 
 const SUBSCRIPTION_WARMUP_MS = 2000;
@@ -10,7 +10,13 @@ export type RoomState =
     | { status: "loading" }
     | { status: "notfound" }
     | { status: "error"; message: string }
-    | { status: "ready"; room: Room; players: Player[]; answers: Answer[] };
+    | {
+          status: "ready";
+          userId: string;
+          room: Room;
+          players: Player[];
+          answers: Answer[];
+      };
 
 // Refetches the whole (small) room state on every change: simpler than patching
 // rows and self-healing after a phone wakes up from sleep.
@@ -24,7 +30,18 @@ export function useRoom(code: string): RoomState {
         let channel: ReturnType<typeof supabase.channel> | null = null;
         let warmupTimer: ReturnType<typeof setTimeout> | undefined;
 
-        async function refresh(): Promise<Room | null> {
+        // Rooms are only readable once the server has seen their code.
+        async function enter(): Promise<string | null> {
+            const id = await ensureUserId();
+            const { data, error } = await supabase.rpc("enter_room", {
+                p_code: code,
+            });
+            if (error) throw error;
+            if (!data && !cancelled) setState({ status: "notfound" });
+            return data ? id : null;
+        }
+
+        async function refresh(userId: string): Promise<Room | null> {
             const request = ++latestRequest;
             const roomResult = await supabase
                 .from("rooms")
@@ -64,6 +81,7 @@ export function useRoom(code: string): RoomState {
             }
             setState({
                 status: "ready",
+                userId,
                 room,
                 players: playersResult.data as Player[],
                 answers: answersResult.data as Answer[],
@@ -71,12 +89,18 @@ export function useRoom(code: string): RoomState {
             return room;
         }
 
-        const onChange = () => void refresh();
+        let userId: string | null = null;
+        const onChange = () => {
+            if (userId) void refresh(userId);
+        };
         const onVisible = () => {
             if (document.visibilityState === "visible") onChange();
         };
 
-        void refresh().then((room) => {
+        async function start() {
+            userId = await enter();
+            if (!userId || cancelled) return;
+            const room = await refresh(userId);
             if (!room || cancelled) return;
             const filter = (column: string) => `${column}=eq.${room.id}`;
             channel = supabase
@@ -118,6 +142,13 @@ export function useRoom(code: string): RoomState {
                     onChange();
                     warmupTimer = setTimeout(onChange, SUBSCRIPTION_WARMUP_MS);
                 });
+        }
+        start().catch((error: { message?: string }) => {
+            if (cancelled) return;
+            setState({
+                status: "error",
+                message: error.message ?? "Réessayez dans un instant.",
+            });
         });
         document.addEventListener("visibilitychange", onVisible);
 

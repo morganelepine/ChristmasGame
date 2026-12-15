@@ -1,16 +1,19 @@
 import { CARDS, currentCardType } from "@/data/cards";
 import { computeRound, type Review } from "./scoring";
-import { getSupabase } from "./supabase";
+import { ensureUserId, getSupabase } from "./supabase";
 import type { Answer, Player, Room, RoomStatus } from "./types";
 
-const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const CODE_LENGTH = 4;
 
 export class GameError extends Error {}
 
 type DbError = { code?: string; message: string };
 
+// Raised by our SQL functions with a message written for the players.
+const USER_MESSAGE_CODE = "GA001";
+
 function fail(error: DbError, messages: Record<string, string> = {}): never {
+    if (error.code === USER_MESSAGE_CODE) throw new GameError(error.message);
     throw new GameError(
         messages[error.code ?? ""] ?? `Erreur : ${error.message}`,
     );
@@ -23,13 +26,6 @@ function shuffle<T>(items: T[]): T[] {
         [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
-}
-
-function randomCode(): string {
-    return Array.from(
-        { length: CODE_LENGTH },
-        () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)],
-    ).join("");
 }
 
 export function normalizeRoomCode(code: string): string {
@@ -54,17 +50,12 @@ export function drawDeck(
 }
 
 export async function createRoom(): Promise<Room> {
-    const deck = drawDeck(CARDS.length);
-    for (let attempt = 0; attempt < 5; attempt++) {
-        const { data, error } = await getSupabase()
-            .from("rooms")
-            .insert({ code: randomCode(), deck })
-            .select()
-            .single();
-        if (!error) return data as Room;
-        if (error.code !== "23505") fail(error);
-    }
-    throw new GameError("Impossible de créer une partie, réessayez.");
+    await ensureUserId();
+    const { data, error } = await getSupabase().rpc("create_room", {
+        p_deck: drawDeck(CARDS.length),
+    });
+    if (error) fail(error);
+    return data as Room;
 }
 
 export async function joinRoom(roomId: string, name: string): Promise<Player> {
@@ -75,6 +66,22 @@ export async function joinRoom(roomId: string, name: string): Promise<Player> {
     if (error)
         fail(error, { "23505": "Ce nom est déjà pris dans cette partie." });
     return data as Player;
+}
+
+// Ask to play as an existing player from this device; the host or the TV must accept.
+export async function requestClaim(playerId: string) {
+    const { error } = await getSupabase().rpc("request_claim", {
+        p_player_id: playerId,
+    });
+    if (error) fail(error);
+}
+
+export async function answerClaim(playerId: string, accept: boolean) {
+    const { error } = await getSupabase().rpc("answer_claim", {
+        p_player_id: playerId,
+        p_accept: accept,
+    });
+    if (error) fail(error);
 }
 
 export async function setTimer(room: Room, seconds: number) {

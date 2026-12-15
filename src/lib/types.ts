@@ -16,6 +16,8 @@ export type Room = {
     rejected: string[];
     scored_round: number;
     host_player_id: string | null;
+    // Device that created the room (the shared screen).
+    tv_user_id: string | null;
 };
 
 export type Player = {
@@ -23,6 +25,9 @@ export type Player = {
     room_id: string;
     name: string;
     score: number;
+    user_id: string | null;
+    // Device asking to take this player over.
+    claimed_by: string | null;
     created_at: string;
 };
 

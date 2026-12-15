@@ -1,6 +1,7 @@
 "use client";
 
 import { CardPrompt } from "@/components/CardPrompt";
+import { ClaimRequests } from "@/components/ClaimRequests";
 import {
     CARD_TYPE_LABELS,
     COLUMN_LABELS,
@@ -13,7 +14,6 @@ import { Crown } from "@/components/Crown";
 import { rankPlayers, Scoreboard } from "@/components/Scoreboard";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
 import { useRememberGame } from "@/hooks/useLastGame";
-import { usePlayerId } from "@/hooks/usePlayerId";
 import { usePresence } from "@/hooks/usePresence";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
@@ -103,11 +103,10 @@ function announcementFor(
 
 export function PlayScreen({ code }: { code: string }) {
     const state = useRoom(code);
-    const [playerId, savePlayerId] = usePlayerId(code);
     const offset = useServerOffset();
     const me =
         state.status === "ready"
-            ? state.players.find((player) => player.id === playerId)
+            ? state.players.find((player) => player.user_id === state.userId)
             : undefined;
     const isHost =
         state.status === "ready" && !!me && state.room.host_player_id === me.id;
@@ -134,11 +133,13 @@ export function PlayScreen({ code }: { code: string }) {
                         room={room}
                         players={players}
                         presence={presence}
-                        onJoined={savePlayerId}
+                        userId={state.userId}
                     />
                 )
             ) : (
                 <>
+                    {isHost && <ClaimRequests players={players} />}
+
                     {room.status !== "answering" && (
                         <p className="text-snow-300">
                             Vous jouez en tant que{" "}

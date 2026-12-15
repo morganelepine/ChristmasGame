@@ -6,7 +6,7 @@ import { ErrorMessage } from "@/components/ErrorMessage";
 import { TextField } from "@/components/TextField";
 import { useAction } from "@/hooks/useAction";
 import { randomNickname } from "@/lib/nicknames";
-import { joinRoom } from "@/lib/room";
+import { joinRoom, requestClaim } from "@/lib/room";
 import type { Presence } from "@/hooks/usePresence";
 import type { Player, Room } from "@/lib/types";
 
@@ -14,14 +14,15 @@ type Props = {
     room: Room;
     players: Player[];
     presence: Presence;
-    onJoined: (playerId: string) => void;
+    userId: string;
 };
 
-export function JoinForm({ room, players, presence, onJoined }: Props) {
+export function JoinForm({ room, players, presence, userId }: Props) {
     // Only players whose device is gone can be taken over, not someone still playing.
     const offlinePlayers = presence.synced
         ? players.filter((player) => !presence.isOnline(player.id))
         : [];
+    const claimed = players.find((player) => player.claimed_by === userId);
     const [name, setName] = useState("");
     const { run, busy, error } = useAction();
     // The first person to sign up becomes the host.
@@ -32,7 +33,7 @@ export function JoinForm({ room, players, presence, onJoined }: Props) {
         event.preventDefault();
         if (busy) return;
         const finalName = name.trim() || randomNickname(taken);
-        void run(async () => onJoined((await joinRoom(room.id, finalName)).id));
+        void run(() => joinRoom(room.id, finalName));
     };
 
     return (
@@ -67,14 +68,17 @@ export function JoinForm({ room, players, presence, onJoined }: Props) {
                 <div className="flex flex-col gap-2 border-t border-snow-300/20 pt-5">
                     <p className="text-snow-300">
                         Déjà dans la partie ? Touchez votre nom pour la
-                        reprendre :
+                        reprendre. L&apos;hôte·sse devra accepter.
                     </p>
                     <ul className="flex flex-wrap gap-2">
                         {offlinePlayers.map((player) => (
                             <li key={player.id}>
                                 <Button
                                     variant="secondary"
-                                    onClick={() => onJoined(player.id)}
+                                    pending={busy}
+                                    onClick={() =>
+                                        void run(() => requestClaim(player.id))
+                                    }
                                 >
                                     {player.name}
                                 </Button>
@@ -83,6 +87,10 @@ export function JoinForm({ room, players, presence, onJoined }: Props) {
                     </ul>
                 </div>
             )}
+            <p role="status" className="text-gold-300">
+                {claimed &&
+                    `Demande envoyée pour « ${claimed.name} » : en attente d'un accord sur le téléphone de l'hôte·sse…`}
+            </p>
         </form>
     );
 }

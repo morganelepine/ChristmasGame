@@ -15,3 +15,24 @@ export function getSupabase(): SupabaseClient {
     client = createClient(url, publishableKey);
     return client;
 }
+
+let pendingUserId: Promise<string> | null = null;
+
+async function signIn(): Promise<string> {
+    const { auth } = getSupabase();
+    const { data } = await auth.getSession();
+    if (data.session) return data.session.user.id;
+    const { data: created, error } = await auth.signInAnonymously();
+    if (error) throw error;
+    if (!created.user) throw new Error("Anonymous sign-in returned no user");
+    return created.user.id;
+}
+
+// Anonymous identity of this device, kept in localStorage by Supabase. Shared promise:
+// concurrent callers must not create several identities.
+export function ensureUserId(): Promise<string> {
+    pendingUserId ??= signIn().finally(() => {
+        pendingUserId = null;
+    });
+    return pendingUserId;
+}
