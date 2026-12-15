@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CardPrompt } from "@/components/CardPrompt";
+import { currentCardType } from "@/data/cards";
 import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
 import { Garland } from "@/components/Garland";
@@ -53,7 +54,7 @@ function PlayerChips({
                         {player.id === room.host_player_id && (
                             <span> ~ hôte·sse</span>
                         )}
-                        {absent && <span> ~ absent</span>}
+                        {absent && <span> ~ absent·e</span>}
                         {done && (
                             <>
                                 <span aria-hidden> ✓</span>
@@ -123,7 +124,7 @@ export function TvScreen({ code }: { code: string }) {
                             </strong>
                         </p>
                         <p className="text-2xl text-snow-300">
-                            {`${players.length} joueur·euse${players.length > 1 ? "·s" : ""} connecté${players.length > 1 ? "s" : ""}`}
+                            {`${players.length} joueur·euse${players.length > 1 ? "·s" : ""} connecté·e${players.length > 1 ? "·s" : ""}`}
                         </p>
                         <PlayerChips
                             players={players}
@@ -146,15 +147,31 @@ export function TvScreen({ code }: { code: string }) {
                             ticking={soundOn}
                         />
                     </div>
-                    <p className="text-3xl text-snow-300">
-                        Écrivez{" "}
-                        <strong className="text-snow-50">
-                            la réponse la plus citée
-                        </strong>{" "}
-                        et{" "}
-                        <strong className="text-snow-50">la moins citée</strong>{" "}
-                        selon vous.
-                    </p>
+                    {currentCardType(room) === "who" ? (
+                        <p className="text-3xl text-snow-300">
+                            Désignez{" "}
+                            <strong className="text-snow-50">
+                                le ou la plus susceptible
+                            </strong>{" "}
+                            et{" "}
+                            <strong className="text-snow-50">
+                                le ou la moins susceptible
+                            </strong>{" "}
+                            : votez comme la majorité.
+                        </p>
+                    ) : (
+                        <p className="text-3xl text-snow-300">
+                            Écrivez{" "}
+                            <strong className="text-snow-50">
+                                la réponse la plus citée
+                            </strong>{" "}
+                            et{" "}
+                            <strong className="text-snow-50">
+                                la moins citée
+                            </strong>{" "}
+                            selon vous.
+                        </p>
+                    )}
                     <div className="mt-auto flex flex-col gap-4">
                         <p className="text-2xl" aria-live="polite">
                             {answers.length}/{players.length} ont répondu
@@ -187,6 +204,7 @@ export function TvScreen({ code }: { code: string }) {
                                 answers={answers}
                                 players={players}
                                 review={room}
+                                type={currentCardType(room)}
                             />
                         </div>
                         <aside className="flex flex-col gap-4">
@@ -196,7 +214,11 @@ export function TvScreen({ code }: { code: string }) {
                                 roundPoints={pendingPoints(room, answers)}
                                 size="tv"
                                 revealDelayMs={revealDurationMs(
-                                    computeRound(answers, room),
+                                    computeRound(
+                                        answers,
+                                        room,
+                                        currentCardType(room),
+                                    ),
                                 )}
                             />
                         </aside>

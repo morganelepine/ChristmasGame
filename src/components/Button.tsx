@@ -6,12 +6,18 @@ const VARIANTS = {
         "border border-snow-300/40 bg-pine-800 text-snow-50 hover:bg-pine-700",
 } as const;
 
+const SIZES = {
+    md: "min-h-12 px-6 py-3 text-lg",
+    sm: "min-h-11 px-2 py-2 text-base",
+} as const;
+
 // Shared by Button and the other controls that ignore input while an action runs.
 export const PENDING_CLASS =
     "aria-disabled:cursor-wait aria-disabled:opacity-50";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
     variant?: keyof typeof VARIANTS;
+    size?: keyof typeof SIZES;
     // While an action runs: inert but still focusable. A native `disabled`
     // would drop keyboard / screen reader focus back to the top of the page.
     pending?: boolean;
@@ -19,6 +25,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({
     variant = "primary",
+    size = "md",
     className = "",
     type = "button",
     pending = false,
@@ -34,7 +41,7 @@ export function Button({
             type={type}
             aria-disabled={pending || undefined}
             onClick={handleClick}
-            className={`min-h-12 rounded-full px-6 py-3 text-lg font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50 ${PENDING_CLASS} ${VARIANTS[variant]} ${className}`}
+            className={`rounded-full font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50 ${PENDING_CLASS} ${SIZES[size]} ${VARIANTS[variant]} ${className}`}
             {...props}
         />
     );

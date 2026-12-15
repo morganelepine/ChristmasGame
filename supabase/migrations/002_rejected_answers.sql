@@ -1,4 +1,4 @@
--- Permet à l'hôte de refuser les réponses hors sujet (0 point, ignorées dans le décompte).
+-- Permet à l'hôte·sse de refuser les réponses hors sujet (0 point, ignorées dans le décompte).
 alter table rooms add column if not exists rejected text[] not null default '{}';
 
 create or replace function start_round(p_room_id uuid, p_expected_round int) returns void

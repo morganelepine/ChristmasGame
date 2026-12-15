@@ -1,36 +1,42 @@
 import { useId } from "react";
 import { PENDING_CLASS } from "./Button";
+import { FIELD_CLASS, FieldHint, hintIdOf } from "./TextField";
 
-type Props = {
+type Props<T extends string | number> = {
     label: string;
-    value: number;
-    options: { value: number; label: string }[];
-    onChange: (value: number) => void;
+    hint?: string;
+    value: T;
+    options: { value: T; label: string }[];
+    onChange: (value: T) => void;
     // Ignores changes while an action runs, without dropping focus (see Button).
     pending?: boolean;
 };
 
-export function SelectField({
+export function SelectField<T extends string | number>({
     label,
+    hint,
     value,
     options,
     onChange,
     pending = false,
-}: Props) {
+}: Props<T>) {
     const id = useId();
     return (
         <div className="flex flex-col gap-1">
             <label htmlFor={id} className="font-semibold">
                 {label}
             </label>
+            <FieldHint id={id} hint={hint} />
             <select
                 id={id}
                 value={value}
                 aria-disabled={pending || undefined}
+                aria-describedby={hint ? hintIdOf(id) : undefined}
                 onChange={(event) =>
-                    pending || onChange(Number(event.target.value))
+                    pending ||
+                    onChange(options[event.target.selectedIndex].value)
                 }
-                className={`min-h-12 rounded-xl border border-snow-300/40 bg-pine-950 px-4 text-lg text-snow-50 focus-visible:outline-3 focus-visible:outline-gold-300 ${PENDING_CLASS}`}
+                className={`${FIELD_CLASS} ${PENDING_CLASS}`}
             >
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>

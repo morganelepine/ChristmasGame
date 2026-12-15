@@ -2,10 +2,13 @@
 
 import { Button } from "@/components/Button";
 import type { PlayedCards } from "@/hooks/usePlayedCards";
-import { drawDeck, PLAYABLE_CARDS, setDeck } from "@/lib/room";
+import { CARD_TYPE_LABELS, CARDS, type CardType } from "@/data/cards";
+import { drawDeck, setDeck } from "@/lib/room";
 import type { Room } from "@/lib/types";
 
-const DRAW_SIZES = [5, 10, 15].filter((size) => size < PLAYABLE_CARDS.length);
+const DRAW_SIZES = [5, 10, 15, 20].filter((size) => size < CARDS.length);
+
+const TYPES = Object.keys(CARD_TYPE_LABELS) as CardType[];
 
 const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString("fr-FR", {
@@ -23,9 +26,9 @@ type Props = {
 export function CardPicker({ room, played, run, busy }: Props) {
     const selected = new Set(room.deck);
     const playedIds = new Set(Object.keys(played));
-    const unplayed = PLAYABLE_CARDS.filter(
-        (card) => !playedIds.has(card.id),
-    ).map((card) => card.id);
+    const unplayed = CARDS.filter((card) => !playedIds.has(card.id)).map(
+        (card) => card.id,
+    );
     const choose = (cardIds: string[]) =>
         void run(() => setDeck(room, cardIds));
 
@@ -45,29 +48,38 @@ export function CardPicker({ room, played, run, busy }: Props) {
                 {room.deck.length > 1 ? "s" : ""}
             </summary>
             <div className="mt-3 flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2">
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        pending={busy}
+                        onClick={() => choose([])}
+                    >
+                        Aucune
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        pending={busy}
+                        onClick={() => choose(CARDS.map((card) => card.id))}
+                    >
+                        Toutes
+                    </Button>
                     {DRAW_SIZES.map((size) => (
                         <Button
                             key={size}
                             variant="secondary"
+                            size="sm"
                             pending={busy}
                             onClick={() => choose(drawDeck(size, playedIds))}
                         >
                             {size} au hasard
                         </Button>
                     ))}
-                    <Button
-                        variant="secondary"
-                        pending={busy}
-                        onClick={() =>
-                            choose(PLAYABLE_CARDS.map((card) => card.id))
-                        }
-                    >
-                        Toutes
-                    </Button>
                     {playedIds.size > 0 && unplayed.length > 0 && (
                         <Button
                             variant="secondary"
+                            size="sm"
                             pending={busy}
                             onClick={() => choose(unplayed)}
                         >
@@ -81,27 +93,43 @@ export function CardPicker({ room, played, run, busy }: Props) {
                         sur ce téléphone.
                     </p>
                 )}
-                <ul className="flex flex-col gap-1">
-                    {PLAYABLE_CARDS.map((card) => (
-                        <li key={card.id}>
-                            <label className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-pine-700">
-                                <input
-                                    type="checkbox"
-                                    className="size-5 shrink-0 accent-gold-300"
-                                    checked={selected.has(card.id)}
-                                    aria-disabled={busy || undefined}
-                                    onChange={() => toggle(card.id)}
-                                />
-                                <span className="flex-1">{card.prompt}</span>
-                                {played[card.id] && (
-                                    <span className="shrink-0 text-sm text-snow-300">
-                                        jouée le {formatDate(played[card.id])}
-                                    </span>
-                                )}
-                            </label>
-                        </li>
-                    ))}
-                </ul>
+                {TYPES.map((type) => (
+                    <section key={type} className="flex flex-col gap-1">
+                        <h3 className="font-semibold text-gold-300">
+                            {CARD_TYPE_LABELS[type]}
+                        </h3>
+                        <ul className="flex flex-col gap-1">
+                            {CARDS.filter((card) => card.type === type).map(
+                                (card) => (
+                                    <li key={card.id}>
+                                        <label className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-pine-700">
+                                            <input
+                                                type="checkbox"
+                                                className="size-5 shrink-0 accent-gold-300"
+                                                checked={selected.has(card.id)}
+                                                aria-disabled={
+                                                    busy || undefined
+                                                }
+                                                onChange={() => toggle(card.id)}
+                                            />
+                                            <span className="flex-1">
+                                                {card.prompt}
+                                            </span>
+                                            {played[card.id] && (
+                                                <span className="shrink-0 text-sm text-snow-300">
+                                                    jouée le{" "}
+                                                    {formatDate(
+                                                        played[card.id],
+                                                    )}
+                                                </span>
+                                            )}
+                                        </label>
+                                    </li>
+                                ),
+                            )}
+                        </ul>
+                    </section>
+                ))}
             </div>
         </details>
     );

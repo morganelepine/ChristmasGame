@@ -1,3 +1,4 @@
+import type { CardType } from "@/data/cards";
 import type { Answer, Merges, Room } from "./types";
 
 export type Review = Pick<Room, "merges" | "rejected">;
@@ -96,8 +97,18 @@ const pointsForMost = (count: number, max: number) =>
 const pointsForLeast = (count: number, max: number) =>
     count === 1 ? 2 : count === max ? 0 : 1;
 
+// "Qui de nous ?" asks about people in both columns: the majority wins in each.
+const RULES: Record<CardType, Record<Column, typeof pointsForMost>> = {
+    common: { most: pointsForMost, least: pointsForLeast },
+    who: { most: pointsForMost, least: pointsForMost },
+};
+
 // Rejected groups score 0 and don't count towards the majority.
-export function computeRound(answers: Answer[], review: Review): RoundResult {
+export function computeRound(
+    answers: Answer[],
+    review: Review,
+    type: CardType = "common",
+): RoundResult {
     const points: Record<string, number> = {};
     const score = (
         column: Column,
@@ -118,16 +129,15 @@ export function computeRound(answers: Answer[], review: Review): RoundResult {
         return { groups, silent };
     };
 
-    const most = score("most", pointsForMost);
-    const least = score("least", pointsForLeast);
-    const rejectedLast = (a: Group, b: Group) =>
-        Number(a.rejected) - Number(b.rejected);
-    most.groups.sort(
-        (a, b) => rejectedLast(a, b) || b.playerIds.length - a.playerIds.length,
-    );
-    least.groups.sort(
-        (a, b) => rejectedLast(a, b) || a.playerIds.length - b.playerIds.length,
-    );
+    const most = score("most", RULES[type].most);
+    const least = score("least", RULES[type].least);
+    // Best-scoring answers first.
+    const order = (column: Column) => (a: Group, b: Group) =>
+        Number(a.rejected) - Number(b.rejected) ||
+        (RULES[type][column] === pointsForLeast ? 1 : -1) *
+            (a.playerIds.length - b.playerIds.length);
+    most.groups.sort(order("most"));
+    least.groups.sort(order("least"));
 
     return {
         most: most.groups,

@@ -64,7 +64,7 @@ create policy "answers insert while answering" on answers for insert with check 
   )
 );
 
--- Inscription + attribution du rôle d'hôte au premier joueur, en une seule transaction.
+-- Inscription + attribution du rôle d'hôte·sse à la première personne inscrite, en une seule transaction.
 create function join_room(p_room_id uuid, p_name text) returns players
 language plpgsql security definer set search_path = public as $$
 declare

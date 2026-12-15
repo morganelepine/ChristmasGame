@@ -2,7 +2,11 @@
 
 Jeu d'ambiance de Noël qui se joue à plusieurs : la TV (ou un ordinateur) affiche les questions, chacun·e répond sur son téléphone.
 
-## Le jeu : Esprit commun
+## Le jeu
+
+Deux types de cartes, mélangées dans la même partie.
+
+### Esprit commun
 
 Pour chaque carte (« Un dessert de Noël »), chaque joueur·euse écrit deux réponses avant la fin du timer :
 
@@ -11,12 +15,16 @@ Pour chaque carte (« Un dessert de Noël »), chaque joueur·euse écrit deux r
 | **La plus citée**  | réponse la plus donnée         | partagée avec d'autres joueur·euse·s | personne d'autre ne l'a donnée |
 | **La moins citée** | personne d'autre ne l'a donnée | partagée par une minorité            | réponse la plus donnée         |
 
+### Qui de nous ?
+
+Pour chaque carte (« Ouvrir ses cadeaux en avance »), chaque joueur·euse choisit parmi les prénoms de la partie (le sien compris) **le ou la plus susceptible** et **le ou la moins susceptible**. Dans chaque colonne, on marque en votant comme la majorité : 2 points pour la personne la plus désignée, 1 point si d'autres ont fait le même choix, 0 point si on est seul·e. Les réponses étant des prénoms, il n'y a pas d'étape de vérification : les scores s'affichent directement.
+
 ## Déroulé d'une partie
 
 1. **Sur la TV**, « Créer une partie » affiche d'abord un QR code **réservé à l'hôte·sse**, sans le code de la partie : l'hôte·sse le scanne et s'inscrit en premier.
 2. La TV affiche alors le QR code et le code à 4 lettres pour **les autres joueur·euse·s**, qui s'inscrivent avec leur prénom ou un surnom tiré au hasard.
-3. **L'hôte·sse** choisit les cartes (à la main, « Toutes », « Non jouées » ou 5 / 10 / 15 au hasard) et le temps par carte, puis lance la partie.
-4. Pour chaque carte : tout le monde répond, l'hôte·sse vérifie les réponses (fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet), puis la TV affiche les réponses, les points et le classement. L'hôte·sse passe à la carte suivante ou termine la partie.
+3. **L'hôte·sse** choisit les cartes (à la main, « Toutes », « Aucune », « Non jouées » ou 5 / 10 / 15 au hasard) et le temps par carte, puis lance la partie.
+4. Pour chaque carte : tout le monde répond, l'hôte·sse vérifie les réponses des cartes Esprit commun (fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet), puis la TV affiche les réponses, les points et le classement. L'hôte·sse passe à la carte suivante ou termine la partie.
 5. Au classement final, l'hôte·sse peut **rejouer** avec les mêmes joueur·euse·s : scores à zéro, nouvelles cartes.
 
 L'hôte·sse peut **donner son rôle** à un·e autre joueur·euse à tout moment. S'il ou elle est déconnecté·e depuis plus de 30 secondes, la TV le signale et permet de choisir un·e remplaçant·e parmi les joueur·euse·s connecté·e·s. Les joueur·euse·s absent·e·s sont grisé·e·s sur la TV et ne bloquent pas la fin d'une question. Le téléphone de l'hôte·sse retient les cartes déjà jouées (avec leur date) pour éviter de reposer les mêmes questions lors d'une autre soirée.
@@ -91,7 +99,7 @@ supabase/
   migrations/                   mises à jour d'une base existante
 ```
 
-Pour ajouter ou modifier des cartes, éditer [`src/data/cards.ts`](src/data/cards.ts).
+Pour ajouter ou modifier des cartes, éditer [`src/data/cards.ts`](src/data/cards.ts). Ajouter les nouvelles cartes **à la fin** de leur liste : l'identifiant d'une carte dépend de sa position, et l'historique des cartes jouées s'en sert.
 
 ## Limites connues
 

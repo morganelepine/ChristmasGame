@@ -6,20 +6,10 @@ import {
     type RoundResult,
 } from "@/lib/scoring";
 import { Sparkles } from "./Sparkles";
+import { COLUMN_LABELS, type CardType } from "@/data/cards";
 import type { Answer, Player } from "@/lib/types";
 
-const COLUMNS: { column: Column; title: string; hint: string }[] = [
-    {
-        column: "most",
-        title: "Le plus cité",
-        hint: "2 pts pour la réponse la plus donnée, 1 pt si partagée",
-    },
-    {
-        column: "least",
-        title: "Le moins cité",
-        hint: "2 pts si unique, 1 pt si peu partagée",
-    },
-];
+const COLUMNS: Column[] = ["most", "least"];
 
 const STAGGER_MS = 350;
 const POINTS_DELAY_MS = 400;
@@ -84,10 +74,15 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
     );
 }
 
-type Props = { answers: Answer[]; players: Player[]; review: Review };
+type Props = {
+    answers: Answer[];
+    players: Player[];
+    review: Review;
+    type: CardType;
+};
 
-export function RevealBoard({ answers, players, review }: Props) {
-    const result = computeRound(answers, review);
+export function RevealBoard({ answers, players, review, type }: Props) {
+    const result = computeRound(answers, review, type);
     const delayOf = (column: Column, index: number) =>
         (column === "most" ? index : result.most.length + index) * STAGGER_MS;
     const nameOf = (id: string) =>
@@ -100,10 +95,14 @@ export function RevealBoard({ answers, players, review }: Props) {
     return (
         <div className="flex flex-col gap-6">
             <div className="grid grid-cols-2 gap-8">
-                {COLUMNS.map(({ column, title, hint }) => (
+                {COLUMNS.map((column) => (
                     <section key={column} className="flex flex-col gap-3">
-                        <h3 className="text-3xl font-bold">{title}</h3>
-                        <p className="text-lg text-snow-300">{hint}</p>
+                        <h3 className="text-3xl font-bold">
+                            {COLUMN_LABELS[type][column].title}
+                        </h3>
+                        <p className="text-lg text-snow-300">
+                            {COLUMN_LABELS[type][column].scoring}
+                        </p>
                         <ul className="flex flex-col gap-3">
                             {result[column].map((group, index) => (
                                 <GroupRow
@@ -114,6 +113,7 @@ export function RevealBoard({ answers, players, review }: Props) {
                                         .join(", ")}
                                     delayMs={delayOf(column, index)}
                                     sparkles={
+                                        type === "common" &&
                                         column === "least" &&
                                         !group.rejected &&
                                         group.points === 2

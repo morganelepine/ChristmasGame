@@ -1,4 +1,4 @@
--- Supprime chaque lundi (4 h UTC) les parties de plus de 7 jours ; joueurs et réponses suivent (on delete cascade).
+-- Supprime chaque lundi (4 h UTC) les parties de plus de 7 jours ; joueur·euse·s et réponses suivent (on delete cascade).
 -- Nécessite l'extension pg_cron : cette ligne l'active, ou Dashboard > Integrations > Cron.
 create extension if not exists pg_cron with schema pg_catalog;
 

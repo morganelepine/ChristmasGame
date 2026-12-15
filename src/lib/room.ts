@@ -1,4 +1,4 @@
-import { CARDS } from "@/data/cards";
+import { CARDS, currentCardType } from "@/data/cards";
 import { computeRound, type Review } from "./scoring";
 import { getSupabase } from "./supabase";
 import type { Answer, Player, Room, RoomStatus } from "./types";
@@ -42,21 +42,19 @@ export function normalizeRoomCode(code: string): string {
 
 export const ROOM_CODE_LENGTH = CODE_LENGTH;
 
-export const PLAYABLE_CARDS = CARDS.filter((card) => card.type === "common");
-
 // Random deck that uses cards not played yet first, then the others.
 export function drawDeck(
     size: number,
     playedIds: ReadonlySet<string> = new Set(),
 ): string[] {
-    const ids = PLAYABLE_CARDS.map((card) => card.id);
+    const ids = CARDS.map((card) => card.id);
     const fresh = shuffle(ids.filter((id) => !playedIds.has(id)));
     const played = shuffle(ids.filter((id) => playedIds.has(id)));
     return [...fresh, ...played].slice(0, size);
 }
 
 export async function createRoom(): Promise<Room> {
-    const deck = drawDeck(PLAYABLE_CARDS.length);
+    const deck = drawDeck(CARDS.length);
     for (let attempt = 0; attempt < 5; attempt++) {
         const { data, error } = await getSupabase()
             .from("rooms")
@@ -116,8 +114,13 @@ async function moveTo(room: Room, from: RoomStatus, to: RoomStatus) {
 }
 
 // Answers are shown without points first, so the host can merge identical ones.
+// "Qui de nous ?" answers are picked from the players' names: nothing to merge.
 export const closeAnswers = (room: Room) =>
-    moveTo(room, "answering", "grouping");
+    moveTo(
+        room,
+        "answering",
+        currentCardType(room) === "who" ? "reveal" : "grouping",
+    );
 
 export const showScores = (room: Room) => moveTo(room, "grouping", "reveal");
 
@@ -162,7 +165,7 @@ async function applyScores(room: Room, players: Player[], answers: Answer[]) {
     if (error) fail(error);
     if (!data?.length) return;
 
-    const { points } = computeRound(answers, room);
+    const { points } = computeRound(answers, room, currentCardType(room));
     const updates = players
         .filter((player) => points[player.id])
         .map((player) =>
@@ -208,7 +211,7 @@ export function pendingPoints(
     answers: Answer[],
 ): Record<string, number> {
     if (room.status !== "reveal" || room.scored_round >= room.round) return {};
-    return computeRound(answers, room).points;
+    return computeRound(answers, room, currentCardType(room)).points;
 }
 
 export async function restartGame(room: Room, playedIds: ReadonlySet<string>) {

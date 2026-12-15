@@ -77,6 +77,31 @@ describe("computeRound", () => {
         ]);
     });
 
+    it("follows the majority in both columns for « Qui de nous ? » cards", () => {
+        const result = computeRound(
+            [
+                answer("A", "Léa", "Tom"),
+                answer("B", "Léa", "Paul"),
+                answer("C", "Léa", "Paul"),
+                answer("D", "Tom", "Paul"),
+                answer("E", "Tom", "Tom"),
+                answer("F", "Paul", "Léa"),
+            ],
+            noReview,
+            "who",
+        );
+        expect(summary(result.most)).toEqual([
+            ["Léa", 3, 2],
+            ["Tom", 2, 1],
+            ["Paul", 1, 0],
+        ]);
+        expect(summary(result.least)).toEqual([
+            ["Paul", 3, 2],
+            ["Tom", 2, 1],
+            ["Léa", 1, 0],
+        ]);
+    });
+
     it("gives 2 pts to everyone in « le moins cité » when all answers are unique", () => {
         const result = computeRound(
             [answer("A", "", "Un"), answer("B", "", "Deux")],

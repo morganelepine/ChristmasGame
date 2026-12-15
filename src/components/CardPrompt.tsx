@@ -1,4 +1,4 @@
-import { CARD_TYPE_LABELS, CARDS } from "@/data/cards";
+import { CARD_TYPE_LABELS, currentCard } from "@/data/cards";
 import type { Room } from "@/lib/types";
 
 const SIZES = {
@@ -6,10 +6,6 @@ const SIZES = {
     tvCompact: { label: "text-xl", prompt: "text-5xl" },
     phone: { label: "text-sm", prompt: "text-4xl" },
 } as const;
-
-export function currentCard(room: Room) {
-    return CARDS.find((card) => card.id === room.deck[room.round - 1]);
-}
 
 type Props = { room: Room; size: keyof typeof SIZES; showLabel?: boolean };
 

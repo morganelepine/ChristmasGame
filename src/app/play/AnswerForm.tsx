@@ -11,7 +11,9 @@ import { Button } from "@/components/Button";
 import { CardPrompt } from "@/components/CardPrompt";
 import { Countdown } from "@/components/Countdown";
 import { ErrorMessage } from "@/components/ErrorMessage";
+import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
+import { COLUMN_LABELS, currentCardType } from "@/data/cards";
 import { useAction } from "@/hooks/useAction";
 import { useSecondsLeft } from "@/hooks/useServerClock";
 import { submitAnswer } from "@/lib/room";
@@ -34,6 +36,16 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
     const secondsLeft = useSecondsLeft(room.round_ends_at, offset);
     const myAnswer = answers.find((answer) => answer.player_id === me.id);
     const timeUp = secondsLeft === 0;
+    const type = currentCardType(room);
+    const labels = COLUMN_LABELS[type];
+    // "Qui de nous ?" answers are players' names, picked so they always match.
+    const nameOptions = [
+        { value: "", label: "Choisir…" },
+        ...players
+            .map((player) => player.name)
+            .sort((a, b) => a.localeCompare(b, "fr"))
+            .map((name) => ({ value: name, label: name })),
+    ];
 
     const leastRef = useRef<HTMLInputElement>(null);
     const lockedRef = useRef<HTMLDivElement>(null);
@@ -84,10 +96,12 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                         Réponses verrouillées
                     </p>
                     <p>
-                        Le plus cité : <strong>{myAnswer.most || "—"}</strong>
+                        {labels.most.title} :{" "}
+                        <strong>{myAnswer.most || "—"}</strong>
                     </p>
                     <p>
-                        Le moins cité : <strong>{myAnswer.least || "—"}</strong>
+                        {labels.least.title} :{" "}
+                        <strong>{myAnswer.least || "—"}</strong>
                     </p>
                     <p className="text-snow-300">
                         En attente des autres ({answers.length}/{players.length}
@@ -100,25 +114,50 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                 </p>
             ) : (
                 <form onSubmit={onSubmit} className="flex flex-col gap-4">
-                    <TextField
-                        label="Le plus cité"
-                        hint="La réponse que la majorité va donner."
-                        value={most}
-                        onChange={(event) => setMost(event.target.value)}
-                        maxLength={MAX_LENGTH}
-                        enterKeyHint="next"
-                        onKeyDown={onMostKeyDown}
-                    />
-                    <TextField
-                        label="Le moins cité"
-                        hint="Une réponse valable que personne d'autre ne donnera."
-                        value={least}
-                        onChange={(event) => setLeast(event.target.value)}
-                        maxLength={MAX_LENGTH}
-                        enterKeyHint="done"
-                        onKeyDown={onLeastKeyDown}
-                        ref={leastRef}
-                    />
+                    {type === "who" ? (
+                        <>
+                            <SelectField
+                                label={labels.most.title}
+                                hint={labels.most.hint}
+                                value={most}
+                                options={nameOptions}
+                                onChange={setMost}
+                            />
+                            <SelectField
+                                label={labels.least.title}
+                                hint={labels.least.hint}
+                                value={least}
+                                options={nameOptions}
+                                onChange={setLeast}
+                            />
+                        </>
+                    ) : (
+                        <>
+                            <TextField
+                                label={labels.most.title}
+                                hint={labels.most.hint}
+                                value={most}
+                                onChange={(event) =>
+                                    setMost(event.target.value)
+                                }
+                                maxLength={MAX_LENGTH}
+                                enterKeyHint="next"
+                                onKeyDown={onMostKeyDown}
+                            />
+                            <TextField
+                                label={labels.least.title}
+                                hint={labels.least.hint}
+                                value={least}
+                                onChange={(event) =>
+                                    setLeast(event.target.value)
+                                }
+                                maxLength={MAX_LENGTH}
+                                enterKeyHint="done"
+                                onKeyDown={onLeastKeyDown}
+                                ref={leastRef}
+                            />
+                        </>
+                    )}
                     <Button type="submit" pending={busy}>
                         {busy ? "Envoi…" : "Valider mes réponses"}
                     </Button>

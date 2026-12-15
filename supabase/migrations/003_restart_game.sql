@@ -1,4 +1,4 @@
--- « Rejouer » : remet la salle en attente avec les mêmes joueurs, scores à zéro.
+-- « Rejouer » : remet la salle en attente avec les mêmes joueur·euse·s, scores à zéro.
 -- security definer car la clé publique n'a pas le droit de supprimer des réponses.
 create or replace function restart_game(p_room_id uuid, p_deck text[]) returns void
 language plpgsql security definer set search_path = public as $$

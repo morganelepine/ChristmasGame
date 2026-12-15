@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { drawDeck, PLAYABLE_CARDS } from "./room";
+import { CARDS } from "@/data/cards";
+import { drawDeck } from "./room";
 
 describe("drawDeck", () => {
     it("draws the requested number of distinct cards", () => {
@@ -9,9 +10,7 @@ describe("drawDeck", () => {
     });
 
     it("uses cards not played yet first", () => {
-        const played = new Set(
-            PLAYABLE_CARDS.slice(0, -3).map((card) => card.id),
-        );
+        const played = new Set(CARDS.slice(0, -3).map((card) => card.id));
         const deck = drawDeck(5, played);
         const fresh = deck.filter((id) => !played.has(id));
         expect(fresh).toHaveLength(3);

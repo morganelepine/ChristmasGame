@@ -1,6 +1,12 @@
 "use client";
 
-import { CardPrompt, currentCard } from "@/components/CardPrompt";
+import { CardPrompt } from "@/components/CardPrompt";
+import {
+    CARD_TYPE_LABELS,
+    COLUMN_LABELS,
+    currentCard,
+    currentCardType,
+} from "@/data/cards";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { Confetti } from "@/components/Confetti";
 import { Crown } from "@/components/Crown";
@@ -28,7 +34,8 @@ function MyRoundResult({
     answers: Answer[];
 }) {
     const myAnswer = answers.find((answer) => answer.player_id === me.id);
-    const result = computeRound(answers, room);
+    const type = currentCardType(room);
+    const result = computeRound(answers, room, type);
     const pointsFor = (column: "most" | "least") =>
         result[column].find((group) => group.playerIds.includes(me.id))
             ?.points ?? 0;
@@ -39,12 +46,14 @@ function MyRoundResult({
             {myAnswer ? (
                 <>
                     <p>
-                        Le plus cité : <strong>{myAnswer.most || "—"}</strong> →
-                        +{pointsFor("most")}
+                        {COLUMN_LABELS[type].most.title} :{" "}
+                        <strong>{myAnswer.most || "—"}</strong> → +
+                        {pointsFor("most")}
                     </p>
                     <p>
-                        Le moins cité : <strong>{myAnswer.least || "—"}</strong>{" "}
-                        → +{pointsFor("least")}
+                        {COLUMN_LABELS[type].least.title} :{" "}
+                        <strong>{myAnswer.least || "—"}</strong> → +
+                        {pointsFor("least")}
                     </p>
                 </>
             ) : (
@@ -72,7 +81,9 @@ function announcementFor(
                 return "Réponses verrouillées. En attente des autres joueur·euse·s.";
             }
             const card = currentCard(room);
-            return card ? `Carte ${room.round} : ${card.prompt}` : "";
+            return card
+                ? `${CARD_TYPE_LABELS[card.type]}, carte ${room.round} : ${card.prompt}`
+                : "";
         }
         case "grouping":
             return "L'hôte·sse vérifie les réponses.";
@@ -139,7 +150,7 @@ export function PlayScreen({ code }: { code: string }) {
                         <p className="text-xl">
                             {isHost
                                 ? "Lancez la partie quand tout le monde est là."
-                                : "En attente du lancement par l'hôte…"}
+                                : "En attente du lancement par l'hôte·sse…"}
                         </p>
                     )}
 

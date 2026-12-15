@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Button, PENDING_CLASS } from "@/components/Button";
+import { COLUMN_LABELS } from "@/data/cards";
 import { updateReview } from "@/lib/room";
 import {
     listReviewItems,
@@ -10,11 +11,6 @@ import {
     type Column,
 } from "@/lib/scoring";
 import type { Answer, Room } from "@/lib/types";
-
-const COLUMN_TITLES: Record<Column, string> = {
-    most: "Le plus cité",
-    least: "Le moins cité",
-};
 
 type Props = {
     room: Room;
@@ -57,7 +53,7 @@ function ColumnReview({
             className="flex flex-col gap-2 border-t border-snow-300/20 pt-3"
         >
             <h4 id={titleId} className="font-display text-2xl text-gold-300">
-                {COLUMN_TITLES[column]}
+                {COLUMN_LABELS.common[column].title}
             </h4>
             <ul className="flex flex-col gap-1">
                 {items.map((item) => (
@@ -136,8 +132,7 @@ export function ReviewPanel(props: Props) {
             </h3>
             <p className="text-sm text-snow-300">
                 Cochez les réponses qui veulent dire la même chose pour les
-                fusionner. Refusez celles qui ne répondent pas à la question :
-                elles rapportent 0 point.
+                fusionner. Refusez celles qui ne répondent pas à la question.
             </p>
             <ColumnReview column="most" {...props} />
             <ColumnReview column="least" {...props} />

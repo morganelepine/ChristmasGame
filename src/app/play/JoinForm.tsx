@@ -24,6 +24,8 @@ export function JoinForm({ room, players, presence, onJoined }: Props) {
         : [];
     const [name, setName] = useState("");
     const { run, busy, error } = useAction();
+    // The first person to sign up becomes the host.
+    const willHost = room.host_player_id === null;
     const taken = players.map((player) => player.name);
 
     const onSubmit = (event: FormEvent) => {
@@ -36,7 +38,8 @@ export function JoinForm({ room, players, presence, onJoined }: Props) {
     return (
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <h1 className="text-3xl font-bold">
-                Rejoindre la partie &quot;{room.code}&quot;
+                {willHost ? "Créer" : "Rejoindre"} la partie &quot;{room.code}
+                &quot;
             </h1>
             <TextField
                 label="Votre prénom"
@@ -52,7 +55,11 @@ export function JoinForm({ room, players, presence, onJoined }: Props) {
                 Proposer un surnom
             </Button>
             <Button type="submit" pending={busy}>
-                {busy ? "Connexion…" : "Rejoindre"}
+                {busy
+                    ? "Connexion…"
+                    : willHost
+                      ? "Créer la partie"
+                      : "Rejoindre"}
             </Button>
             <ErrorMessage message={error} />
 

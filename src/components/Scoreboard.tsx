@@ -15,7 +15,7 @@ export function RankLabel({ rank }: { rank: number }) {
         <>
             <span aria-hidden>{MEDALS[rank] ?? rank + 1}</span>
             <span className="sr-only">
-                {rank === 0 ? "1er" : `${rank + 1}e`},
+                {rank === 0 ? "1re" : `${rank + 1}e`} place,
             </span>
         </>
     );
