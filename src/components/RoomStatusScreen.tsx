@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { RoomState } from "@/hooks/useRoom";
+import { TextLink } from "./TextLink";
 
 // Shared fallback for every state of useRoom except "ready".
 export function RoomStatusScreen({
@@ -25,12 +25,7 @@ export function RoomStatusScreen({
                 </>
             )}
             {state.status !== "loading" && (
-                <Link
-                    href="/"
-                    className="font-semibold text-gold-300 underline underline-offset-4"
-                >
-                    Retour à l&apos;accueil
-                </Link>
+                <TextLink href="/jouer">Retour</TextLink>
             )}
         </main>
     );

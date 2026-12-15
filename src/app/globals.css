@@ -30,13 +30,20 @@ h3 {
 }
 
 body {
-    background: radial-gradient(
+    /* The plain color covers pages taller than the screen where `fixed` is not supported (iOS). */
+    background: var(--color-pine-950)
+        radial-gradient(
             circle at top,
             var(--color-pine-800),
             var(--color-pine-950) 70%
         )
-        fixed;
+        no-repeat fixed;
     color: var(--color-snow-50);
+}
+
+/* The page must not scroll behind an open dialog. */
+html:has(dialog[open]) {
+    overflow: hidden;
 }
 
 /* Every animation is opt-in: nothing moves for people who asked for reduced motion. */

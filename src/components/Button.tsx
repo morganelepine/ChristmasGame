@@ -15,6 +15,13 @@ const SIZES = {
 export const PENDING_CLASS =
     "aria-disabled:cursor-wait aria-disabled:opacity-50";
 
+// Also used by links that look like buttons.
+export const buttonClass = (
+    variant: keyof typeof VARIANTS,
+    size: keyof typeof SIZES,
+) =>
+    `rounded-full font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 ${SIZES[size]} ${VARIANTS[variant]}`;
+
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
     variant?: keyof typeof VARIANTS;
     size?: keyof typeof SIZES;
@@ -41,7 +48,7 @@ export function Button({
             type={type}
             aria-disabled={pending || undefined}
             onClick={handleClick}
-            className={`rounded-full font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 disabled:cursor-not-allowed disabled:opacity-50 ${PENDING_CLASS} ${SIZES[size]} ${VARIANTS[variant]} ${className}`}
+            className={`${buttonClass(variant, size)} disabled:cursor-not-allowed disabled:opacity-50 ${PENDING_CLASS} ${className}`}
             {...props}
         />
     );

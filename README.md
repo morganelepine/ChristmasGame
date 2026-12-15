@@ -29,7 +29,7 @@ Pour chaque carte (« Ouvrir ses cadeaux en avance »), chaque joueur·euse choi
 
 L'hôte·sse peut **donner son rôle** à un·e autre joueur·euse à tout moment. S'il ou elle est déconnecté·e depuis plus de 30 secondes, la TV le signale et permet de choisir un·e remplaçant·e parmi les joueur·euse·s connecté·e·s. Les joueur·euse·s absent·e·s sont grisé·e·s sur la TV et ne bloquent pas la fin d'une question. Le téléphone de l'hôte·sse retient les cartes déjà jouées (avec leur date) pour éviter de reposer les mêmes questions lors d'une autre soirée.
 
-Une page fermée par erreur se rouvre depuis l'accueil (« Reprendre la partie ») : le téléphone retrouve automatiquement son·a joueur·euse. Depuis un autre navigateur, le formulaire d'inscription permet de reprendre son nom (seul·e·s les joueur·euse·s déconnecté·e·s sont proposé·e·s), avec l'accord de l'hôte·sse. Pendant la partie, le code reste affiché au-dessus de la question sur la TV.
+Une page fermée par erreur se rouvre depuis « Jouer » (« Reprendre la partie ») : le téléphone retrouve automatiquement son·a joueur·euse. Depuis un autre navigateur, le formulaire d'inscription permet de reprendre son nom (seul·e·s les joueur·euse·s déconnecté·e·s sont proposé·e·s), avec l'accord de l'hôte·sse. Pendant la partie, le code reste affiché au-dessus de la question sur la TV.
 
 Les parties de plus de 7 jours sont supprimées automatiquement chaque lundi (tâche `pg_cron` `delete-old-rooms`).
 
@@ -85,7 +85,10 @@ Prérequis : Node.js 22 ou plus récent, npm, un projet Supabase (l'offre gratui
 ```
 src/
   app/
-    page.tsx, HomeActions.tsx   accueil : créer, rejoindre ou reprendre une partie
+    page.tsx, HowToPlay.tsx     accueil : présentation et règles du jeu
+    screenshots/                captures d'écran de l'accueil
+    faq/                        questions fréquentes (textes dans data/faq.ts)
+    jouer/                      créer, rejoindre ou reprendre une partie
     tv/                         écran partagé (TV)
     play/                       écran joueur·euse (téléphone) et contrôles de l'hôte·sse
   components/                   composants d'interface et animations

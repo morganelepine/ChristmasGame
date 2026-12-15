@@ -56,12 +56,6 @@ function PlayerChips({
                             <span> ~ hôte·sse</span>
                         )}
                         {absent && <span> ~ absent·e</span>}
-                        {done && (
-                            <>
-                                <span aria-hidden> ✓</span>
-                                <span className="sr-only">, a répondu</span>
-                            </>
-                        )}
                     </li>
                 );
             })}

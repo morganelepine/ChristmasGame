@@ -10,7 +10,7 @@ import { useAction } from "@/hooks/useAction";
 import { useLastGame } from "@/hooks/useLastGame";
 import { createRoom, normalizeRoomCode, ROOM_CODE_LENGTH } from "@/lib/room";
 
-export function HomeActions() {
+export function PlayActions({ siteHost }: { siteHost: string }) {
     const router = useRouter();
     const [code, setCode] = useState("");
     const [codeError, setCodeError] = useState<string | null>(null);
@@ -30,11 +30,11 @@ export function HomeActions() {
         void run(async () => router.push(`/tv/${(await createRoom()).code}`));
 
     return (
-        <div className="flex w-full flex-col gap-8">
+        <div className="grid w-full gap-8 md:grid-cols-2 md:gap-12">
             {lastGame && (
                 <Link
                     href={`/${lastGame.screen}/${lastGame.code}`}
-                    className="surface flex min-h-12 flex-col items-center rounded-2xl px-6 py-3 text-center text-lg font-semibold focus-visible:outline-3 focus-visible:outline-gold-300"
+                    className="surface md:col-span-2 flex min-h-12 flex-col items-center rounded-2xl px-6 py-3 text-center text-lg font-semibold focus-visible:outline-3 focus-visible:outline-gold-300"
                 >
                     Reprendre la partie{" "}
                     <span className="font-display text-3xl tracking-widest text-gold-300">
@@ -65,12 +65,27 @@ export function HomeActions() {
                 <ErrorMessage message={codeError} />
             </form>
 
-            <div className="flex flex-col gap-3 border-t border-snow-300/20 pt-8">
-                <p className="text-snow-300">
+            <div className="flex flex-col gap-3 border-t border-snow-300/20 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-12">
+                {/* Phones often open this page first, but the game starts on the big screen. */}
+                <p className="text-lg md:hidden">
+                    Pour créer une partie, ouvrez{" "}
+                    <strong className="break-words text-gold-300">
+                        {siteHost}
+                    </strong>{" "}
+                    sur une TV ou un ordinateur.
+                </p>
+                <p className="hidden text-snow-300 md:block">
                     Sur l&apos;écran partagé (TV, ordinateur) :
                 </p>
                 <Button variant="secondary" pending={busy} onClick={onCreate}>
-                    {busy ? "Création…" : "Créer une partie"}
+                    {busy ? (
+                        "Création…"
+                    ) : (
+                        <>
+                            Créer une partie
+                            <span className="md:hidden"> sur cet écran</span>
+                        </>
+                    )}
                 </Button>
                 <ErrorMessage message={error} />
             </div>

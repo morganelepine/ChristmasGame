@@ -94,41 +94,47 @@ export function RevealBoard({ answers, players, review, type }: Props) {
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-8">
+            {/* Shared rows: the answers start at the same height even if one hint is longer. */}
+            <div className="grid grid-cols-2 grid-rows-[auto_auto_auto] gap-x-8 gap-y-3">
                 {COLUMNS.map((column) => (
-                    <section key={column} className="flex flex-col gap-3">
+                    <section
+                        key={column}
+                        className="row-span-3 grid grid-rows-subgrid"
+                    >
                         <h3 className="text-3xl font-bold">
                             {COLUMN_LABELS[type][column].title}
                         </h3>
                         <p className="text-lg text-snow-300">
                             {COLUMN_LABELS[type][column].scoring}
                         </p>
-                        <ul className="flex flex-col gap-3">
-                            {result[column].map((group, index) => (
-                                <GroupRow
-                                    key={group.key}
-                                    group={group}
-                                    names={group.playerIds
+                        <div className="flex flex-col gap-3">
+                            <ul className="flex flex-col gap-3">
+                                {result[column].map((group, index) => (
+                                    <GroupRow
+                                        key={group.key}
+                                        group={group}
+                                        names={group.playerIds
+                                            .map(nameOf)
+                                            .join(", ")}
+                                        delayMs={delayOf(column, index)}
+                                        sparkles={
+                                            type === "common" &&
+                                            column === "least" &&
+                                            !group.rejected &&
+                                            group.points === 2
+                                        }
+                                    />
+                                ))}
+                            </ul>
+                            {result.silentPlayerIds[column].length > 0 && (
+                                <p className="text-xl text-snow-300">
+                                    Sans réponse :{" "}
+                                    {result.silentPlayerIds[column]
                                         .map(nameOf)
                                         .join(", ")}
-                                    delayMs={delayOf(column, index)}
-                                    sparkles={
-                                        type === "common" &&
-                                        column === "least" &&
-                                        !group.rejected &&
-                                        group.points === 2
-                                    }
-                                />
-                            ))}
-                        </ul>
-                        {result.silentPlayerIds[column].length > 0 && (
-                            <p className="text-xl text-snow-300">
-                                Sans réponse :{" "}
-                                {result.silentPlayerIds[column]
-                                    .map(nameOf)
-                                    .join(", ")}
-                            </p>
-                        )}
+                                </p>
+                            )}
+                        </div>
                     </section>
                 ))}
             </div>
