@@ -33,7 +33,7 @@ export function HostRescue({ room, players, presence }: Props) {
             </h2>
             {candidates.length > 0 ? (
                 <>
-                    <p className="text-snow-300">
+                    <p className="text-ink-muted">
                         Donner le rôle d&apos;hôte·sse à :
                     </p>
                     <ul className="flex flex-wrap gap-2">
@@ -51,7 +51,7 @@ export function HostRescue({ room, players, presence }: Props) {
                     </ul>
                 </>
             ) : (
-                <p className="text-snow-300">
+                <p className="text-ink-muted">
                     Aucun·e autre joueur·euse n&apos;est connecté·e pour le·la
                     remplacer.
                 </p>

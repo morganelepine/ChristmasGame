@@ -54,9 +54,9 @@ export function HostControls({ room, players, answers }: Props) {
     return (
         <section
             aria-labelledby={titleId}
-            className="flex flex-col gap-3 border-t border-snow-300/20 pt-5"
+            className="flex flex-col gap-3 border-t border-ink/15 pt-5"
         >
-            <h2 id={titleId} className="text-lg font-semibold text-gold-300">
+            <h2 id={titleId} className="text-lg font-semibold text-accent">
                 Vous êtes l&apos;hôte·sse
             </h2>
 

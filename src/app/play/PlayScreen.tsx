@@ -59,10 +59,10 @@ function MyRoundResult({
             ) : (
                 <p>Pas de réponse pour cette carte.</p>
             )}
-            <p className="text-2xl font-bold text-gold-300">
+            <p className="text-2xl font-bold text-accent">
                 +{total} point{total > 1 ? "s" : ""}
             </p>
-            <p className="text-sm text-snow-300">Le détail est sur la TV.</p>
+            <p className="text-sm text-ink-muted">Le détail est sur la TV.</p>
         </div>
     );
 }
@@ -121,7 +121,7 @@ export function PlayScreen({ code }: { code: string }) {
     const { room, players, answers } = state;
 
     return (
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 text-center">
             <p aria-live="polite" className="sr-only">
                 {me ? announcementFor(room, me, players, answers) : ""}
             </p>
@@ -141,9 +141,9 @@ export function PlayScreen({ code }: { code: string }) {
                     {isHost && <ClaimRequests players={players} />}
 
                     {room.status !== "answering" && (
-                        <p className="text-snow-300">
+                        <p className="text-ink-muted">
                             Vous jouez en tant que{" "}
-                            <strong className="text-snow-50">{me.name}</strong>
+                            <strong className="text-ink">{me.name}</strong>
                         </p>
                     )}
 
@@ -195,7 +195,7 @@ export function PlayScreen({ code }: { code: string }) {
                             )?.rank === 0 && (
                                 <div className="pop-in flex flex-col items-center gap-2">
                                     <Crown className="w-24" />
-                                    <p className="font-display text-4xl text-gold-300">
+                                    <p className="font-display text-4xl text-accent">
                                         Vous avez gagné !
                                     </p>
                                     <Confetti />

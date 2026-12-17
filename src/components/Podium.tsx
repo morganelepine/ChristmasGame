@@ -46,7 +46,7 @@ function Step({ entry, delayMs }: { entry: PodiumEntry; delayMs: number }) {
             <div
                 className={`surface flex w-full items-start justify-center rounded-t-2xl pt-4 ${HEIGHTS[entry.rank]}`}
             >
-                <span className="font-display text-5xl text-gold-300">
+                <span className="font-display text-5xl text-accent">
                     {entry.score}
                 </span>
             </div>

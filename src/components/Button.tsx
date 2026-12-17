@@ -1,9 +1,8 @@
 import type { ButtonHTMLAttributes, MouseEvent } from "react";
 
 const VARIANTS = {
-    primary: "bg-berry-500 text-white hover:bg-berry-600",
-    secondary:
-        "border border-snow-300/40 bg-pine-800 text-snow-50 hover:bg-pine-700",
+    primary: "bg-red text-white hover:bg-accent",
+    secondary: "border border-ink-muted bg-paper text-ink hover:bg-cream",
 } as const;
 
 const SIZES = {
@@ -20,7 +19,7 @@ export const buttonClass = (
     variant: keyof typeof VARIANTS,
     size: keyof typeof SIZES,
 ) =>
-    `rounded-full font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 ${SIZES[size]} ${VARIANTS[variant]}`;
+    `rounded-full font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${SIZES[size]} ${VARIANTS[variant]}`;
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
     variant?: keyof typeof VARIANTS;

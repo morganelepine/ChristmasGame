@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Jost, Londrina_Solid } from "next/font/google";
-import { Snowfall } from "@/components/Snowfall";
 import "./globals.css";
 
 const jost = Jost({
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-    themeColor: "#07140d",
+    themeColor: "#f5e2dd",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -31,7 +30,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             className={`${jost.variable} ${londrinaSolid.variable} h-full antialiased`}
         >
             <body className="flex min-h-full flex-col font-sans">
-                <Snowfall />
                 {children}
             </body>
         </html>

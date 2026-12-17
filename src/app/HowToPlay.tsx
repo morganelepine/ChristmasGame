@@ -46,7 +46,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Points({ value }: { value: number }) {
     return (
         <td
-            className={`py-3 text-right font-bold tabular-nums ${value ? "text-gold-300" : "text-snow-300"}`}
+            className={`py-3 text-right font-bold tabular-nums ${value ? "text-accent" : "text-ink-muted"}`}
         >
             {value} pt{value > 1 ? "s" : ""}
         </td>
@@ -66,7 +66,7 @@ export function HowToPlay() {
                                 sizes="(min-width: 768px) 33vw, 100vw"
                             />
                             <h3 className="text-2xl font-bold">
-                                <span className="text-gold-300">
+                                <span className="text-accent">
                                     {index + 1}.
                                 </span>{" "}
                                 {title}
@@ -90,8 +90,8 @@ export function HowToPlay() {
                             Points selon le nombre de personnes qui ont donné la
                             même réponse
                         </caption>
-                        <thead className="text-base text-snow-300">
-                            <tr className="border-b border-snow-300/40 align-bottom">
+                        <thead className="text-base text-ink-muted">
+                            <tr className="border-b border-ink-muted align-bottom">
                                 <th scope="col" className="pb-2 text-left">
                                     Réponse
                                 </th>
@@ -113,14 +113,14 @@ export function HowToPlay() {
                             {EXAMPLE.map(({ answer, count, most, least }) => (
                                 <tr
                                     key={answer}
-                                    className="border-b border-snow-300/20"
+                                    className="border-b border-ink/15"
                                 >
                                     <th
                                         scope="row"
                                         className="py-3 text-left font-semibold"
                                     >
                                         {answer}
-                                        <span className="block text-base font-normal text-snow-300">
+                                        <span className="block text-base font-normal text-ink-muted">
                                             {count} personne
                                             {count > 1 ? "s" : ""}
                                         </span>

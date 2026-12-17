@@ -1,4 +1,3 @@
-import { Garland } from "@/components/Garland";
 import { TextLink } from "@/components/TextLink";
 import { HowToPlay } from "./HowToPlay";
 import { PlayLink } from "./PlayLink";
@@ -8,8 +7,10 @@ import { ZoomableImage } from "./ZoomableImage";
 
 export default function Home() {
     return (
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20">
-            <Garland />
+        <main
+            data-unframed
+            className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20"
+        >
             <div className="flex flex-col gap-6 lg:gap-14">
                 <h1 className="text-6xl font-bold text-balance lg:text-center lg:text-8xl">
                     Les Esprits de Noël
@@ -21,7 +22,7 @@ export default function Home() {
                             autres vont répondre.
                         </p>
                         <PlayLink />
-                        <p className="text-lg text-snow-300">
+                        <p className="text-lg text-ink-muted">
                             Un grand écran (TV ou ordinateur) et un téléphone
                             par personne. Pas de compte, rien à installer.
                             Idéalement, soyez quatre ou plus.
@@ -46,7 +47,7 @@ export default function Home() {
                 </div>
             </div>
             <HowToPlay />
-            <div className="flex flex-col items-center gap-6 border-t border-snow-300/20 pt-12 text-lg">
+            <div className="flex flex-col items-center gap-6 border-t border-ink/15 pt-12 text-lg">
                 <PlayLink />
                 <TextLink href="/faq">
                     Égalités, retards, réponses proches&nbsp;: la FAQ

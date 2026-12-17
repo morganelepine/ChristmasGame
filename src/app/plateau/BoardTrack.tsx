@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import Image from "next/image";
+import type { CSSProperties, ReactNode } from "react";
 import { BOARD, SPACE_LABELS, TEAMS, type SpaceKind } from "@/data/board";
 import { useTeamLabel } from "./shared";
 
@@ -17,22 +18,74 @@ function cellOf(index: number): { row: number; column: number } {
 }
 
 const SPACE_STYLES: Record<SpaceKind, string> = {
-    start: "bg-snow-50 text-pine-950",
-    quiz: "bg-gold-300 text-pine-950",
-    common: "bg-pine-700 text-snow-50",
-    fate: "bg-berry-600 text-white",
+    start: "bg-paper",
+    quiz: "bg-sky",
+    common: "bg-yellow",
+    fate: "bg-pink",
 };
+
+// One illustration per space, by index (files in public/illustrations, already resized to 256 px).
+const ILLUSTRATIONS = [
+    56, 1, 2, 5, 6, 9, 10, 11, 12, 13, 17, 20, 22, 23, 24, 27, 28, 29, 31, 33,
+    34, 35, 39, 40, 41, 44, 45, 47, 48, 54,
+];
+
+const PAWN_MAX = "2.5rem";
+const PAWN_GAP = "0.25rem";
+// Set by Pawns on the board; full size elsewhere (gift list).
+const PAWN = `var(--pawn, ${PAWN_MAX})`;
+
+// Pawns sharing a space shrink to fit it: as large as possible on a near-square grid, never above PAWN_MAX.
+function pawnSize(count: number) {
+    const columns = Math.ceil(Math.sqrt(count));
+    const rows = Math.ceil(count / columns);
+    const fit = (length: string, cells: number) =>
+        `calc((${length} - ${cells - 1} * ${PAWN_GAP}) / ${cells})`;
+    return {
+        columns,
+        size: `min(${PAWN_MAX}, ${fit("100cqw", columns)}, ${fit("100cqh", rows)})`,
+    };
+}
 
 export function TeamPawn({ team }: { team: number }) {
     const name = useTeamLabel()(team);
     const { color } = TEAMS[team - 1];
     return (
         <span
-            className="flex size-9 items-center justify-center rounded-full border-2 border-pine-950 font-display text-xl text-pine-950 shadow-lg"
-            style={{ backgroundColor: color }}
+            className="flex items-center justify-center rounded-full bg-white font-display text-ink shadow-lg"
+            style={{
+                width: PAWN,
+                height: PAWN,
+                borderColor: color,
+                borderWidth: `calc(${PAWN} * 0.1)`,
+                fontSize: `calc(${PAWN} * 0.5)`,
+            }}
             aria-hidden
         >
             {name[0]}
+        </span>
+    );
+}
+
+function Pawns({ teams }: { teams: number[] }) {
+    const { columns, size } = pawnSize(teams.length);
+    return (
+        // Size container: the pawns are measured against the room left under the label.
+        <span className="grid min-h-0 w-full flex-1 [container-type:size]">
+            <span
+                className="grid place-content-center"
+                style={
+                    {
+                        "--pawn": size,
+                        gap: PAWN_GAP,
+                        gridTemplateColumns: `repeat(${columns}, var(--pawn))`,
+                    } as CSSProperties
+                }
+            >
+                {teams.map((team) => (
+                    <TeamPawn key={team} team={team} />
+                ))}
+            </span>
         </span>
     );
 }
@@ -65,17 +118,25 @@ export function BoardTrack({ positions, activeTeam, children }: Props) {
                     return (
                         <li
                             key={index}
-                            className={`relative flex flex-col justify-between rounded-xl p-1.5 ${SPACE_STYLES[kind]} ${teams.includes(activeTeam ?? 0) ? "ring-4 ring-snow-50" : ""}`}
+                            className={`relative flex flex-col items-center rounded-xl p-1.5 text-ink ${SPACE_STYLES[kind]} ${teams.includes(activeTeam ?? 0) ? "ring-4 ring-accent" : ""}`}
                             style={{ gridRow: row, gridColumn: column }}
                         >
-                            <span className="text-sm leading-tight font-semibold">
+                            <span className="text-center font-display text-lg leading-tight">
                                 {SPACE_LABELS[kind]}
                             </span>
-                            <span className="flex flex-wrap gap-1">
-                                {teams.map((team) => (
-                                    <TeamPawn key={team} team={team} />
-                                ))}
-                            </span>
+                            {/* Pawns take the illustration's place so they stay visible. */}
+                            {teams.length === 0 ? (
+                                <Image
+                                    src={`/illustrations/${ILLUSTRATIONS[index]}.webp`}
+                                    alt=""
+                                    width={256}
+                                    height={256}
+                                    unoptimized
+                                    className="min-h-0 w-auto flex-1 object-contain"
+                                />
+                            ) : (
+                                <Pawns teams={teams} />
+                            )}
                             {teams.length > 0 && (
                                 <span className="sr-only">
                                     {teams.map(label).join(", ")}

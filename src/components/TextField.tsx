@@ -6,14 +6,14 @@ type Props = ComponentProps<"input"> & {
 };
 
 export const FIELD_CLASS =
-    "min-h-12 rounded-xl border border-snow-300/40 bg-pine-950 px-4 text-lg text-snow-50 focus-visible:outline-3 focus-visible:outline-gold-300";
+    "min-h-12 rounded-xl border border-ink-muted bg-white px-4 text-lg text-ink focus-visible:outline-3 focus-visible:outline-accent";
 
 export const hintIdOf = (id: string) => `${id}-hint`;
 
 export function FieldHint({ id, hint }: { id: string; hint?: string }) {
     if (!hint) return null;
     return (
-        <p id={hintIdOf(id)} className="text-sm text-snow-300">
+        <p id={hintIdOf(id)} className="text-sm text-ink-muted">
             {hint}
         </p>
     );
@@ -34,7 +34,7 @@ export function TextField({ label, hint, className = "", ...props }: Props) {
                 aria-label={label ? undefined : props.placeholder}
                 aria-describedby={hint ? hintIdOf(id) : undefined}
                 autoComplete="off"
-                className={`${FIELD_CLASS} placeholder:text-snow-300/70 disabled:opacity-60 ${className}`}
+                className={`${FIELD_CLASS} placeholder:text-ink-muted disabled:opacity-60 ${className}`}
                 {...props}
             />
         </div>

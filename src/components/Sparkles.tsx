@@ -9,7 +9,7 @@ export function Sparkles({ delayMs }: { delayMs: number }) {
             {Array.from({ length: RAYS }, (_, index) => (
                 <span
                     key={index}
-                    className="sparkle absolute top-1/2 left-1/2 size-2.5 rotate-45 bg-gold-300 opacity-0"
+                    className="sparkle absolute top-1/2 left-1/2 size-2.5 rotate-45 bg-yellow opacity-0"
                     style={
                         {
                             "--angle": `${(360 / RAYS) * index}deg`,

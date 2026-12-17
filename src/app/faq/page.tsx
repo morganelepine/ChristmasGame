@@ -33,9 +33,9 @@ export default function FaqPage() {
                     {entries.map(({ question, answer }) => (
                         <details
                             key={question}
-                            className="border-b border-snow-300/20"
+                            className="border-b border-ink/15"
                         >
-                            <summary className="cursor-pointer rounded py-4 font-semibold marker:text-gold-300 hover:text-gold-300 focus-visible:outline-3 focus-visible:outline-gold-300">
+                            <summary className="cursor-pointer rounded py-4 font-semibold marker:text-accent hover:text-accent focus-visible:outline-3 focus-visible:outline-accent">
                                 {keepPunctuation(question)}
                             </summary>
                             <div className="flex flex-col gap-3 pb-5">

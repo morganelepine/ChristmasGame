@@ -51,8 +51,8 @@ export function JoinForm({ room, players, presence, userId }: Props) {
             <ErrorMessage message={error} />
 
             {offlinePlayers.length > 0 && (
-                <div className="flex flex-col gap-2 border-t border-snow-300/20 pt-5">
-                    <p className="text-snow-300">
+                <div className="flex flex-col gap-2 border-t border-ink/15 pt-5">
+                    <p className="text-ink-muted">
                         Déjà dans la partie ? Touchez votre nom pour la
                         reprendre. L&apos;hôte·sse devra accepter.
                     </p>
@@ -73,7 +73,7 @@ export function JoinForm({ room, players, presence, userId }: Props) {
                     </ul>
                 </div>
             )}
-            <p role="status" className="text-gold-300">
+            <p role="status" className="text-accent">
                 {claimed &&
                     `Demande envoyée pour « ${claimed.name} » : en attente d'un accord sur le téléphone de l'hôte·sse…`}
             </p>

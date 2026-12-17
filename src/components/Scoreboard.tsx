@@ -109,14 +109,14 @@ export function Scoreboard({
                     <li
                         key={player.id}
                         ref={rowRef(player.id)}
-                        className={`flex items-center gap-3 rounded-xl px-4 py-2 ${player.id === highlightId ? "bg-gold-300/20 ring-2 ring-gold-300" : "surface"}`}
+                        className={`flex items-center gap-3 rounded-xl px-4 py-2 ${player.id === highlightId ? "bg-yellow/30 ring-2 ring-accent" : "surface"}`}
                     >
                         <span className="w-10 text-center tabular-nums">
                             <RankLabel rank={player.rank} />
                         </span>
                         <span className="flex-1 truncate">{player.name}</span>
                         {gained ? (
-                            <span className="gain-in text-gold-300">
+                            <span className="gain-in text-accent">
                                 +{gained}
                             </span>
                         ) : null}

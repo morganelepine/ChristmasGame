@@ -25,16 +25,16 @@ export const spaceAt = (position: number): SpaceKind =>
 // Cases gained after a game: relative ranking makes the teams play against each other.
 export const REWARDS = { best: 2, correct: 1, solo: 2 } as const;
 
-// Colours readable on the dark green background; the name always goes with the colour.
+// Colours of the illustrations, used as the pawn's ring; the name always goes with the colour.
 export const TEAMS = [
-    { name: "Lait de poule", color: "#ff8090" },
-    { name: "Vin chaud", color: "#f3c969" },
-    { name: "Pain d'épices", color: "#7cc4ff" },
-    { name: "Marrons glacés", color: "#f7f4ee" },
-    { name: "Sucres d'orge", color: "#ffa45c" },
-    { name: "Casse-Noisette", color: "#7fe0b0" },
-    { name: "Étoile filante", color: "#c9a4ff" },
-    { name: "Papier cadeau", color: "#ffb3d9" },
+    { name: "Lait de poule", color: "#f24106" },
+    { name: "Vin chaud", color: "#f1ab24" },
+    { name: "Pain d'épices", color: "#4588e6" },
+    { name: "Marrons glacés", color: "#5e2a18" },
+    { name: "Sucres d'orge", color: "#de7a1b" },
+    { name: "Casse-Noisette", color: "#a39901" },
+    { name: "Étoile filante", color: "#947dc9" },
+    { name: "Papier cadeau", color: "#f582aa" },
 ] as const;
 
 export type QuizQuestion = {

@@ -38,7 +38,7 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
             className={`flip-in flex items-center gap-4 rounded-2xl surface px-5 py-2 ${group.rejected ? "opacity-60" : ""}`}
             style={{ animationDelay: `${delayMs}ms` }}
         >
-            <span className="min-w-12 rounded-full bg-snow-50/10 px-3 py-1 text-center text-xl font-bold tabular-nums">
+            <span className="min-w-12 rounded-full bg-ink/10 px-3 py-1 text-center text-xl font-bold tabular-nums">
                 <span aria-hidden>×{count}</span>
                 <span className="sr-only">
                     {count} joueur·euse{count > 1 ? "·s" : ""} :
@@ -50,18 +50,18 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
                 >
                     {group.label}
                 </p>
-                <p className="text-lg text-snow-50/90">{names}</p>
+                <p className="text-lg text-ink">{names}</p>
             </div>
             {group.rejected ? (
                 <span
-                    className="points-pop rounded-full bg-berry-500 px-4 py-1 text-xl font-semibold text-white"
+                    className="points-pop rounded-full bg-red px-4 py-1 text-xl font-semibold text-white"
                     style={pointsDelay}
                 >
                     Refusée
                 </span>
             ) : (
                 <span
-                    className={`points-pop relative text-3xl font-bold tabular-nums ${group.points ? "text-gold-300" : "text-snow-300"}`}
+                    className={`points-pop relative text-3xl font-bold tabular-nums ${group.points ? "text-accent" : "text-ink-muted"}`}
                     style={pointsDelay}
                 >
                     +{group.points}
@@ -104,7 +104,7 @@ export function RevealBoard({ answers, players, review, type }: Props) {
                         <h3 className="text-3xl font-bold">
                             {COLUMN_LABELS[type][column].title}
                         </h3>
-                        <p className="text-lg text-snow-300">
+                        <p className="text-lg text-ink-muted">
                             {COLUMN_LABELS[type][column].scoring}
                         </p>
                         <div className="flex flex-col gap-3">
@@ -127,7 +127,7 @@ export function RevealBoard({ answers, players, review, type }: Props) {
                                 ))}
                             </ul>
                             {result.silentPlayerIds[column].length > 0 && (
-                                <p className="text-xl text-snow-300">
+                                <p className="text-xl text-ink-muted">
                                     Sans réponse :{" "}
                                     {result.silentPlayerIds[column]
                                         .map(nameOf)
@@ -139,7 +139,7 @@ export function RevealBoard({ answers, players, review, type }: Props) {
                 ))}
             </div>
             {absent.length > 0 && (
-                <p className="text-xl text-snow-300">
+                <p className="text-xl text-ink-muted">
                     N&apos;ont pas répondu : {absent.join(", ")}
                 </p>
             )}

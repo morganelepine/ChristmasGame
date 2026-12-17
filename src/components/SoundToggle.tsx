@@ -16,7 +16,7 @@ export function SoundToggle({
                 unlockAudio();
                 onChange(!enabled);
             }}
-            className="surface fixed right-6 bottom-6 z-10 min-h-11 rounded-full px-4 text-lg focus-visible:outline-3 focus-visible:outline-gold-300"
+            className="surface fixed right-6 bottom-6 z-10 min-h-11 rounded-full px-4 text-lg focus-visible:outline-3 focus-visible:outline-accent"
         >
             Son {enabled ? "activé" : "coupé"}
         </button>

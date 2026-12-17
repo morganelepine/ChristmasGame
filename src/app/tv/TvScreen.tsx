@@ -108,10 +108,10 @@ export function TvScreen({ code }: { code: string }) {
                             Les Esprits de Noël
                         </h1>
                         <p className="text-4xl">
-                            <strong className="text-gold-300">Hôte·sse</strong>,
+                            <strong className="text-accent">Hôte·sse</strong>,
                             scannez ce QR code pour régler et créer la partie.
                         </p>
-                        <p className="text-2xl text-snow-300">
+                        <p className="text-2xl text-ink-muted">
                             Les autres joueur·euse·s pourront rejoindre juste
                             après.
                         </p>
@@ -128,11 +128,11 @@ export function TvScreen({ code }: { code: string }) {
                         </h1>
                         <p className="text-3xl">
                             Scannez le QR code ou entrez le code{" "}
-                            <strong className="font-display text-7xl tracking-widest text-gold-300">
+                            <strong className="font-display text-7xl tracking-widest text-accent">
                                 {room.code}
                             </strong>
                         </p>
-                        <p className="text-2xl text-snow-300">
+                        <p className="text-2xl text-ink-muted">
                             {`${players.length} joueur·euse${players.length > 1 ? "·s" : ""} connecté·e${players.length > 1 ? "·s" : ""}`}
                         </p>
                         <PlayerChips
@@ -157,27 +157,25 @@ export function TvScreen({ code }: { code: string }) {
                         />
                     </div>
                     {currentCardType(room) === "who" ? (
-                        <p className="text-3xl text-snow-300">
+                        <p className="text-3xl text-ink-muted">
                             Désignez{" "}
-                            <strong className="text-snow-50">
+                            <strong className="text-ink">
                                 le ou la plus susceptible
                             </strong>{" "}
                             et{" "}
-                            <strong className="text-snow-50">
+                            <strong className="text-ink">
                                 le ou la moins susceptible
                             </strong>{" "}
                             : votez comme la majorité.
                         </p>
                     ) : (
-                        <p className="text-3xl text-snow-300">
+                        <p className="text-3xl text-ink-muted">
                             Écrivez{" "}
-                            <strong className="text-snow-50">
+                            <strong className="text-ink">
                                 la réponse la plus citée
                             </strong>{" "}
                             et{" "}
-                            <strong className="text-snow-50">
-                                la moins citée
-                            </strong>{" "}
+                            <strong className="text-ink">la moins citée</strong>{" "}
                             selon vous.
                         </p>
                     )}
@@ -198,7 +196,7 @@ export function TvScreen({ code }: { code: string }) {
             {room.status === "grouping" && (
                 <div className="flex flex-col gap-8">
                     <CardPrompt room={room} size="tv" />
-                    <p className="text-4xl text-snow-300" role="status">
+                    <p className="text-4xl text-ink-muted" role="status">
                         L&apos;hôte·sse vérifie les réponses…
                     </p>
                 </div>

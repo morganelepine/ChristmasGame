@@ -12,7 +12,7 @@ import { SPACE_LABELS, TEAMS } from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useAction } from "@/hooks/useAction";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
-import { DieFace } from "./Die";
+import { DieFace, RollingDie } from "./Die";
 import { useServerOffset } from "@/hooks/useServerClock";
 import {
     chooseTeam,
@@ -60,7 +60,7 @@ function MyMoves({ steps, solo }: { steps: number; solo: boolean }) {
     return (
         <>
             {solo ? "Vous avancez de" : "Votre équipe avance de"}{" "}
-            <strong className="text-gold-300">
+            <strong className="text-accent">
                 {steps} case{steps > 1 ? "s" : ""}
             </strong>
             .
@@ -196,7 +196,7 @@ function QuizForm({
                     {LETTERS[i]}. {question.choices[choice]}
                 </Button>
             ))}
-            <p className="text-sm text-snow-300">
+            <p className="text-sm text-ink-muted">
                 {ours
                     ? room.solo
                         ? "Réponse verrouillée."
@@ -239,7 +239,7 @@ function CommonForm({
             <h1 className="text-3xl font-bold text-balance">{card.prompt}</h1>
             {ours ? (
                 <div className="flex flex-col gap-2 rounded-2xl surface p-5">
-                    <p className="font-semibold text-gold-300">
+                    <p className="font-semibold text-accent">
                         {room.solo
                             ? "Réponses verrouillées"
                             : "Réponses de l'équipe verrouillées"}
@@ -276,7 +276,7 @@ function CommonForm({
                               ? "Valider mes réponses"
                               : "Valider pour l'équipe"}
                     </Button>
-                    <p className="text-sm text-snow-300">
+                    <p className="text-sm text-ink-muted">
                         {room.solo
                             ? "Une fois validées, les réponses sont définitives."
                             : "Mettez-vous d'accord : une seule réponse par équipe, définitive."}
@@ -326,8 +326,8 @@ function HostControls({
     const anyMove = moves.some((steps) => steps > 0);
 
     return (
-        <section className="flex flex-col gap-3 border-t border-snow-300/20 pt-5">
-            <h2 className="text-lg font-semibold text-gold-300">
+        <section className="flex flex-col gap-3 border-t border-ink/15 pt-5">
+            <h2 className="text-lg font-semibold text-accent">
                 Vous êtes l&apos;hôte·sse
             </h2>
             {room.status === "lobby" && (
@@ -443,7 +443,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const me = players.find((player) => player.user_id === state.userId);
     if (!me)
         return (
-            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
+            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 text-center">
                 <JoinForm room={room} players={players} />
             </main>
         );
@@ -456,9 +456,9 @@ export function BoardPlayScreen({ code }: { code: string }) {
 
     return (
         <BoardLabels room={room} players={players}>
-            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
-                <p className="text-snow-300">
-                    <strong className="text-snow-50">{me.name}</strong>
+            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 text-center">
+                <p className="text-ink-muted">
+                    <strong className="text-ink">{me.name}</strong>
                     {me.team && !room.solo && (
                         <>
                             {" "}
@@ -466,15 +466,14 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         </>
                     )}{" "}
                     ~ cadeau{" "}
-                    <strong className="text-gold-300">n° {me.gift}</strong>
+                    <strong className="text-accent">n° {me.gift}</strong>
                 </p>
 
                 {room.status === "lobby" && (
                     <>
                         <p className="rounded-2xl surface p-5 text-lg">
                             Prenez le cadeau{" "}
-                            <strong className="text-gold-300">{me.gift}</strong>
-                            .
+                            <strong className="text-accent">{me.gift}</strong>.
                         </p>
                         {room.solo ? (
                             !isHost && (
@@ -503,12 +502,13 @@ export function BoardPlayScreen({ code }: { code: string }) {
                             onClick={() => {
                                 if (!busy) void run(() => rollDie(room));
                             }}
-                            className="flex flex-col items-center gap-3 self-center rounded-2xl p-3 text-xl font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 aria-disabled:cursor-wait"
+                            className="flex flex-col items-center gap-3 self-center rounded-2xl p-3 text-xl font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent aria-disabled:cursor-wait"
                         >
-                            <DieFace
-                                value={5}
-                                className={busy ? "die-roll" : "die-idle"}
-                            />
+                            {busy ? (
+                                <RollingDie />
+                            ) : (
+                                <DieFace value={5} className="die-idle" />
+                            )}
                             Lancer le dé
                         </button>
                     ) : (
@@ -519,12 +519,18 @@ export function BoardPlayScreen({ code }: { code: string }) {
                     ))}
 
                 {room.status === "landed" && room.die && (
-                    <DieFace value={room.die} className="pop-in self-center" />
+                    <RollingDie
+                        key={room.turn}
+                        value={room.die}
+                        className="self-center"
+                    />
                 )}
                 {room.status === "landed" && (
                     <p className="text-xl">
-                        <TeamName team={activeTeam} /> fait {room.die} et tombe
-                        sur <strong>{space ? SPACE_LABELS[space] : ""}</strong>.
+                        <TeamName team={activeTeam} /> fait {room.die}
+                        <br />
+                        et tombe sur{" "}
+                        <strong>{space ? SPACE_LABELS[space] : ""}</strong>.
                     </p>
                 )}
 
@@ -563,13 +569,14 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         <MyMoves
                             steps={roundMoves(room, answers)[me.team - 1] ?? 0}
                             solo={room.solo}
-                        />{" "}
+                        />
+                        <br />
                         Le détail est sur la TV.
                     </p>
                 )}
 
                 {room.status === "fate" && fate && (
-                    <div className="flex flex-col gap-2 rounded-2xl bg-berry-600 p-5 text-white">
+                    <div className="flex flex-col gap-2 rounded-2xl bg-red p-5 text-white">
                         <p>
                             Coup du sort pour <TeamName team={activeTeam} />
                         </p>
@@ -601,7 +608,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 Rejouer avec les mêmes joueur·euse·s
                             </Button>
                         ) : (
-                            <p className="text-snow-300">
+                            <p className="text-ink-muted">
                                 L&apos;hôte·sse peut relancer une partie.
                             </p>
                         )}

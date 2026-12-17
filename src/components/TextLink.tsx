@@ -11,7 +11,7 @@ export function TextLink({
     return (
         <Link
             href={href}
-            className="rounded font-semibold text-gold-300 underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-gold-300"
+            className="rounded font-semibold text-accent underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-accent"
         >
             {children}
         </Link>

@@ -16,7 +16,7 @@ export function CardPrompt({ room, size, showLabel = true }: Props) {
         <div className="flex flex-col gap-2">
             {showLabel && (
                 <p
-                    className={`font-semibold tracking-wide text-gold-300 uppercase ${SIZES[size].label}`}
+                    className={`font-semibold tracking-wide text-accent uppercase ${SIZES[size].label}`}
                 >
                     {/* The TV keeps the code visible so people can (re)join mid-game. */}
                     {size !== "phone" && `Partie ${room.code} ~ `}

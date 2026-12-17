@@ -1,17 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-    --color-pine-950: #07140d;
-    --color-pine-900: #0d2418;
-    --color-pine-800: #143a27;
-    --color-pine-700: #1d5138;
-    --color-berry-500: #d6334a;
-    --color-berry-600: #b8283d;
-    /* Red for text and borders on the dark background (berry-500 is too dark: 2.7:1). */
-    --color-berry-300: #ff8090;
-    --color-gold-300: #f3c969;
-    --color-snow-50: #f7f4ee;
-    --color-snow-300: #c9d6cd;
+    /* Palette of the "Cozy Christmas" illustrations. */
+    --color-ink: #36211a;
+    /* Secondary text: 6.3:1 on cream. */
+    --color-ink-muted: #6b4a3e;
+    /* Red for text, links and focus rings: 4.9:1 on cream. */
+    --color-accent: #b83004;
+    /* Buttons and the fate card: white text on it is 5.3:1. */
+    --color-red: #c73505;
+    --color-cream: #f5e2dd;
+    --color-paper: #fff8f4;
+    --color-yellow: #f1ab24;
+    --color-pink: #f582aa;
+    --color-sky: #8fb3ee;
+    --color-lavender: #947dc9;
+    --color-olive: #a39901;
     --font-sans: var(--font-jost);
     --font-display: var(--font-londrina);
 }
@@ -23,22 +27,14 @@ h3 {
     letter-spacing: 0.01em;
 }
 
-/* Opaque on purpose: translucent cards blend into the background gradient on TVs. */
 @utility surface {
-    background-color: var(--color-pine-800);
-    border: 1px solid rgb(247 244 238 / 0.15);
+    background-color: var(--color-paper);
+    border: 1px solid rgb(54 33 26 / 0.12);
 }
 
 body {
-    /* The plain color covers pages taller than the screen where `fixed` is not supported (iOS). */
-    background: var(--color-pine-950)
-        radial-gradient(
-            circle at top,
-            var(--color-pine-800),
-            var(--color-pine-950) 70%
-        )
-        no-repeat fixed;
-    color: var(--color-snow-50);
+    background: var(--color-cream);
+    color: var(--color-ink);
 }
 
 /* The page must not scroll behind an open dialog. */
@@ -57,8 +53,13 @@ html:has(dialog[open]) {
         animation: die-idle 2.4s ease-in-out infinite;
     }
 
+    /* Fast at first, then slows down to land on the result. */
     .die-roll {
-        animation: die-roll 400ms linear infinite;
+        animation: die-roll 1.2s cubic-bezier(0.15, 0.6, 0.3, 1) both;
+    }
+
+    .die-roll-loop {
+        animation: die-roll-loop 900ms linear infinite;
     }
 
     .chip-done {
@@ -138,8 +139,23 @@ html:has(dialog[open]) {
 }
 
 @keyframes die-roll {
-    to {
-        transform: rotate(360deg);
+    from {
+        transform: rotate(-720deg) scale(0.8);
+    }
+    60% {
+        transform: rotate(-40deg) scale(1.1);
+    }
+}
+
+@keyframes die-roll-loop {
+    0% {
+        transform: rotate(0) translateY(0);
+    }
+    50% {
+        transform: rotate(180deg) translateY(-8px);
+    }
+    100% {
+        transform: rotate(360deg) translateY(0);
     }
 }
 
@@ -193,31 +209,6 @@ html:has(dialog[open]) {
     50% {
         opacity: 0.35;
         box-shadow: none;
-    }
-}
-
-.snowflake {
-    position: absolute;
-    top: -2vh;
-    border-radius: 9999px;
-    animation: snowfall linear infinite;
-}
-
-@keyframes snowfall {
-    0% {
-        transform: translate3d(0, 0, 0);
-    }
-    50% {
-        transform: translate3d(3vw, 52vh, 0);
-    }
-    100% {
-        transform: translate3d(-1vw, 104vh, 0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .snowfall {
-        display: none;
     }
 }
 

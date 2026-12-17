@@ -72,7 +72,7 @@ export function FateControls({ room, players, run, busy }: Props) {
         />
     );
     const frozenNote = member && !movable(member) && (
-        <p className="text-snow-300">
+        <p className="text-ink-muted">
             Le cadeau de {member.name} est gelé : il ne bouge pas.
         </p>
     );

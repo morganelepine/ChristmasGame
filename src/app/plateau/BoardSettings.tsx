@@ -127,7 +127,7 @@ export function BoardHostSetupForm({
     return (
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <h1 className="text-3xl font-bold">Vous êtes l&apos;hôte·sse</h1>
-            <p className="text-snow-300">
+            <p className="text-ink-muted">
                 Réglez la partie, puis créez-la : la TV affichera le QR code
                 pour les autres joueur·euse·s.
             </p>

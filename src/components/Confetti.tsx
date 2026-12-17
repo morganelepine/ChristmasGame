@@ -3,7 +3,14 @@
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "@/lib/motion";
 
-const COLORS = ["#f3c969", "#f7f4ee", "#d6334a", "#1d5138", "#ffe29a"];
+const COLORS = [
+    "#f24106",
+    "#f582aa",
+    "#f1ab24",
+    "#a39901",
+    "#947dc9",
+    "#8fb3ee",
+];
 const PARTICLES = 160;
 const DURATION_MS = 4500;
 

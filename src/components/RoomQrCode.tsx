@@ -28,9 +28,7 @@ export function RoomQrCode({
     }, [code, path]);
 
     if (!qr)
-        return (
-            <div className="size-80 rounded-2xl bg-snow-50/10" aria-hidden />
-        );
+        return <div className="size-80 rounded-2xl bg-ink/10" aria-hidden />;
     return (
         <figure className="flex flex-col items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- data URL, nothing for next/image to optimize */}
@@ -46,7 +44,7 @@ export function RoomQrCode({
                 className="rounded-2xl"
             />
             {!forHost && (
-                <figcaption className="text-xl text-snow-300">
+                <figcaption className="text-xl text-ink-muted">
                     {qr.url.replace(/^https?:\/\//, "")}
                 </figcaption>
             )}

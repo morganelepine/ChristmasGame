@@ -1,6 +1,8 @@
 "use client";
 
+import { useId, useState } from "react";
 import { AnswerChip } from "@/components/AnswerChip";
+import { Button } from "@/components/Button";
 import { Confetti } from "@/components/Confetti";
 import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
@@ -27,7 +29,7 @@ import { BoardLabels, roundMoves, TeamName, useTeamLabel } from "./shared";
 
 const LETTERS = ["A", "B", "C", "D"];
 
-function TeamsAside({
+function GiftList({
     room,
     players,
 }: {
@@ -39,15 +41,14 @@ function TeamsAside({
     );
     const unplaced = players.filter((player) => !player.team);
     return (
-        <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto">
-            <h2 className="text-3xl font-bold">Cadeaux</h2>
+        <div className="flex flex-col gap-4">
             {teams.map((team) => (
                 <section key={team} className="flex flex-col gap-1">
                     <h3 className="flex items-center gap-2 text-xl">
                         <TeamPawn team={team} />
                         <TeamName team={team} />
                         {room.positions.length > 0 && (
-                            <span className="text-snow-300">
+                            <span className="text-ink-muted">
                                 ~ {room.positions[team - 1]} cases
                             </span>
                         )}
@@ -67,7 +68,7 @@ function TeamsAside({
             ))}
             {unplaced.length > 0 && (
                 <section className="flex flex-col gap-1">
-                    <h3 className="text-xl text-snow-300">
+                    <h3 className="text-xl text-ink-muted">
                         {room.solo ? "Joueur·euse·s" : "Sans équipe"}
                     </h3>
                     <ul className="flex flex-col gap-1 text-lg">
@@ -81,7 +82,7 @@ function TeamsAside({
                     </ul>
                 </section>
             )}
-        </aside>
+        </div>
     );
 }
 
@@ -89,11 +90,47 @@ function GiftLine({ player, turn }: { player: BoardPlayer; turn: number }) {
     return (
         <li>
             {player.name} ~ cadeau{" "}
-            <strong className="text-gold-300">n° {player.gift}</strong>
+            <strong className="text-accent">n° {player.gift}</strong>
             {isFrozen(player, turn) && turn > 0 && (
-                <span className="text-snow-300"> (gelé)</span>
+                <span className="text-ink-muted"> (gelé)</span>
             )}
         </li>
+    );
+}
+
+// Closed by default so the board gets the whole width; it opens over the board.
+function GiftsDrawer({
+    room,
+    players,
+}: {
+    room: BoardRoom;
+    players: BoardPlayer[];
+}) {
+    const [open, setOpen] = useState(false);
+    const panelId = useId();
+    return (
+        <>
+            <Button
+                variant="secondary"
+                size="sm"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => setOpen(!open)}
+                className="px-5"
+            >
+                {open
+                    ? "Fermer le détail de l'avancement"
+                    : "Voir le détail de l'avancement"}
+            </Button>
+            <aside
+                id={panelId}
+                hidden={!open}
+                aria-label="Cadeaux"
+                className="surface absolute top-full right-0 z-10 mt-3 max-h-[calc(100dvh-9rem)] w-96 overflow-y-auto rounded-xl p-6 shadow-xl"
+            >
+                <GiftList room={room} players={players} />
+            </aside>
+        </>
     );
 }
 
@@ -112,12 +149,12 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
                     <>
                         <p className="text-3xl">
                             Scannez le QR code ou entrez le code{" "}
-                            <strong className="font-display text-7xl tracking-widest text-gold-300">
+                            <strong className="font-display text-7xl tracking-widest text-accent">
                                 {room.code}
                             </strong>{" "}
                             sur la page Plateau.
                         </p>
-                        <p className="text-2xl text-snow-300">
+                        <p className="text-2xl text-ink-muted">
                             {room.solo
                                 ? "Chacun pour soi : prenez le cadeau indiqué sur votre téléphone."
                                 : "Choisissez votre équipe sur votre téléphone et prenez le cadeau indiqué."}
@@ -125,12 +162,15 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
                     </>
                 ) : (
                     <p className="text-4xl">
-                        <strong className="text-gold-300">Hôte·sse</strong>,
+                        <strong className="text-accent">Hôte·sse</strong>,
                         scannez ce QR code pour régler et créer la partie.
                     </p>
                 )}
                 {players.length > 0 && (
-                    <TeamsAside room={room} players={players} />
+                    <section className="flex flex-col gap-4">
+                        <h2 className="text-3xl font-bold">Cadeaux</h2>
+                        <GiftList room={room} players={players} />
+                    </section>
                 )}
             </div>
         </div>
@@ -144,7 +184,7 @@ function MovesSummary({ moves }: { moves: number[] }) {
                 <li key={i}>
                     <TeamName team={i + 1} /> :{" "}
                     <strong
-                        className={steps ? "text-gold-300" : "text-snow-300"}
+                        className={steps ? "text-accent" : "text-ink-muted"}
                     >
                         +{steps}
                     </strong>
@@ -219,7 +259,7 @@ function QuizPanel({
                     return (
                         <li
                             key={choice}
-                            className={`rounded-xl p-4 text-3xl ${right ? "bg-gold-300 text-pine-950" : "bg-pine-900"}`}
+                            className={`rounded-xl p-4 text-3xl ${right ? "bg-yellow text-ink" : "bg-cream"}`}
                         >
                             <strong>{LETTERS[i]}.</strong>{" "}
                             {question.choices[choice]}
@@ -256,12 +296,9 @@ function CommonPanel({
     return (
         <>
             <div className="flex items-start justify-between gap-6">
-                <div className="flex flex-col gap-2">
-                    <p className="text-2xl text-gold-300">Esprit commun</p>
-                    <h2 className="text-6xl font-bold text-balance">
-                        {card.prompt}
-                    </h2>
-                </div>
+                <h2 className="text-6xl font-bold text-balance">
+                    {card.prompt}
+                </h2>
                 {!reveal && (
                     <Countdown
                         endsAt={room.round_ends_at}
@@ -274,7 +311,7 @@ function CommonPanel({
                 <>
                     <table className="text-2xl">
                         <thead>
-                            <tr className="text-left text-snow-300">
+                            <tr className="text-left text-ink-muted">
                                 <th className="pr-6 font-normal">Équipe</th>
                                 <th className="pr-6 font-normal">
                                     {COLUMN_LABELS.common.most.title}
@@ -302,7 +339,7 @@ function CommonPanel({
                 </>
             ) : (
                 <>
-                    <p className="text-3xl text-snow-300">
+                    <p className="text-3xl text-ink-muted">
                         Écrivez la réponse la plus citée et la moins citée.
                     </p>
                     <AnsweredTeams room={room} answers={answers} />
@@ -337,7 +374,7 @@ function CenterPanel({
         case "landed":
             return (
                 <div className="m-auto flex flex-col items-center gap-4 text-center">
-                    <p className="font-display text-9xl text-gold-300">
+                    <p className="font-display text-9xl text-accent">
                         {room.die}
                     </p>
                     <p className="text-5xl">
@@ -355,8 +392,7 @@ function CenterPanel({
             );
         case "fate":
             return fate ? (
-                <div className="m-auto flex max-w-3xl flex-col items-center gap-6 rounded-2xl bg-berry-600 p-10 text-center text-white">
-                    <p className="text-2xl">Coup du sort</p>
+                <div className="m-auto flex max-w-3xl flex-col items-center gap-6 rounded-2xl bg-red p-10 text-center text-white">
                     <h2 className="text-6xl font-bold">{fate.title}</h2>
                     <p className="text-4xl">{fate.text}</p>
                 </div>
@@ -386,7 +422,7 @@ function Ranking({ room }: { room: BoardRoom }) {
                         Chacun·e repart avec le cadeau qu&apos;il ou elle a en
                         main !
                     </p>
-                    <p className="text-2xl text-snow-300">
+                    <p className="text-2xl text-ink-muted">
                         L&apos;hôte·sse peut relancer une partie depuis son
                         téléphone.
                     </p>
@@ -414,27 +450,27 @@ export function BoardTvScreen({ code }: { code: string }) {
                 ) : room.status === "ended" ? (
                     <Ranking room={room} />
                 ) : (
-                    <>
-                        <div className="flex min-w-0 flex-1 flex-col gap-3">
-                            <p className="text-xl text-snow-300">
+                    <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-3">
+                        <div className="relative flex items-center justify-between gap-4">
+                            <p className="text-xl text-ink-muted">
                                 Partie {room.code} ~ lancer {room.turn}/
                                 {totalTurns}
                             </p>
-                            <div className="min-h-0 flex-1">
-                                <BoardTrack
-                                    positions={room.positions}
-                                    activeTeam={room.active_team}
-                                >
-                                    <CenterPanel
-                                        room={room}
-                                        answers={answers}
-                                        offset={offset}
-                                    />
-                                </BoardTrack>
-                            </div>
+                            <GiftsDrawer room={room} players={players} />
                         </div>
-                        <TeamsAside room={room} players={players} />
-                    </>
+                        <div className="min-h-0 flex-1">
+                            <BoardTrack
+                                positions={room.positions}
+                                activeTeam={room.active_team}
+                            >
+                                <CenterPanel
+                                    room={room}
+                                    answers={answers}
+                                    offset={offset}
+                                />
+                            </BoardTrack>
+                        </div>
+                    </div>
                 )}
             </main>
         </BoardLabels>

@@ -50,25 +50,25 @@ function ColumnReview({
     return (
         <section
             aria-labelledby={titleId}
-            className="flex flex-col gap-2 border-t border-snow-300/20 pt-3"
+            className="flex flex-col gap-2 border-t border-ink/15 pt-3"
         >
-            <h4 id={titleId} className="font-display text-2xl text-gold-300">
+            <h4 id={titleId} className="font-display text-2xl text-accent">
                 {COLUMN_LABELS.common[column].title}
             </h4>
             <ul className="flex flex-col gap-1">
                 {items.map((item) => (
                     <li key={item.key} className="flex items-center gap-2">
-                        <label className="flex min-h-11 flex-1 items-center gap-3 rounded-lg px-2 hover:bg-pine-700">
+                        <label className="flex min-h-11 flex-1 items-center gap-3 rounded-lg px-2 hover:bg-cream">
                             <input
                                 type="checkbox"
-                                className="size-5 accent-gold-300"
+                                className="size-5 accent-red"
                                 checked={validSelection.includes(item.key)}
                                 onChange={() => toggleSelected(item.key)}
                             />
                             <span
                                 className={
                                     item.rejected
-                                        ? "text-snow-300 line-through"
+                                        ? "text-ink-muted line-through"
                                         : undefined
                                 }
                             >
@@ -90,7 +90,7 @@ function ColumnReview({
                                     }),
                                 )
                             }
-                            className={`min-h-11 rounded-full px-4 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-gold-300 ${PENDING_CLASS} ${item.rejected ? "bg-berry-500 text-white" : "border border-snow-300/40"}`}
+                            className={`min-h-11 rounded-full px-4 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-accent ${PENDING_CLASS} ${item.rejected ? "bg-red text-white" : "border border-ink-muted"}`}
                         >
                             {item.rejected && <span aria-hidden>✓ </span>}
                             Refuser
@@ -130,7 +130,7 @@ export function ReviewPanel(props: Props) {
             <h3 id={titleId} className="text-xl">
                 Vérifier les réponses
             </h3>
-            <p className="text-sm text-snow-300">
+            <p className="text-sm text-ink-muted">
                 Cochez les réponses qui veulent dire la même chose pour les
                 fusionner. Refusez celles qui ne répondent pas à la question.
             </p>

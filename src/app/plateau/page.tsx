@@ -12,7 +12,7 @@ export default function BoardHomePage() {
                 <h1 className="text-5xl font-bold text-balance md:text-6xl">
                     Le plateau de Noël
                 </h1>
-                <p className="text-lg text-snow-300">
+                <p className="text-lg text-ink-muted">
                     Seul·e ou en équipes, avec un vrai cadeau chacun·e.
                 </p>
             </div>

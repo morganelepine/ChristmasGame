@@ -18,7 +18,7 @@ export function SnowBank({ progress }: { progress: number }) {
             >
                 <path
                     d="M0 8 C 8 2, 16 2, 24 6 S 40 12, 50 6 S 66 0, 76 5 S 92 10, 100 4 L 100 20 L 0 20 Z"
-                    fill="#f7f4ee"
+                    fill="#ffffff"
                     opacity="0.92"
                 />
             </svg>

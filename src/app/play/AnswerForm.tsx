@@ -92,7 +92,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                     tabIndex={-1}
                     className="flex flex-col gap-3 rounded-2xl surface p-5 focus:outline-none"
                 >
-                    <p className="font-semibold text-gold-300">
+                    <p className="font-semibold text-accent">
                         Réponses verrouillées
                     </p>
                     <p>
@@ -103,7 +103,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                         {labels.least.title} :{" "}
                         <strong>{myAnswer.least || "—"}</strong>
                     </p>
-                    <p className="text-snow-300">
+                    <p className="text-ink-muted">
                         En attente des autres ({answers.length}/{players.length}
                         )…
                     </p>
@@ -161,7 +161,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                     <Button type="submit" pending={busy}>
                         {busy ? "Envoi…" : "Valider mes réponses"}
                     </Button>
-                    <p className="text-sm text-snow-300">
+                    <p className="text-sm text-ink-muted">
                         Une fois validées, les réponses ne peuvent plus être
                         modifiées.
                     </p>

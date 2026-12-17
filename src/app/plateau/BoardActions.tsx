@@ -48,8 +48,8 @@ export function BoardActions() {
                 <ErrorMessage message={codeError} />
             </form>
 
-            <div className="flex flex-col gap-3 border-t border-snow-300/20 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-12">
-                <p className="text-snow-300">
+            <div className="flex flex-col gap-3 border-t border-ink/15 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-12">
+                <p className="text-ink-muted">
                     Sur l&apos;écran partagé (TV, ordinateur) :
                 </p>
                 <Button variant="secondary" pending={busy} onClick={onCreate}>

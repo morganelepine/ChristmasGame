@@ -12,7 +12,7 @@ export function AnswerChip({
 }) {
     return (
         <li
-            className={`pop-in rounded-full px-5 py-2 ${done ? "chip-done bg-gold-300 text-pine-950" : "surface"} ${dimmed ? "opacity-50" : ""}`}
+            className={`pop-in rounded-full px-5 py-2 ${done ? "chip-done bg-yellow text-ink" : "surface"} ${dimmed ? "opacity-50" : ""}`}
         >
             {children}
         </li>

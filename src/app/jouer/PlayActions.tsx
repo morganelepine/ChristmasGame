@@ -34,14 +34,14 @@ export function PlayActions({ siteHost }: { siteHost: string }) {
             {lastGame && (
                 <Link
                     href={`/${lastGame.screen}/${lastGame.code}`}
-                    className="surface md:col-span-2 flex min-h-12 flex-col items-center rounded-2xl px-6 py-3 text-center text-lg font-semibold focus-visible:outline-3 focus-visible:outline-gold-300"
+                    className="surface md:col-span-2 flex min-h-12 flex-col items-center rounded-2xl px-6 py-3 text-center text-lg font-semibold focus-visible:outline-3 focus-visible:outline-accent"
                 >
                     Reprendre la partie{" "}
-                    <span className="font-display text-3xl tracking-widest text-gold-300">
+                    <span className="font-display text-3xl tracking-widest text-accent">
                         {lastGame.code}
                     </span>
                     {lastGame.screen === "tv" && (
-                        <span className="text-sm font-normal text-snow-300">
+                        <span className="text-sm font-normal text-ink-muted">
                             sur l&apos;écran partagé
                         </span>
                     )}
@@ -65,16 +65,16 @@ export function PlayActions({ siteHost }: { siteHost: string }) {
                 <ErrorMessage message={codeError} />
             </form>
 
-            <div className="flex flex-col gap-3 border-t border-snow-300/20 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-12">
+            <div className="flex flex-col gap-3 border-t border-ink/15 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-12">
                 {/* Phones often open this page first, but the game starts on the big screen. */}
                 <p className="text-lg md:hidden">
                     Pour créer une partie, ouvrez{" "}
-                    <strong className="break-words text-gold-300">
+                    <strong className="break-words text-accent">
                         {siteHost}
                     </strong>{" "}
                     sur une TV ou un ordinateur.
                 </p>
-                <p className="hidden text-snow-300 md:block">
+                <p className="hidden text-ink-muted md:block">
                     Sur l&apos;écran partagé (TV, ordinateur) :
                 </p>
                 <Button variant="secondary" pending={busy} onClick={onCreate}>

@@ -86,24 +86,24 @@ export function CardPicker({ deck, onChange, played, busy }: Props) {
                     )}
                 </div>
                 {playedIds.size > 0 && (
-                    <p className="text-sm text-snow-300">
+                    <p className="text-sm text-ink-muted">
                         Le tirage au hasard privilégie les cartes jamais jouées
                         sur ce téléphone.
                     </p>
                 )}
                 {TYPES.map((type) => (
                     <section key={type} className="flex flex-col gap-1">
-                        <h3 className="font-semibold text-gold-300">
+                        <h3 className="font-semibold text-accent">
                             {CARD_TYPE_LABELS[type]}
                         </h3>
                         <ul className="flex flex-col gap-1">
                             {CARDS.filter((card) => card.type === type).map(
                                 (card) => (
                                     <li key={card.id}>
-                                        <label className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-pine-700">
+                                        <label className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-cream">
                                             <input
                                                 type="checkbox"
-                                                className="size-5 shrink-0 accent-gold-300"
+                                                className="size-5 shrink-0 accent-red"
                                                 checked={selected.has(card.id)}
                                                 aria-disabled={
                                                     busy || undefined
@@ -114,7 +114,7 @@ export function CardPicker({ deck, onChange, played, busy }: Props) {
                                                 {card.prompt}
                                             </span>
                                             {played[card.id] && (
-                                                <span className="shrink-0 text-sm text-snow-300">
+                                                <span className="shrink-0 text-sm text-ink-muted">
                                                     jouée le{" "}
                                                     {formatDate(
                                                         played[card.id],

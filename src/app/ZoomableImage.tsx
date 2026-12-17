@@ -33,7 +33,7 @@ export function ZoomableImage({
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => dialogRef.current?.showModal()}
-                className={`block cursor-zoom-in overflow-hidden rounded-xl border border-snow-50/30 transition-colors hover:border-gold-300 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 ${className}`}
+                className={`block cursor-zoom-in overflow-hidden rounded-xl border border-ink/20 transition-colors hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${className}`}
             >
                 <span className="sr-only">Agrandir l&apos;image : </span>
                 <Image
@@ -49,7 +49,7 @@ export function ZoomableImage({
                 ref={dialogRef}
                 aria-label={alt}
                 onClick={() => dialogRef.current?.close()}
-                className="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out bg-pine-950/95 p-4 text-snow-50 open:flex open:flex-col open:gap-4"
+                className="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out bg-ink/95 p-4 text-paper open:flex open:flex-col open:gap-4"
             >
                 <Button variant="secondary" size="sm" className="self-end px-5">
                     Fermer
@@ -64,7 +64,7 @@ export function ZoomableImage({
                                 ? "(min-width: 768px) 100vw, 768px"
                                 : "480px"
                         }
-                        className={`m-auto rounded-xl border border-snow-50/30 ${landscape ? "w-192 max-w-none md:h-auto md:max-h-full md:w-auto md:max-w-full" : "max-h-full w-auto"}`}
+                        className={`m-auto rounded-xl border border-paper/30 ${landscape ? "w-192 max-w-none md:h-auto md:max-h-full md:w-auto md:max-w-full" : "max-h-full w-auto"}`}
                     />
                 </div>
             </dialog>
