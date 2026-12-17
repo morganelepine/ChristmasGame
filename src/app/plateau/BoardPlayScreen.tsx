@@ -49,7 +49,7 @@ import {
     TEAM_CHOICES,
 } from "./BoardSettings";
 import { FateControls } from "./FateControls";
-import { BoardLabels, roundMoves, TeamName } from "./shared";
+import { BoardLabels, cases, roundMoves, TeamName } from "./shared";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REVEAL_DELAY_MS = 1000;
@@ -81,7 +81,7 @@ function MimeCard({ text, solo }: { text: string; solo: boolean }) {
             <p>{solo ? "À vous de mimer :" : "À votre équipe de mimer :"}</p>
             <h1 className="text-2xl font-bold text-balance">{text}</h1>
             <p>
-                Sans parler et sans utiliser ce qu'il y a autour de vous.
+                Sans parler et sans utiliser ce qu&apos;il y a autour de vous.
                 {!solo && " Une seule personne de l'équipe mime."}
             </p>
         </div>
@@ -693,7 +693,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 ({ team, position, rank }) => (
                                     <li key={team}>
                                         {rank}. <TeamName team={team} /> ~{" "}
-                                        {position} cases
+                                        {cases(position)}
                                     </li>
                                 ),
                             )}

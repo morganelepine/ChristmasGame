@@ -33,7 +33,7 @@ Une page fermée par erreur se rouvre depuis « Jouer » (« Reprendre la partie
 
 Les parties de plus de 7 jours sont supprimées automatiquement chaque lundi (tâche `pg_cron` `delete-old-rooms`).
 
-## Le jeu de plateau (en cours de développement)
+## Le jeu de plateau
 
 Un second jeu, indépendant du jeu de cartes, pour 16 personnes au plus, en équipes (8 au plus, de 2 en général). Chaque personne apporte un vrai cadeau emballé ; à l'inscription, elle reçoit un numéro à coller dessus.
 
@@ -41,11 +41,11 @@ Un second jeu, indépendant du jeu de cartes, pour 16 personnes au plus, en équ
 - **Le plateau** est une boucle de cases, affichée sur la TV. Chaque équipe a son pion.
 - **À tour de rôle**, une équipe lance le dé sur son téléphone (le tirage est fait par le serveur) et avance. La case où elle tombe décide du mini-jeu.
 - **Cases collectives** (Culture G, Esprit commun) : toutes les équipes jouent, avec une réponse par équipe. Le classement est relatif : la ou les meilleures équipes avancent de 2 cases, celles qui ont bon d'1 case, les autres restent sur place.
-- **Cases individuelles** (mime, « cite 5… », à venir) : seule l'équipe qui a lancé le dé joue et avance de 2 cases si elle réussit.
+- **Mime** : l'équipe qui a lancé le dé découvre une scène de Noël sur ses téléphones (la TV ne l'affiche pas) et l'un·e de ses membres la mime. Les autres équipes devinent à voix haute pendant 60 secondes et l'hôte·sse désigne celle qui a trouvé : l'équipe qui mime avance alors de 2 cases et celle qui trouve d'1 case. Si personne ne trouve, personne n'avance.
 - **Coup du sort** : l'équipe qui tombe dessus tire une carte qui vise l'un·e de ses membres. Elle peut échanger des cadeaux (avec un·e voisin·e, tous d'un cran, en voler un), geler un cadeau (il ne bouge plus du tout pendant quelques tours, même lors d'une rotation) ou faire avancer ou reculer une équipe. Un pion déplacé par une carte ne joue pas sa case d'arrivée : reculer reste une pénalité.
 - **Fin** : après le nombre de lancers par équipe choisi par l'hôte·sse (de 2 à 10), ou plus tôt si l'hôte·sse termine la partie, l'équipe qui a parcouru le plus de chemin gagne, boucles comprises. Chacun·e repart avec le cadeau qu'il ou elle a en main. L'hôte·sse peut ensuite relancer une partie avec les mêmes joueur·euse·s et équipes (modifiables) : les pions repartent de zéro, les cadeaux restent où ils sont.
 
-Premiers types de cases : Culture G, Esprit commun et Coup du sort. À venir : imposteur, Qui de nous ?, mime (avec des duels), « cite 5… ».
+Types de cases : Culture G, Esprit commun, Mime et Coup du sort. Idées pour la suite : imposteur, Qui de nous ?, duels de mime, « cite 5… ».
 
 ## Stack
 
@@ -65,7 +65,7 @@ Prérequis : Node.js 22 ou plus récent, npm, un projet Supabase (l'offre gratui
     npm install
     ```
 
-2. Dans Supabase, activer **Authentication > Sign In / Providers > Allow anonymous sign-ins**, puis créer la base : ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Pour le jeu de plateau, faire de même ensuite avec [`006_board_game.sql`](supabase/migrations/006_board_game.sql), [`007_board_next_turn.sql`](supabase/migrations/007_board_next_turn.sql), [`008_board_team_gaps.sql`](supabase/migrations/008_board_team_gaps.sql), [`009_board_restart.sql`](supabase/migrations/009_board_restart.sql), [`010_board_solo.sql`](supabase/migrations/010_board_solo.sql) et [`011_board_rounds_setting.sql`](supabase/migrations/011_board_rounds_setting.sql).
+2. Dans Supabase, activer **Authentication > Sign In / Providers > Allow anonymous sign-ins**, puis créer la base : ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Pour le jeu de plateau, faire de même ensuite avec [`006_board_game.sql`](supabase/migrations/006_board_game.sql), [`007_board_next_turn.sql`](supabase/migrations/007_board_next_turn.sql), [`008_board_team_gaps.sql`](supabase/migrations/008_board_team_gaps.sql), [`009_board_restart.sql`](supabase/migrations/009_board_restart.sql), [`010_board_solo.sql`](supabase/migrations/010_board_solo.sql), [`011_board_rounds_setting.sql`](supabase/migrations/011_board_rounds_setting.sql) et [`012_board_mime.sql`](supabase/migrations/012_board_mime.sql).
 
 3. Copier `.env.example` en `.env` et le remplir avec les valeurs de **Project Settings > API** :
 

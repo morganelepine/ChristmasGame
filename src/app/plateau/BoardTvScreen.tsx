@@ -26,7 +26,13 @@ import {
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { BoardTrack, TeamPawn } from "./BoardTrack";
-import { BoardLabels, roundMoves, TeamName, useTeamLabel } from "./shared";
+import {
+    BoardLabels,
+    cases,
+    roundMoves,
+    TeamName,
+    useTeamLabel,
+} from "./shared";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -50,7 +56,7 @@ function GiftList({
                         <TeamName team={team} />
                         {room.positions.length > 0 && (
                             <span className="text-ink-muted">
-                                ~ {room.positions[team - 1]} cases
+                                ~ {cases(room.positions[team - 1])}
                             </span>
                         )}
                     </h3>
@@ -463,7 +469,7 @@ function Ranking({ room }: { room: BoardRoom }) {
         id: String(team),
         name: label(team),
         rank: rank - 1,
-        score: `${position} case${position > 1 ? "s" : ""}`,
+        score: cases(position),
     }));
     return (
         <>

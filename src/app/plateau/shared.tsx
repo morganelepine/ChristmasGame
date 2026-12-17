@@ -36,6 +36,9 @@ export function useTeamLabel() {
     return (team: number) => labels[team - 1];
 }
 
+// French singular below 2: "0 case", "1 case", "2 cases".
+export const cases = (count: number) => `${count} case${count > 1 ? "s" : ""}`;
+
 export function TeamName({ team }: { team: number }) {
     const label = useTeamLabel();
     return <strong className="font-semibold">{label(team)}</strong>;
