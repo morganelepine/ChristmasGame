@@ -17,6 +17,7 @@ import { useServerOffset } from "@/hooks/useServerClock";
 import {
     activeSpace,
     choiceOrder,
+    commonColumnPoints,
     currentCommonCard,
     currentFateCard,
     currentQuiz,
@@ -179,7 +180,7 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
 
 function MovesSummary({ moves }: { moves: number[] }) {
     return (
-        <ul className="flex flex-wrap gap-x-8 gap-y-2 text-3xl">
+        <ul className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-3xl">
             {moves.map((steps, i) => (
                 <li key={i}>
                     <TeamName team={i + 1} /> :{" "}
@@ -204,7 +205,7 @@ function AnsweredTeams({
     const label = useTeamLabel();
     return (
         <ul
-            className="mt-auto flex flex-wrap gap-3 text-2xl"
+            className="flex flex-wrap justify-center gap-3 text-2xl"
             aria-label="Équipes"
         >
             {room.positions.map((_, i) => {
@@ -238,7 +239,7 @@ function QuizPanel({
     const reveal = room.status === "reveal";
     return (
         <>
-            <div className="flex items-start justify-between gap-6">
+            <div className="flex items-center justify-center gap-6">
                 <h2 className="text-5xl leading-tight font-bold text-balance">
                     {question.prompt}
                 </h2>
@@ -281,6 +282,66 @@ function QuizPanel({
     );
 }
 
+function Points({ value }: { value: number }) {
+    return (
+        <strong className={value ? "text-accent" : "text-ink-muted"}>
+            {value ? `+${value}` : 0}
+        </strong>
+    );
+}
+
+function CommonResults({
+    room,
+    answers,
+}: {
+    room: BoardRoom;
+    answers: BoardAnswer[];
+}) {
+    const columnPoints = commonColumnPoints(room, answers);
+    const moves = roundMoves(room, answers);
+    return (
+        <table className="text-2xl">
+            <thead>
+                <tr className="text-ink-muted">
+                    <th className="pr-6 font-normal">Équipe</th>
+                    <th className="pr-6 font-normal">
+                        {COLUMN_LABELS.common.most.title}
+                    </th>
+                    <th className="pr-6 font-normal">
+                        {COLUMN_LABELS.common.least.title}
+                    </th>
+                    <th className="font-normal">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {answers.map((answer) => {
+                    const points = columnPoints[answer.team - 1];
+                    const steps = moves[answer.team - 1] ?? 0;
+                    return (
+                        <tr key={answer.id}>
+                            <td className="pr-6">
+                                <TeamName team={answer.team} />
+                            </td>
+                            <td className="pr-6">
+                                {answer.most || "—"}{" "}
+                                <Points value={points?.most ?? 0} />
+                            </td>
+                            <td className="pr-6">
+                                {answer.least || "—"}{" "}
+                                <Points value={points?.least ?? 0} />
+                            </td>
+                            <td>
+                                <Points value={steps} /> case
+                                {steps > 1 ? "s" : ""}
+                            </td>
+                        </tr>
+                    );
+                })}
+            </tbody>
+        </table>
+    );
+}
+
 function CommonPanel({
     room,
     answers,
@@ -295,7 +356,7 @@ function CommonPanel({
     const reveal = room.status === "reveal";
     return (
         <>
-            <div className="flex items-start justify-between gap-6">
+            <div className="flex items-center justify-center gap-6">
                 <h2 className="text-6xl font-bold text-balance">
                     {card.prompt}
                 </h2>
@@ -309,33 +370,7 @@ function CommonPanel({
             </div>
             {reveal ? (
                 <>
-                    <table className="text-2xl">
-                        <thead>
-                            <tr className="text-left text-ink-muted">
-                                <th className="pr-6 font-normal">Équipe</th>
-                                <th className="pr-6 font-normal">
-                                    {COLUMN_LABELS.common.most.title}
-                                </th>
-                                <th className="font-normal">
-                                    {COLUMN_LABELS.common.least.title}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {answers.map((answer) => (
-                                <tr key={answer.id}>
-                                    <td className="pr-6">
-                                        <TeamName team={answer.team} />
-                                    </td>
-                                    <td className="pr-6">
-                                        {answer.most || "—"}
-                                    </td>
-                                    <td>{answer.least || "—"}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                    <MovesSummary moves={roundMoves(room, answers)} />
+                    <CommonResults room={room} answers={answers} />
                 </>
             ) : (
                 <>

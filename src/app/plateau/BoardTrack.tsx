@@ -25,9 +25,10 @@ const SPACE_STYLES: Record<SpaceKind, string> = {
 };
 
 // One illustration per space, by index (files in public/illustrations, already resized to 256 px).
+// Ordered so that none sits on a background of its own main colour.
 const ILLUSTRATIONS = [
-    56, 1, 2, 5, 6, 9, 10, 11, 12, 13, 17, 20, 22, 23, 24, 27, 28, 29, 31, 33,
-    34, 35, 39, 40, 41, 44, 45, 47, 48, 54,
+    56, 54, 44, 34, 12, 2, 33, 48, 27, 45, 24, 20, 22, 29, 23, 35, 28, 5, 17,
+    13, 31, 6, 10, 40, 41, 11, 39, 1, 9, 47,
 ];
 
 const PAWN_MAX = "2.5rem";
@@ -147,7 +148,7 @@ export function BoardTrack({ positions, activeTeam, children }: Props) {
                 })}
             </ol>
             <div
-                className="flex min-h-0 flex-col gap-4 overflow-hidden rounded-2xl surface p-6"
+                className="flex min-h-0 flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl surface p-6 text-center"
                 style={{
                     gridRow: `2 / ${ROWS}`,
                     gridColumn: `2 / ${COLUMNS}`,

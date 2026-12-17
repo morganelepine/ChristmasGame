@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { QUIZ, REWARDS } from "@/data/board";
 import {
     choiceOrder,
+    commonColumnPoints,
     commonMoves,
     frozenUntil,
     moveTeam,
@@ -116,6 +117,19 @@ describe("commonMoves", () => {
         ]);
         // Team 1: majority (2) + most given "least" (0) = 2, team 2: 2 + unique (2) = 4, team 3: 0.
         expect(moves).toEqual([REWARDS.correct, REWARDS.best, 0]);
+    });
+
+    test("the TV details the points of each column", () => {
+        const points = commonColumnPoints(room(), [
+            answer(1, 1, { most: "Bûche", least: "Huîtres" }),
+            answer(2, 2, { most: "bûches", least: "Foie gras" }),
+            answer(3, 3, { most: "Chocolat", least: "Huîtres" }),
+        ]);
+        expect(points).toEqual([
+            { most: 2, least: 0 },
+            { most: 2, least: 2 },
+            { most: 0, least: 0 },
+        ]);
     });
 
     test("rejected answers score nothing", () => {

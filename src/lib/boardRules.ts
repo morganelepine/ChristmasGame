@@ -6,7 +6,7 @@ import {
     spaceAt,
     type QuizQuestion,
 } from "@/data/board";
-import { computeRound } from "./scoring";
+import { computeRound, type Column } from "./scoring";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
 
 // Same sequence for the same seed: every screen agrees without storing it.
@@ -91,8 +91,9 @@ export function quizMoves(
 }
 
 // Card game scoring, one "player" per team, then turned into a relative ranking.
-export function commonMoves(room: BoardRoom, answers: BoardAnswer[]): number[] {
-    const { points } = computeRound(
+// Card-game scoring with one "player" per team (its number as id).
+const commonRound = (room: BoardRoom, answers: BoardAnswer[]) =>
+    computeRound(
         answers.map((answer) => ({
             id: answer.id,
             room_id: answer.room_id,
@@ -103,6 +104,27 @@ export function commonMoves(room: BoardRoom, answers: BoardAnswer[]): number[] {
         })),
         room,
     );
+
+// Points of each team in each column, indexed by team - 1 (the details shown on the TV).
+export function commonColumnPoints(
+    room: BoardRoom,
+    answers: BoardAnswer[],
+): Record<Column, number>[] {
+    const result = room.positions.map(() => ({ most: 0, least: 0 }));
+    const round = commonRound(room, answers);
+    for (const column of ["most", "least"] as const) {
+        for (const group of round[column]) {
+            if (group.rejected) continue;
+            for (const team of group.playerIds) {
+                result[Number(team) - 1][column] = group.points;
+            }
+        }
+    }
+    return result;
+}
+
+export function commonMoves(room: BoardRoom, answers: BoardAnswer[]): number[] {
+    const { points } = commonRound(room, answers);
     const best = Math.max(0, ...Object.values(points));
     const moves = noMoves(room);
     for (const [team, score] of Object.entries(points)) {
