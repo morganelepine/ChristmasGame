@@ -4,6 +4,7 @@ import { Confetti } from "@/components/Confetti";
 import { Countdown } from "@/components/Countdown";
 import { RoomQrCode } from "@/components/RoomQrCode";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
+import { TextLink } from "@/components/TextLink";
 import { SPACE_LABELS, TEAMS } from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
@@ -371,6 +372,10 @@ function Ranking({ room }: { room: BoardRoom }) {
             <p className="text-3xl">
                 Chacun·e repart avec le cadeau qu&apos;il ou elle a en main !
             </p>
+            <p className="text-2xl text-snow-300">
+                L&apos;hôte·sse peut relancer une partie depuis son téléphone.
+            </p>
+            <TextLink href="/plateau">Quitter la partie</TextLink>
             <Confetti />
         </div>
     );

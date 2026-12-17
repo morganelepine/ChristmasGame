@@ -7,6 +7,7 @@ import { ErrorMessage } from "@/components/ErrorMessage";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
+import { TextLink } from "@/components/TextLink";
 import { SPACE_LABELS, TEAMS } from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useAction } from "@/hooks/useAction";
@@ -18,6 +19,7 @@ import {
     drawFateCard,
     joinBoardRoom,
     nextTurn,
+    restartBoardGame,
     rollDie,
     setBoardTimer,
     startBoardGame,
@@ -543,13 +545,32 @@ export function BoardPlayScreen({ code }: { code: string }) {
             )}
 
             {room.status === "ended" && (
-                <ol className="flex flex-col gap-2 text-xl">
-                    {teamRanking(room).map(({ team, position, rank }) => (
-                        <li key={team}>
-                            {rank}. <TeamName team={team} /> ~ {position} cases
-                        </li>
-                    ))}
-                </ol>
+                <>
+                    <h1 className="text-3xl font-bold">Classement final</h1>
+                    <ol className="flex flex-col gap-2 text-xl">
+                        {teamRanking(room).map(({ team, position, rank }) => (
+                            <li key={team}>
+                                {rank}. <TeamName team={team} /> ~ {position}{" "}
+                                cases
+                            </li>
+                        ))}
+                    </ol>
+                    {isHost ? (
+                        <Button
+                            pending={busy}
+                            onClick={() =>
+                                void run(() => restartBoardGame(room))
+                            }
+                        >
+                            Rejouer avec les mêmes joueur·euse·s
+                        </Button>
+                    ) : (
+                        <p className="text-snow-300">
+                            L&apos;hôte·sse peut relancer une partie.
+                        </p>
+                    )}
+                    <TextLink href="/plateau">Quitter la partie</TextLink>
+                </>
             )}
 
             <ErrorMessage message={error} />

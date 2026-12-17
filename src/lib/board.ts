@@ -149,3 +149,7 @@ export async function transferBoardHost(room: BoardRoom, playerId: string) {
         .eq("id", room.id);
     if (error) fail(error);
 }
+
+// Back to the lobby with the same players and teams; gifts stay where they are.
+export const restartBoardGame = (room: BoardRoom) =>
+    rpc("board_restart_game", { p_room_id: room.id });
