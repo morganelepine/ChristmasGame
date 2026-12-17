@@ -21,9 +21,9 @@ Pour chaque carte (« Ouvrir ses cadeaux en avance »), chaque joueur·euse choi
 
 ## Déroulé d'une partie
 
-1. **Sur la TV**, « Créer une partie » affiche d'abord un QR code **réservé à l'hôte·sse**, sans le code de la partie : l'hôte·sse le scanne et s'inscrit en premier.
-2. La TV affiche alors le QR code et le code à 4 lettres pour **les autres joueur·euse·s**, qui s'inscrivent avec leur prénom ou un surnom tiré au hasard.
-3. **L'hôte·sse** choisit les cartes (à la main, « Toutes », « Aucune », « Non jouées » ou 5 / 10 / 15 au hasard) et le temps par carte, puis lance la partie.
+1. **Sur la TV**, « Créer une partie » affiche d'abord un QR code **réservé à l'hôte·sse**, sans le code de la partie.
+2. **L'hôte·sse** le scanne et arrive sur l'écran « Vous êtes l'hôte·sse » : son prénom, le temps par carte et les cartes (à la main, « Toutes », « Aucune », « Non jouées » ou 5 / 10 / 15 au hasard). Au plateau : son prénom, son équipe, le mode (en équipes ou chacun pour soi), la durée et le temps par question. Rien n'est enregistré avant « Créer la partie ».
+3. La TV affiche alors le QR code et le code à 4 lettres pour **les autres joueur·euse·s**, qui s'inscrivent avec leur prénom ou un surnom tiré au hasard. L'hôte·sse peut encore modifier les réglages, puis lance la partie.
 4. Pour chaque carte : tout le monde répond, l'hôte·sse vérifie les réponses des cartes Esprit commun (fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet), puis la TV affiche les réponses, les points et le classement. L'hôte·sse passe à la carte suivante ou termine la partie.
 5. Au classement final, l'hôte·sse peut **rejouer** avec les mêmes joueur·euse·s : scores à zéro, nouvelles cartes.
 
@@ -43,7 +43,7 @@ Un second jeu, indépendant du jeu de cartes, pour 8 personnes au plus, en équi
 - **Cases collectives** (Culture G, Esprit commun) : toutes les équipes jouent, avec une réponse par équipe. Le classement est relatif : la ou les meilleures équipes avancent de 2 cases, celles qui ont bon d'1 case, les autres restent sur place.
 - **Cases individuelles** (mime, « cite 5… », à venir) : seule l'équipe qui a lancé le dé joue et avance de 2 cases si elle réussit.
 - **Coup du sort** : l'équipe qui tombe dessus tire une carte qui vise l'un·e de ses membres. Elle peut échanger des cadeaux (avec un·e voisin·e, tous d'un cran, en voler un), geler un cadeau (il ne bouge plus du tout pendant quelques tours, même lors d'une rotation) ou faire avancer ou reculer une équipe. Un pion déplacé par une carte ne joue pas sa case d'arrivée : reculer reste une pénalité.
-- **Fin** : après le nombre de lancers par équipe choisi par l'hôte·sse, l'équipe qui a parcouru le plus de chemin gagne, boucles comprises. Chacun·e repart avec le cadeau qu'il ou elle a en main. L'hôte·sse peut ensuite relancer une partie avec les mêmes joueur·euse·s et équipes (modifiables) : les pions repartent de zéro, les cadeaux restent où ils sont.
+- **Fin** : après le nombre de lancers par équipe choisi par l'hôte·sse (de 2 à 10), ou plus tôt si l'hôte·sse termine la partie, l'équipe qui a parcouru le plus de chemin gagne, boucles comprises. Chacun·e repart avec le cadeau qu'il ou elle a en main. L'hôte·sse peut ensuite relancer une partie avec les mêmes joueur·euse·s et équipes (modifiables) : les pions repartent de zéro, les cadeaux restent où ils sont.
 
 Premiers types de cases : Culture G, Esprit commun et Coup du sort. À venir : imposteur, Qui de nous ?, mime (avec des duels), « cite 5… ».
 
@@ -65,7 +65,7 @@ Prérequis : Node.js 22 ou plus récent, npm, un projet Supabase (l'offre gratui
     npm install
     ```
 
-2. Dans Supabase, activer **Authentication > Sign In / Providers > Allow anonymous sign-ins**, puis créer la base : ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Pour le jeu de plateau, faire de même ensuite avec [`006_board_game.sql`](supabase/migrations/006_board_game.sql), [`007_board_next_turn.sql`](supabase/migrations/007_board_next_turn.sql), [`008_board_team_gaps.sql`](supabase/migrations/008_board_team_gaps.sql), [`009_board_restart.sql`](supabase/migrations/009_board_restart.sql) et [`010_board_solo.sql`](supabase/migrations/010_board_solo.sql).
+2. Dans Supabase, activer **Authentication > Sign In / Providers > Allow anonymous sign-ins**, puis créer la base : ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Pour le jeu de plateau, faire de même ensuite avec [`006_board_game.sql`](supabase/migrations/006_board_game.sql), [`007_board_next_turn.sql`](supabase/migrations/007_board_next_turn.sql), [`008_board_team_gaps.sql`](supabase/migrations/008_board_team_gaps.sql), [`009_board_restart.sql`](supabase/migrations/009_board_restart.sql), [`010_board_solo.sql`](supabase/migrations/010_board_solo.sql) et [`011_board_rounds_setting.sql`](supabase/migrations/011_board_rounds_setting.sql).
 
 3. Copier `.env.example` en `.env` et le remplir avec les valeurs de **Project Settings > API** :
 

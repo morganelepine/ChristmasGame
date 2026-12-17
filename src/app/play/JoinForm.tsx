@@ -3,12 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { ErrorMessage } from "@/components/ErrorMessage";
-import { TextField } from "@/components/TextField";
+import { NameField } from "@/components/NameField";
 import { useAction } from "@/hooks/useAction";
 import { randomNickname } from "@/lib/nicknames";
 import { joinRoom, requestClaim } from "@/lib/room";
 import type { Presence } from "@/hooks/usePresence";
 import type { Player, Room } from "@/lib/types";
+import { HostSetupForm } from "./HostSetupForm";
 
 type Props = {
     room: Room;
@@ -25,8 +26,6 @@ export function JoinForm({ room, players, presence, userId }: Props) {
     const claimed = players.find((player) => player.claimed_by === userId);
     const [name, setName] = useState("");
     const { run, busy, error } = useAction();
-    // The first person to sign up becomes the host.
-    const willHost = room.host_player_id === null;
     const taken = players.map((player) => player.name);
 
     const onSubmit = (event: FormEvent) => {
@@ -36,31 +35,18 @@ export function JoinForm({ room, players, presence, userId }: Props) {
         void run(() => joinRoom(room.id, finalName));
     };
 
+    // The first person to sign up becomes the host and sets the game up.
+    if (room.host_player_id === null)
+        return <HostSetupForm room={room} players={players} />;
+
     return (
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <h1 className="text-3xl font-bold">
-                {willHost ? "Créer" : "Rejoindre"} la partie &quot;{room.code}
-                &quot;
+                Rejoindre la partie &quot;{room.code}&quot;
             </h1>
-            <TextField
-                label="Votre prénom"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={30}
-                enterKeyHint="go"
-            />
-            <Button
-                variant="secondary"
-                onClick={() => setName(randomNickname(taken))}
-            >
-                Proposer un surnom
-            </Button>
+            <NameField value={name} onChange={setName} taken={taken} />
             <Button type="submit" pending={busy}>
-                {busy
-                    ? "Connexion…"
-                    : willHost
-                      ? "Créer la partie"
-                      : "Rejoindre"}
+                {busy ? "Connexion…" : "Rejoindre"}
             </Button>
             <ErrorMessage message={error} />
 

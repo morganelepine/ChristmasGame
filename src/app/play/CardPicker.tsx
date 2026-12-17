@@ -3,8 +3,7 @@
 import { Button } from "@/components/Button";
 import type { PlayedCards } from "@/hooks/usePlayedCards";
 import { CARD_TYPE_LABELS, CARDS, type CardType } from "@/data/cards";
-import { drawDeck, setDeck } from "@/lib/room";
-import type { Room } from "@/lib/types";
+import { drawDeck } from "@/lib/room";
 
 const DRAW_SIZES = [5, 10, 15, 20].filter((size) => size < CARDS.length);
 
@@ -16,36 +15,35 @@ const formatDate = (iso: string) =>
         month: "short",
     });
 
+// deck/onChange: saved at once in the lobby, kept on the phone in the host setup form.
 type Props = {
-    room: Room;
+    deck: string[];
+    onChange: (cardIds: string[]) => void;
     played: PlayedCards;
-    run: (action: () => Promise<unknown>) => Promise<boolean>;
     busy: boolean;
 };
 
-export function CardPicker({ room, played, run, busy }: Props) {
-    const selected = new Set(room.deck);
+export function CardPicker({ deck, onChange, played, busy }: Props) {
+    const selected = new Set(deck);
     const playedIds = new Set(Object.keys(played));
     const unplayed = CARDS.filter((card) => !playedIds.has(card.id)).map(
         (card) => card.id,
     );
-    const choose = (cardIds: string[]) =>
-        void run(() => setDeck(room, cardIds));
 
     // Checkboxes stay enabled (and focused) while saving: clicks are just ignored.
     const toggle = (cardId: string) =>
         busy ||
-        choose(
+        onChange(
             selected.has(cardId)
-                ? room.deck.filter((id) => id !== cardId)
-                : [...room.deck, cardId],
+                ? deck.filter((id) => id !== cardId)
+                : [...deck, cardId],
         );
 
     return (
         <details className="surface rounded-2xl p-4">
             <summary className="min-h-11 cursor-pointer content-center text-lg font-semibold">
-                Cartes : {room.deck.length} sélectionnée
-                {room.deck.length > 1 ? "s" : ""}
+                Cartes : {deck.length} sélectionnée
+                {deck.length > 1 ? "s" : ""}
             </summary>
             <div className="mt-3 flex flex-col gap-3">
                 <div className="grid grid-cols-2 gap-2">
@@ -53,7 +51,7 @@ export function CardPicker({ room, played, run, busy }: Props) {
                         variant="secondary"
                         size="sm"
                         pending={busy}
-                        onClick={() => choose([])}
+                        onClick={() => onChange([])}
                     >
                         Aucune
                     </Button>
@@ -61,7 +59,7 @@ export function CardPicker({ room, played, run, busy }: Props) {
                         variant="secondary"
                         size="sm"
                         pending={busy}
-                        onClick={() => choose(CARDS.map((card) => card.id))}
+                        onClick={() => onChange(CARDS.map((card) => card.id))}
                     >
                         Toutes
                     </Button>
@@ -71,7 +69,7 @@ export function CardPicker({ room, played, run, busy }: Props) {
                             variant="secondary"
                             size="sm"
                             pending={busy}
-                            onClick={() => choose(drawDeck(size, playedIds))}
+                            onClick={() => onChange(drawDeck(size, playedIds))}
                         >
                             {size} au hasard
                         </Button>
@@ -81,7 +79,7 @@ export function CardPicker({ room, played, run, busy }: Props) {
                             variant="secondary"
                             size="sm"
                             pending={busy}
-                            onClick={() => choose(unplayed)}
+                            onClick={() => onChange(unplayed)}
                         >
                             Non jouées ({unplayed.length})
                         </Button>

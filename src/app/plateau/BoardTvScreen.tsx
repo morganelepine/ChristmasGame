@@ -1,7 +1,10 @@
 "use client";
 
+import { AnswerChip } from "@/components/AnswerChip";
 import { Confetti } from "@/components/Confetti";
 import { Countdown } from "@/components/Countdown";
+import { FitToHeight } from "@/components/FitToHeight";
+import { Podium, PODIUM_CONFETTI_DELAY_MS } from "@/components/Podium";
 import { RoomQrCode } from "@/components/RoomQrCode";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { TextLink } from "@/components/TextLink";
@@ -123,7 +126,7 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
                 ) : (
                     <p className="text-4xl">
                         <strong className="text-gold-300">Hôte·sse</strong>,
-                        scannez ce QR code pour ouvrir la partie.
+                        scannez ce QR code pour régler et créer la partie.
                     </p>
                 )}
                 {players.length > 0 && (
@@ -160,15 +163,23 @@ function AnsweredTeams({
 }) {
     const label = useTeamLabel();
     return (
-        <p className="mt-auto text-2xl" aria-live="polite">
-            {room.positions
-                .map((_, i) => i + 1)
-                .map(
-                    (team) =>
-                        `${label(team)} ${answers.some((answer) => answer.team === team) ? "✓" : "…"}`,
-                )
-                .join("   ")}
-        </p>
+        <ul
+            className="mt-auto flex flex-wrap gap-3 text-2xl"
+            aria-label="Équipes"
+        >
+            {room.positions.map((_, i) => {
+                const team = i + 1;
+                const done = answers.some((answer) => answer.team === team);
+                return (
+                    <AnswerChip key={team} done={done}>
+                        {label(team)}
+                        <span className="sr-only">
+                            {done ? " : a répondu" : " : réfléchit"}
+                        </span>
+                    </AnswerChip>
+                );
+            })}
+        </ul>
     );
 }
 
@@ -356,32 +367,34 @@ function CenterPanel({
 }
 
 function Ranking({ room }: { room: BoardRoom }) {
+    const label = useTeamLabel();
+    const entries = teamRanking(room).map(({ team, position, rank }) => ({
+        id: String(team),
+        name: label(team),
+        rank: rank - 1,
+        score: `${position} case${position > 1 ? "s" : ""}`,
+    }));
     return (
-        <div className="m-auto flex flex-col items-center gap-8">
-            <h1 className="text-7xl font-bold">Classement final</h1>
-            <ol className="flex flex-col gap-4 text-5xl">
-                {teamRanking(room).map(({ team, position, rank }) => (
-                    <li key={team} className="flex items-center gap-4">
-                        <span className="font-display text-gold-300">
-                            {rank}.
-                        </span>
-                        <TeamPawn team={team} />
-                        <TeamName team={team} />
-                        <span className="text-snow-300">
-                            ~ {position} cases
-                        </span>
-                    </li>
-                ))}
-            </ol>
-            <p className="text-3xl">
-                Chacun·e repart avec le cadeau qu&apos;il ou elle a en main !
-            </p>
-            <p className="text-2xl text-snow-300">
-                L&apos;hôte·sse peut relancer une partie depuis son téléphone.
-            </p>
-            <TextLink href="/plateau">Quitter la partie</TextLink>
-            <Confetti />
-        </div>
+        <>
+            <FitToHeight className="flex-1">
+                <div className="flex flex-col items-center gap-10">
+                    <h1 className="text-center text-7xl font-bold">
+                        Classement final
+                    </h1>
+                    <Podium entries={entries} />
+                    <p className="text-3xl">
+                        Chacun·e repart avec le cadeau qu&apos;il ou elle a en
+                        main !
+                    </p>
+                    <p className="text-2xl text-snow-300">
+                        L&apos;hôte·sse peut relancer une partie depuis son
+                        téléphone.
+                    </p>
+                    <TextLink href="/plateau">Quitter la partie</TextLink>
+                </div>
+            </FitToHeight>
+            <Confetti delayMs={PODIUM_CONFETTI_DELAY_MS} />
+        </>
     );
 }
 

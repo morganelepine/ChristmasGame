@@ -71,8 +71,12 @@ export async function setBoardMode(room: BoardRoom, solo: boolean) {
     await update(room, "lobby", { solo });
 }
 
-export const startBoardGame = (room: BoardRoom, rounds: number) =>
-    rpc("board_start_game", { p_room_id: room.id, p_rounds: rounds });
+export async function setBoardRounds(room: BoardRoom, rounds: number) {
+    await update(room, "lobby", { rounds });
+}
+
+export const startBoardGame = (room: BoardRoom) =>
+    rpc("board_start_game", { p_room_id: room.id, p_rounds: room.rounds });
 
 export const rollDie = (room: BoardRoom) =>
     rpc("board_roll", { p_room_id: room.id, p_expected_turn: room.turn });
@@ -157,3 +161,7 @@ export async function transferBoardHost(room: BoardRoom, playerId: string) {
 // Back to the lobby with the same players and teams; gifts stay where they are.
 export const restartBoardGame = (room: BoardRoom) =>
     rpc("board_restart_game", { p_room_id: room.id });
+
+export async function endBoardGame(room: BoardRoom) {
+    await update(room, room.status, { status: "ended" });
+}

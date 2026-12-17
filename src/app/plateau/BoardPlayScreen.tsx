@@ -5,24 +5,24 @@ import { Button } from "@/components/Button";
 import { Countdown } from "@/components/Countdown";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
-import { SelectField } from "@/components/SelectField";
+import { NameField } from "@/components/NameField";
 import { TextField } from "@/components/TextField";
 import { TextLink } from "@/components/TextLink";
 import { SPACE_LABELS, TEAMS } from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useAction } from "@/hooks/useAction";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
+import { DieFace } from "./Die";
 import { useServerOffset } from "@/hooks/useServerClock";
 import {
     chooseTeam,
     closeBoardAnswers,
     drawFateCard,
+    endBoardGame,
     joinBoardRoom,
     nextTurn,
     restartBoardGame,
     rollDie,
-    setBoardMode,
-    setBoardTimer,
     startBoardGame,
     startQuestion,
     submitBoardAnswer,
@@ -38,23 +38,15 @@ import {
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { randomNickname } from "@/lib/nicknames";
+import {
+    BoardHostSetupForm,
+    BoardSettingsFields,
+    saveBoardSettings,
+    TEAM_CHOICES,
+} from "./BoardSettings";
 import { FateControls } from "./FateControls";
 import { BoardLabels, roundMoves, TeamName } from "./shared";
 
-// Up to 8 people: teams of 2 by default, but a team can have 1 to 4 members.
-const TEAM_CHOICES = 4;
-const ROUND_OPTIONS = [4, 6, 8, 10, 12].map((rounds) => ({
-    value: rounds,
-    label: `${rounds} tours`,
-}));
-const TIMER_OPTIONS = [20, 30, 45, 60].map((seconds) => ({
-    value: seconds,
-    label: `${seconds} secondes`,
-}));
-const MODE_OPTIONS = [
-    { value: "teams", label: "En équipes" },
-    { value: "solo", label: "Chacun pour soi (8 au plus)" },
-];
 const LETTERS = ["A", "B", "C", "D"];
 const REVEAL_DELAY_MS = 1000;
 
@@ -88,7 +80,6 @@ function JoinForm({
     const [name, setName] = useState("");
     const { run, busy, error } = useAction();
     const taken = players.map((player) => player.name);
-    const willHost = room.host_player_id === null;
 
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
@@ -100,30 +91,17 @@ function JoinForm({
 
     if (room.status !== "lobby")
         return <p className="text-xl">Cette partie a déjà commencé.</p>;
+    // The first person to sign up becomes the host and sets the game up.
+    if (room.host_player_id === null)
+        return <BoardHostSetupForm room={room} players={players} />;
     return (
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <h1 className="text-3xl font-bold">
-                {willHost ? "Créer" : "Rejoindre"} la partie « {room.code} »
+                Rejoindre la partie « {room.code} »
             </h1>
-            <TextField
-                label="Votre prénom"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={30}
-                enterKeyHint="go"
-            />
-            <Button
-                variant="secondary"
-                onClick={() => setName(randomNickname(taken))}
-            >
-                Proposer un surnom
-            </Button>
+            <NameField value={name} onChange={setName} taken={taken} />
             <Button type="submit" pending={busy}>
-                {busy
-                    ? "Connexion…"
-                    : willHost
-                      ? "Créer la partie"
-                      : "Rejoindre"}
+                {busy ? "Connexion…" : "Rejoindre"}
             </Button>
             <ErrorMessage message={error} />
         </form>
@@ -324,7 +302,6 @@ function HostControls({
     run: Run;
     busy: boolean;
 }) {
-    const [rounds, setRounds] = useState(8);
     const space = activeSpace(room);
     const everyoneAnswered = answers.length >= room.positions.length;
 
@@ -355,35 +332,20 @@ function HostControls({
             </h2>
             {room.status === "lobby" && (
                 <>
-                    <SelectField
-                        label="Mode de jeu"
-                        value={room.solo ? "solo" : "teams"}
-                        options={MODE_OPTIONS}
-                        pending={busy}
-                        onChange={(mode) =>
-                            void run(() => setBoardMode(room, mode === "solo"))
+                    <BoardSettingsFields
+                        value={{
+                            solo: room.solo,
+                            rounds: room.rounds,
+                            seconds: room.timer_seconds,
+                        }}
+                        onChange={(change) =>
+                            void run(() => saveBoardSettings(room, change))
                         }
-                    />
-                    <SelectField
-                        label="Durée de la partie"
-                        value={rounds}
-                        options={ROUND_OPTIONS}
-                        onChange={setRounds}
-                    />
-                    <SelectField
-                        label="Temps par question"
-                        value={room.timer_seconds}
-                        options={TIMER_OPTIONS}
-                        pending={busy}
-                        onChange={(seconds) =>
-                            void run(() => setBoardTimer(room, seconds))
-                        }
+                        busy={busy}
                     />
                     <Button
                         pending={busy}
-                        onClick={() =>
-                            void run(() => startBoardGame(room, rounds))
-                        }
+                        onClick={() => void run(() => startBoardGame(room))}
                     >
                         Lancer la partie
                     </Button>
@@ -451,6 +413,22 @@ function HostControls({
                     busy={busy}
                 />
             )}
+            {room.status !== "lobby" && (
+                <Button
+                    variant="secondary"
+                    pending={busy}
+                    onClick={() => {
+                        if (
+                            window.confirm(
+                                "Terminer la partie et afficher le classement ?",
+                            )
+                        )
+                            void run(() => endBoardGame(room));
+                    }}
+                >
+                    Terminer la partie
+                </Button>
+            )}
         </section>
     );
 }
@@ -499,9 +477,12 @@ export function BoardPlayScreen({ code }: { code: string }) {
                             .
                         </p>
                         {room.solo ? (
-                            <p className="text-lg">
-                                Chacun pour soi : pas d&apos;équipe à choisir.
-                            </p>
+                            !isHost && (
+                                <p className="text-lg">
+                                    On attend que tout le monde soit là pour que
+                                    l&apos;hôte·sse lance la partie.
+                                </p>
+                            )
                         ) : (
                             <TeamPicker
                                 room={room}
@@ -516,13 +497,20 @@ export function BoardPlayScreen({ code }: { code: string }) {
 
                 {room.status === "rolling" &&
                     (myTurn ? (
-                        <Button
-                            pending={busy}
-                            onClick={() => void run(() => rollDie(room))}
-                            className="py-10 text-3xl"
+                        <button
+                            type="button"
+                            aria-disabled={busy || undefined}
+                            onClick={() => {
+                                if (!busy) void run(() => rollDie(room));
+                            }}
+                            className="flex flex-col items-center gap-3 self-center rounded-2xl p-3 text-xl font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-300 aria-disabled:cursor-wait"
                         >
+                            <DieFace
+                                value={5}
+                                className={busy ? "die-roll" : "die-idle"}
+                            />
                             Lancer le dé
-                        </Button>
+                        </button>
                     ) : (
                         <p className="text-xl">
                             Au tour de <TeamName team={activeTeam} /> de lancer
@@ -530,6 +518,9 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         </p>
                     ))}
 
+                {room.status === "landed" && room.die && (
+                    <DieFace value={room.die} className="pop-in self-center" />
+                )}
                 {room.status === "landed" && (
                     <p className="text-xl">
                         <TeamName team={activeTeam} /> fait {room.die} et tombe

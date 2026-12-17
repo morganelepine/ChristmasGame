@@ -7,8 +7,13 @@ import { currentCardType } from "@/data/cards";
 import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
 import { Garland } from "@/components/Garland";
+import { AnswerChip } from "@/components/AnswerChip";
 import { Confetti } from "@/components/Confetti";
-import { Podium, PODIUM_CONFETTI_DELAY_MS } from "@/components/Podium";
+import {
+    Podium,
+    PODIUM_CONFETTI_DELAY_MS,
+    playerPodium,
+} from "@/components/Podium";
 import { RevealBoard, revealDurationMs } from "@/components/RevealBoard";
 import { RoomQrCode } from "@/components/RoomQrCode";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
@@ -47,16 +52,13 @@ function PlayerChips({
                     room.status === "answering" && answered.has(player.id);
                 const absent = !done && presence.isAbsent(player.id);
                 return (
-                    <li
-                        key={player.id}
-                        className={`pop-in rounded-full px-5 py-2 ${done ? "chip-done bg-gold-300 text-pine-950" : "surface"} ${absent ? "opacity-50" : ""}`}
-                    >
+                    <AnswerChip key={player.id} done={done} dimmed={absent}>
                         {player.name}
                         {player.id === room.host_player_id && (
                             <span> ~ hôte·sse</span>
                         )}
                         {absent && <span> ~ absent·e</span>}
-                    </li>
+                    </AnswerChip>
                 );
             })}
         </ul>
@@ -107,7 +109,7 @@ export function TvScreen({ code }: { code: string }) {
                         </h1>
                         <p className="text-4xl">
                             <strong className="text-gold-300">Hôte·sse</strong>,
-                            scannez ce QR code pour ouvrir la partie.
+                            scannez ce QR code pour régler et créer la partie.
                         </p>
                         <p className="text-2xl text-snow-300">
                             Les autres joueur·euse·s pourront rejoindre juste
@@ -240,7 +242,7 @@ export function TvScreen({ code }: { code: string }) {
                             <h1 className="text-center text-7xl font-bold">
                                 Classement final
                             </h1>
-                            <Podium players={players} />
+                            <Podium entries={playerPodium(players)} />
                         </div>
                     </FitToHeight>
                     <Confetti delayMs={PODIUM_CONFETTI_DELAY_MS} />

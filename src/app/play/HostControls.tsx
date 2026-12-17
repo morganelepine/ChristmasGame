@@ -13,6 +13,7 @@ import {
     restartGame,
     transferHost,
     closeAnswers,
+    setDeck,
     setTimer,
     showScores,
     startNextRound,
@@ -21,7 +22,7 @@ import type { Answer, Player, Room } from "@/lib/types";
 import { CardPicker } from "./CardPicker";
 import { ReviewPanel } from "./ReviewPanel";
 
-const TIMER_OPTIONS = [20, 30, 45, 60, 90].map((seconds) => ({
+export const TIMER_OPTIONS = [20, 30, 45, 60, 90].map((seconds) => ({
     value: seconds,
     label: `${seconds} secondes`,
 }));
@@ -62,9 +63,11 @@ export function HostControls({ room, players, answers }: Props) {
             {room.status === "lobby" && (
                 <>
                     <CardPicker
-                        room={room}
+                        deck={room.deck}
+                        onChange={(cardIds) =>
+                            void run(() => setDeck(room, cardIds))
+                        }
                         played={played}
-                        run={run}
                         busy={busy}
                     />
                     <SelectField
