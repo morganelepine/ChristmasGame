@@ -1,0 +1,569 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { Button } from "@/components/Button";
+import { Countdown } from "@/components/Countdown";
+import { ErrorMessage } from "@/components/ErrorMessage";
+import { RoomStatusScreen } from "@/components/RoomStatusScreen";
+import { SelectField } from "@/components/SelectField";
+import { TextField } from "@/components/TextField";
+import { SPACE_LABELS, TEAMS } from "@/data/board";
+import { COLUMN_LABELS } from "@/data/cards";
+import { useAction } from "@/hooks/useAction";
+import { useBoardRoom } from "@/hooks/useBoardRoom";
+import { useServerOffset } from "@/hooks/useServerClock";
+import {
+    chooseTeam,
+    closeBoardAnswers,
+    drawFateCard,
+    joinBoardRoom,
+    nextTurn,
+    rollDie,
+    setBoardTimer,
+    startBoardGame,
+    startQuestion,
+    submitBoardAnswer,
+} from "@/lib/board";
+import {
+    activeSpace,
+    addMoves,
+    choiceOrder,
+    currentCommonCard,
+    currentFateCard,
+    currentQuiz,
+    teamRanking,
+} from "@/lib/boardRules";
+import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
+import { randomNickname } from "@/lib/nicknames";
+import { FateControls } from "./FateControls";
+import { roundMoves, TeamName } from "./shared";
+
+// Up to 8 people: teams of 2 by default, but a team can have 1 to 4 members.
+const TEAM_CHOICES = 4;
+const ROUND_OPTIONS = [4, 6, 8, 10, 12].map((rounds) => ({
+    value: rounds,
+    label: `${rounds} lancers par équipe`,
+}));
+const TIMER_OPTIONS = [20, 30, 45, 60].map((seconds) => ({
+    value: seconds,
+    label: `${seconds} secondes`,
+}));
+const LETTERS = ["A", "B", "C", "D"];
+const REVEAL_DELAY_MS = 1000;
+
+function MyMoves({ steps }: { steps: number }) {
+    if (steps === 0) return <>Votre équipe n&apos;avance pas cette fois.</>;
+    return (
+        <>
+            Votre équipe avance de{" "}
+            <strong className="text-gold-300">
+                {steps} case{steps > 1 ? "s" : ""}
+            </strong>
+            .
+        </>
+    );
+}
+
+type Run = (action: () => Promise<unknown>) => Promise<boolean>;
+
+function JoinForm({
+    room,
+    players,
+}: {
+    room: BoardRoom;
+    players: BoardPlayer[];
+}) {
+    const [name, setName] = useState("");
+    const { run, busy, error } = useAction();
+    const taken = players.map((player) => player.name);
+    const willHost = room.host_player_id === null;
+
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        if (busy) return;
+        void run(() =>
+            joinBoardRoom(room.id, name.trim() || randomNickname(taken)),
+        );
+    };
+
+    if (room.status !== "lobby")
+        return <p className="text-xl">Cette partie a déjà commencé.</p>;
+    return (
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            <h1 className="text-3xl font-bold">
+                {willHost ? "Créer" : "Rejoindre"} la partie « {room.code} »
+            </h1>
+            <TextField
+                label="Votre prénom"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={30}
+                enterKeyHint="go"
+            />
+            <Button
+                variant="secondary"
+                onClick={() => setName(randomNickname(taken))}
+            >
+                Proposer un surnom
+            </Button>
+            <Button type="submit" pending={busy}>
+                {busy
+                    ? "Connexion…"
+                    : willHost
+                      ? "Créer la partie"
+                      : "Rejoindre"}
+            </Button>
+            <ErrorMessage message={error} />
+        </form>
+    );
+}
+
+function TeamPicker({
+    room,
+    me,
+    players,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    me: BoardPlayer;
+    players: BoardPlayer[];
+    run: Run;
+    busy: boolean;
+}) {
+    // Teams in use plus one new team: no gap, so names don't change when the
+    // server renumbers the teams at the start.
+    const highest = Math.max(0, ...players.map((player) => player.team ?? 0));
+    const shown = Math.min(TEAM_CHOICES, highest + 1);
+    return (
+        <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-xl font-semibold">Votre équipe</legend>
+            {TEAMS.slice(0, shown).map(({ name, color }, i) => {
+                const team = i + 1;
+                const members = players
+                    .filter((player) => player.team === team)
+                    .map((player) => player.name);
+                const mine = me.team === team;
+                return (
+                    <Button
+                        key={name}
+                        variant={mine ? "primary" : "secondary"}
+                        pending={busy}
+                        aria-pressed={mine}
+                        onClick={() => void run(() => chooseTeam(room, team))}
+                        className="text-left"
+                    >
+                        <span style={mine ? undefined : { color }}>{name}</span>
+                        {members.length > 0 && (
+                            <span className="block text-sm font-normal">
+                                {members.join(", ")}
+                            </span>
+                        )}
+                    </Button>
+                );
+            })}
+        </fieldset>
+    );
+}
+
+function QuizForm({
+    room,
+    me,
+    answers,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    me: BoardPlayer;
+    answers: BoardAnswer[];
+    run: Run;
+    busy: boolean;
+}) {
+    const question = currentQuiz(room);
+    const ours = answers.find((answer) => answer.team === me.team);
+    if (!question) return null;
+    return (
+        <div className="flex flex-col gap-3">
+            <h1 className="text-2xl font-bold text-balance">
+                {question.prompt}
+            </h1>
+            {choiceOrder(room).map((choice, i) => (
+                <Button
+                    key={choice}
+                    variant={ours?.choice === choice ? "primary" : "secondary"}
+                    pending={busy}
+                    disabled={!!ours && ours.choice !== choice}
+                    aria-pressed={ours?.choice === choice}
+                    onClick={() =>
+                        ours ||
+                        void run(() => submitBoardAnswer(room, me, { choice }))
+                    }
+                    className="text-left"
+                >
+                    {LETTERS[i]}. {question.choices[choice]}
+                </Button>
+            ))}
+            <p className="text-sm text-snow-300">
+                {ours
+                    ? "Réponse de l'équipe verrouillée."
+                    : "Une seule réponse par équipe, la plus rapide gagne 2 cases."}
+            </p>
+        </div>
+    );
+}
+
+function CommonForm({
+    room,
+    me,
+    answers,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    me: BoardPlayer;
+    answers: BoardAnswer[];
+    run: Run;
+    busy: boolean;
+}) {
+    const [most, setMost] = useState("");
+    const [least, setLeast] = useState("");
+    const card = currentCommonCard(room);
+    const ours = answers.find((answer) => answer.team === me.team);
+    if (!card) return null;
+    const labels = COLUMN_LABELS.common;
+
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        void run(() => submitBoardAnswer(room, me, { most, least }));
+    };
+
+    return (
+        <div className="flex flex-col gap-4">
+            <h1 className="text-3xl font-bold text-balance">{card.prompt}</h1>
+            {ours ? (
+                <div className="flex flex-col gap-2 rounded-2xl surface p-5">
+                    <p className="font-semibold text-gold-300">
+                        Réponses de l&apos;équipe verrouillées
+                    </p>
+                    <p>
+                        {labels.most.title} :{" "}
+                        <strong>{ours.most || "—"}</strong>
+                    </p>
+                    <p>
+                        {labels.least.title} :{" "}
+                        <strong>{ours.least || "—"}</strong>
+                    </p>
+                </div>
+            ) : (
+                <form onSubmit={onSubmit} className="flex flex-col gap-4">
+                    <TextField
+                        label={labels.most.title}
+                        hint={labels.most.hint}
+                        value={most}
+                        onChange={(event) => setMost(event.target.value)}
+                        maxLength={60}
+                    />
+                    <TextField
+                        label={labels.least.title}
+                        hint={labels.least.hint}
+                        value={least}
+                        onChange={(event) => setLeast(event.target.value)}
+                        maxLength={60}
+                    />
+                    <Button type="submit" pending={busy}>
+                        {busy ? "Envoi…" : "Valider pour l'équipe"}
+                    </Button>
+                    <p className="text-sm text-snow-300">
+                        Mettez-vous d&apos;accord : une seule réponse par
+                        équipe, définitive.
+                    </p>
+                </form>
+            )}
+        </div>
+    );
+}
+
+function HostControls({
+    room,
+    players,
+    answers,
+    offset,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    players: BoardPlayer[];
+    answers: BoardAnswer[];
+    offset: number;
+    run: Run;
+    busy: boolean;
+}) {
+    const [rounds, setRounds] = useState(8);
+    const space = activeSpace(room);
+    const everyoneAnswered = answers.length >= room.positions.length;
+
+    // Answers are shown 1 s after every team has answered or after the time is up,
+    // as in the card game's useAutoReveal (the 1 s leaves room for late answers).
+    useEffect(() => {
+        if (room.status !== "answering" || !room.round_ends_at) return;
+        const delay = everyoneAnswered
+            ? REVEAL_DELAY_MS
+            : new Date(room.round_ends_at).getTime() -
+              offset -
+              Date.now() +
+              REVEAL_DELAY_MS;
+        const timer = setTimeout(
+            () => void closeBoardAnswers(room).catch(() => {}),
+            Math.max(0, delay),
+        );
+        return () => clearTimeout(timer);
+    }, [room, everyoneAnswered, offset]);
+
+    const moves = room.status === "reveal" ? roundMoves(room, answers) : [];
+    const anyMove = moves.some((steps) => steps > 0);
+
+    return (
+        <section className="flex flex-col gap-3 border-t border-snow-300/20 pt-5">
+            <h2 className="text-lg font-semibold text-gold-300">
+                Vous êtes l&apos;hôte·sse
+            </h2>
+            {room.status === "lobby" && (
+                <>
+                    <SelectField
+                        label="Durée de la partie"
+                        value={rounds}
+                        options={ROUND_OPTIONS}
+                        onChange={setRounds}
+                    />
+                    <SelectField
+                        label="Temps par question"
+                        value={room.timer_seconds}
+                        options={TIMER_OPTIONS}
+                        pending={busy}
+                        onChange={(seconds) =>
+                            void run(() => setBoardTimer(room, seconds))
+                        }
+                    />
+                    <Button
+                        pending={busy}
+                        onClick={() =>
+                            void run(() => startBoardGame(room, rounds))
+                        }
+                    >
+                        Lancer la partie
+                    </Button>
+                </>
+            )}
+            {room.status === "landed" &&
+                (space === "quiz" || space === "common" ? (
+                    <Button
+                        pending={busy}
+                        onClick={() =>
+                            void run(() => startQuestion(room, space))
+                        }
+                    >
+                        Poser la question
+                    </Button>
+                ) : space === "fate" ? (
+                    <Button
+                        pending={busy}
+                        onClick={() => void run(() => drawFateCard(room))}
+                    >
+                        Tirer une carte Coup du sort
+                    </Button>
+                ) : (
+                    <Button
+                        pending={busy}
+                        onClick={() => void run(() => nextTurn(room))}
+                    >
+                        Tour suivant
+                    </Button>
+                ))}
+            {room.status === "answering" && (
+                <Button
+                    variant="secondary"
+                    pending={busy}
+                    onClick={() => void run(() => closeBoardAnswers(room))}
+                >
+                    Arrêter et voir les réponses
+                </Button>
+            )}
+            {room.status === "reveal" && (
+                <Button
+                    pending={busy}
+                    onClick={() =>
+                        void run(() =>
+                            nextTurn(
+                                room,
+                                anyMove
+                                    ? addMoves(room.positions, moves)
+                                    : null,
+                            ),
+                        )
+                    }
+                >
+                    {anyMove
+                        ? "Avancer les pions et passer au tour suivant"
+                        : "Tour suivant"}
+                </Button>
+            )}
+            {room.status === "fate" && (
+                <FateControls
+                    key={room.turn}
+                    room={room}
+                    players={players}
+                    run={run}
+                    busy={busy}
+                />
+            )}
+        </section>
+    );
+}
+
+export function BoardPlayScreen({ code }: { code: string }) {
+    const state = useBoardRoom(code);
+    const offset = useServerOffset();
+    const { run, busy, error } = useAction();
+
+    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
+    const { room, players, answers } = state;
+    const me = players.find((player) => player.user_id === state.userId);
+    if (!me)
+        return (
+            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
+                <JoinForm room={room} players={players} />
+            </main>
+        );
+
+    const isHost = room.host_player_id === me.id;
+    const myTurn = room.active_team === me.team;
+    const activeTeam = room.active_team ?? 1;
+    const space = activeSpace(room);
+    const fate = currentFateCard(room);
+
+    return (
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
+            <p className="text-snow-300">
+                <strong className="text-snow-50">{me.name}</strong>
+                {me.team && (
+                    <>
+                        {" "}
+                        ~ équipe <TeamName team={me.team} />
+                    </>
+                )}{" "}
+                ~ cadeau <strong className="text-gold-300">n° {me.gift}</strong>
+            </p>
+
+            {room.status === "lobby" && (
+                <>
+                    <p className="rounded-2xl surface p-5 text-lg">
+                        Collez le numéro{" "}
+                        <strong className="text-gold-300">{me.gift}</strong> sur
+                        votre cadeau.
+                    </p>
+                    <TeamPicker
+                        room={room}
+                        me={me}
+                        players={players}
+                        run={run}
+                        busy={busy}
+                    />
+                </>
+            )}
+
+            {room.status === "rolling" &&
+                (myTurn ? (
+                    <Button
+                        pending={busy}
+                        onClick={() => void run(() => rollDie(room))}
+                        className="py-10 text-3xl"
+                    >
+                        Lancer le dé
+                    </Button>
+                ) : (
+                    <p className="text-xl">
+                        Au tour de l&apos;équipe <TeamName team={activeTeam} />{" "}
+                        de lancer le dé.
+                    </p>
+                ))}
+
+            {room.status === "landed" && (
+                <p className="text-xl">
+                    <TeamName team={activeTeam} /> fait {room.die} et tombe sur{" "}
+                    <strong>{space ? SPACE_LABELS[space] : ""}</strong>.
+                </p>
+            )}
+
+            {room.status === "answering" && (
+                <>
+                    <div className="flex justify-center">
+                        <Countdown
+                            endsAt={room.round_ends_at}
+                            offset={offset}
+                            size="phone"
+                        />
+                    </div>
+                    {space === "common" ? (
+                        <CommonForm
+                            key={room.round}
+                            room={room}
+                            me={me}
+                            answers={answers}
+                            run={run}
+                            busy={busy}
+                        />
+                    ) : (
+                        <QuizForm
+                            room={room}
+                            me={me}
+                            answers={answers}
+                            run={run}
+                            busy={busy}
+                        />
+                    )}
+                </>
+            )}
+
+            {room.status === "reveal" && me.team && (
+                <p className="rounded-2xl surface p-5 text-xl">
+                    <MyMoves
+                        steps={roundMoves(room, answers)[me.team - 1] ?? 0}
+                    />{" "}
+                    Le détail est sur la TV.
+                </p>
+            )}
+
+            {room.status === "fate" && fate && (
+                <div className="flex flex-col gap-2 rounded-2xl bg-berry-600 p-5 text-white">
+                    {/* Plain name: team colours are unreadable on the red card. */}
+                    <p>Coup du sort pour {TEAMS[activeTeam - 1].name}</p>
+                    <h1 className="text-2xl font-bold">{fate.title}</h1>
+                    <p>{fate.text}</p>
+                </div>
+            )}
+
+            {room.status === "ended" && (
+                <ol className="flex flex-col gap-2 text-xl">
+                    {teamRanking(room).map(({ team, position, rank }) => (
+                        <li key={team}>
+                            {rank}. <TeamName team={team} /> ~ {position} cases
+                        </li>
+                    ))}
+                </ol>
+            )}
+
+            <ErrorMessage message={error} />
+
+            {isHost && room.status !== "ended" && (
+                <HostControls
+                    room={room}
+                    players={players}
+                    answers={answers}
+                    offset={offset}
+                    run={run}
+                    busy={busy}
+                />
+            )}
+        </main>
+    );
+}

@@ -32,15 +32,24 @@ export function useSecondsLeft(
     endsAt: string | null,
     offset: number,
 ): number | null {
-    const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+    // Kept with the end time it was computed for: on the first render of the next
+    // round, the previous round's 0 must not be read as "time is up".
+    const [left, setLeft] = useState<{
+        endsAt: string;
+        seconds: number;
+    } | null>(null);
 
     useEffect(() => {
         if (!endsAt) return;
         const end = new Date(endsAt).getTime();
         const tick = () =>
-            setSecondsLeft(
-                Math.max(0, Math.ceil((end - Date.now() - offset) / 1000)),
-            );
+            setLeft({
+                endsAt,
+                seconds: Math.max(
+                    0,
+                    Math.ceil((end - Date.now() - offset) / 1000),
+                ),
+            });
         const timer = setInterval(tick, 250);
         const first = setTimeout(tick, 0);
         return () => {
@@ -49,5 +58,5 @@ export function useSecondsLeft(
         };
     }, [endsAt, offset]);
 
-    return endsAt ? secondsLeft : null;
+    return endsAt && left?.endsAt === endsAt ? left.seconds : null;
 }

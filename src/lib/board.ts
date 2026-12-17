@@ -1,4 +1,4 @@
-import { spaceAt, BOARD } from "@/data/board";
+import { BOARD } from "@/data/board";
 import {
     nextFateCard,
     nextQuestionId,
@@ -7,7 +7,6 @@ import {
 } from "./boardRules";
 import type { BoardPlayer, BoardRoom, BoardStatus } from "./boardTypes";
 import { GameError } from "./room";
-import type { Review } from "./scoring";
 import { ensureUserId, getSupabase } from "./supabase";
 
 type DbError = { code?: string; message: string };
@@ -105,29 +104,9 @@ export async function submitBoardAnswer(
     }
 }
 
-// Esprit commun answers go through the host's review first, like in the card game.
+// No host review yet for Esprit commun: the card game's ReviewPanel writes to its own tables.
 export const closeBoardAnswers = (room: BoardRoom) =>
-    update(room, "answering", {
-        status:
-            room.active_team &&
-            spaceAt(room.positions[room.active_team - 1]) === "common"
-                ? "grouping"
-                : "reveal",
-    });
-
-export const showBoardResults = (room: BoardRoom) =>
-    update(room, "grouping", { status: "reveal" });
-
-export async function updateBoardReview(
-    room: BoardRoom,
-    review: Partial<Review>,
-) {
-    const { error } = await getSupabase()
-        .from("board_rooms")
-        .update(review)
-        .eq("id", room.id);
-    if (error) fail(error);
-}
+    update(room, "answering", { status: "reveal" });
 
 export const drawFateCard = (room: BoardRoom) =>
     update(room, "landed", {

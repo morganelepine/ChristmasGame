@@ -64,7 +64,7 @@ Prérequis : Node.js 22 ou plus récent, npm, un projet Supabase (l'offre gratui
     npm install
     ```
 
-2. Dans Supabase, activer **Authentication > Sign In / Providers > Allow anonymous sign-ins**, puis créer la base : ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Pour le jeu de plateau, faire de même ensuite avec [`006_board_game.sql`](supabase/migrations/006_board_game.sql) puis [`007_board_next_turn.sql`](supabase/migrations/007_board_next_turn.sql).
+2. Dans Supabase, activer **Authentication > Sign In / Providers > Allow anonymous sign-ins**, puis créer la base : ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Pour le jeu de plateau, faire de même ensuite avec [`006_board_game.sql`](supabase/migrations/006_board_game.sql), [`007_board_next_turn.sql`](supabase/migrations/007_board_next_turn.sql) et [`008_board_team_gaps.sql`](supabase/migrations/008_board_team_gaps.sql).
 
 3. Copier `.env.example` en `.env` et le remplir avec les valeurs de **Project Settings > API** :
 
