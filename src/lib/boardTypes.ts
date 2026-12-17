@@ -1,0 +1,57 @@
+import type { Merges } from "./types";
+
+export type BoardStatus =
+    | "lobby"
+    | "rolling"
+    | "landed"
+    | "answering"
+    | "grouping"
+    | "reveal"
+    | "fate"
+    | "ended";
+
+export type BoardRoom = {
+    id: string;
+    code: string;
+    status: BoardStatus;
+    board_size: number;
+    rounds: number;
+    // Distance covered by each team (index = team - 1), laps included.
+    positions: number[];
+    turn: number;
+    active_team: number | null;
+    die: number | null;
+    question_id: string | null;
+    fate_card: string | null;
+    round: number;
+    timer_seconds: number;
+    round_ends_at: string | null;
+    merges: Merges;
+    rejected: string[];
+    host_player_id: string | null;
+    tv_user_id: string | null;
+};
+
+export type BoardPlayer = {
+    id: string;
+    room_id: string;
+    name: string;
+    user_id: string | null;
+    team: number | null;
+    gift: number;
+    // Last turn during which this gift cannot move.
+    frozen_until: number;
+    created_at: string;
+};
+
+export type BoardAnswer = {
+    id: string;
+    room_id: string;
+    round: number;
+    team: number;
+    player_id: string;
+    choice: number | null;
+    most: string;
+    least: string;
+    created_at: string;
+};

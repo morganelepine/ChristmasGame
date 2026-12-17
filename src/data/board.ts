@@ -1,0 +1,409 @@
+import { CARDS } from "./cards";
+
+export type SpaceKind = "start" | "quiz" | "common" | "fate";
+
+export const SPACE_LABELS: Record<SpaceKind, string> = {
+    start: "Départ",
+    quiz: "Culture G",
+    common: "Esprit commun",
+    fate: "Coup du sort",
+};
+
+// Spread so that no kind comes twice in a row, the loop included.
+export const BOARD: SpaceKind[] = [
+    "start",
+    ..."qcfqcqfcqcfqcqfcqcfqcqfcqcfqc"
+        .split("")
+        .map((letter): SpaceKind =>
+            letter === "q" ? "quiz" : letter === "c" ? "common" : "fate",
+        ),
+];
+
+export const spaceAt = (position: number): SpaceKind =>
+    BOARD[position % BOARD.length];
+
+// Cases gained after a game: relative ranking makes the teams play against each other.
+export const REWARDS = { best: 2, correct: 1, solo: 2 } as const;
+
+// Colours readable on the dark green background; the name always goes with the colour.
+export const TEAMS = [
+    { name: "Lait de poule", color: "#ff8090" },
+    { name: "Vin chaud", color: "#f3c969" },
+    { name: "Pain d'épices", color: "#7cc4ff" },
+    { name: "Marrons glacés", color: "#f7f4ee" },
+    { name: "Sucres d'orge", color: "#ffa45c" },
+    { name: "Casse-Noisette", color: "#7fe0b0" },
+    { name: "Étoile filante", color: "#c9a4ff" },
+    { name: "Papier cadeau", color: "#ffb3d9" },
+] as const;
+
+export type QuizQuestion = {
+    id: string;
+    prompt: string;
+    choices: [string, string, string, string];
+    answer: 0 | 1 | 2 | 3;
+};
+
+const quiz: Omit<QuizQuestion, "id">[] = [
+    {
+        prompt: "Combien de rennes tirent le traîneau du Père Noël, Rudolph compris ?",
+        choices: ["6", "8", "9", "12"],
+        answer: 2,
+    },
+    {
+        prompt: "Quel renne a le nez rouge ?",
+        choices: ["Tonnerre", "Rudolph", "Comète", "Fringant"],
+        answer: 1,
+    },
+    {
+        prompt: "En quelle année est sorti « Maman, j'ai raté l'avion » ?",
+        choices: ["1987", "1990", "1993", "1996"],
+        answer: 1,
+    },
+    {
+        prompt: "Comment s'appelle le garçon oublié dans « Maman, j'ai raté l'avion » ?",
+        choices: ["Kevin", "Kyle", "Kenny", "Keith"],
+        answer: 0,
+    },
+    {
+        prompt: "Quel compositeur a écrit le ballet « Casse-Noisette » ?",
+        choices: ["Mozart", "Ravel", "Tchaïkovski", "Stravinsky"],
+        answer: 2,
+    },
+    {
+        prompt: "Qui a rendu célèbre « Petit Papa Noël » ?",
+        choices: [
+            "Charles Aznavour",
+            "Tino Rossi",
+            "Yves Montand",
+            "Luis Mariano",
+        ],
+        answer: 1,
+    },
+    {
+        prompt: "Au-dessus de quel village vit le Grinch ?",
+        choices: ["Chouville", "Noëlville", "Neigeville", "Grinchville"],
+        answer: 0,
+    },
+    {
+        prompt: "Quel saint, fêté le 6 décembre, est l'ancêtre du Père Noël ?",
+        choices: [
+            "Saint Martin",
+            "Saint Joseph",
+            "Saint Nicolas",
+            "Saint Étienne",
+        ],
+        answer: 2,
+    },
+    {
+        prompt: "Qui accompagne saint Nicolas dans l'est de la France ?",
+        choices: [
+            "Le Père Fouettard",
+            "La Befana",
+            "Krampus",
+            "Le Marchand de sable",
+        ],
+        answer: 0,
+    },
+    {
+        prompt: "Combien de desserts sert-on traditionnellement en Provence à Noël ?",
+        choices: ["7", "10", "12", "13"],
+        answer: 3,
+    },
+    {
+        prompt: "Que mange-t-on traditionnellement à Noël au Japon ?",
+        choices: [
+            "Des sushis",
+            "Du poulet frit",
+            "Des ramens",
+            "Du bœuf de Kobe",
+        ],
+        answer: 1,
+    },
+    {
+        prompt: "Sous quelle plante s'embrasse-t-on à Noël ?",
+        choices: ["Le houx", "Le lierre", "Le gui", "Le sapin"],
+        answer: 2,
+    },
+    {
+        prompt: "Comment s'appelle le bonhomme de neige de « La Reine des neiges » ?",
+        choices: ["Sven", "Olaf", "Kristoff", "Hans"],
+        answer: 1,
+    },
+    {
+        prompt: "De quelle ville Jack est-il le roi dans « L'Étrange Noël de monsieur Jack » ?",
+        choices: [
+            "La ville de Noël",
+            "La ville d'Halloween",
+            "La ville de Pâques",
+            "La ville des Cauchemars",
+        ],
+        answer: 1,
+    },
+    {
+        prompt: "Qui a écrit « Un chant de Noël », l'histoire de Scrooge ?",
+        choices: [
+            "Victor Hugo",
+            "Charles Dickens",
+            "Hans Christian Andersen",
+            "Jules Verne",
+        ],
+        answer: 1,
+    },
+    {
+        prompt: "Quel est le prénom de Scrooge ?",
+        choices: ["Ebenezer", "Jacob", "Bob", "Fred"],
+        answer: 0,
+    },
+    {
+        prompt: "Combien d'esprits des Noëls rendent visite à Scrooge ?",
+        choices: ["2", "3", "4", "5"],
+        answer: 1,
+    },
+    {
+        prompt: "« Mon beau sapin » est l'adaptation d'un chant de quel pays ?",
+        choices: ["Angleterre", "Suède", "Allemagne", "Autriche"],
+        answer: 2,
+    },
+    {
+        prompt: "Dans quel pays « Douce nuit » a-t-il été chanté pour la première fois ?",
+        choices: ["Autriche", "Suisse", "Allemagne", "Pologne"],
+        answer: 0,
+    },
+    {
+        prompt: "De quel pays vient le panettone ?",
+        choices: ["Espagne", "Portugal", "Italie", "Grèce"],
+        answer: 2,
+    },
+    {
+        prompt: "Qui apporte les cadeaux aux enfants espagnols le 6 janvier ?",
+        choices: [
+            "Le Père Noël",
+            "Les Rois mages",
+            "Saint Joseph",
+            "La Befana",
+        ],
+        answer: 1,
+    },
+    {
+        prompt: "En Italie, quelle sorcière apporte des cadeaux le 6 janvier ?",
+        choices: ["Baba Yaga", "La Befana", "Morgane", "Lucia"],
+        answer: 1,
+    },
+    {
+        prompt: "Que cache-t-on dans une galette des rois ?",
+        choices: ["Une pièce", "Une amande", "Une fève", "Une bague"],
+        answer: 2,
+    },
+    {
+        prompt: "Où se déroule « Le père Noël est une ordure » ?",
+        choices: [
+            "Dans un grand magasin",
+            "Dans une permanence téléphonique",
+            "Dans une station de ski",
+            "Dans un commissariat",
+        ],
+        answer: 1,
+    },
+    {
+        prompt: "Quel rôle joue Hugh Grant dans « Love Actually » ?",
+        choices: [
+            "Un écrivain",
+            "Un chanteur",
+            "Le Premier ministre",
+            "Un libraire",
+        ],
+        answer: 2,
+    },
+    {
+        prompt: "Quelle ville se dit le plus ancien marché de Noël de France ?",
+        choices: ["Colmar", "Strasbourg", "Lille", "Metz"],
+        answer: 1,
+    },
+    {
+        prompt: "Quel est le sapin de Noël le plus vendu en France ?",
+        choices: ["L'épicéa", "Le Nordmann", "Le pin sylvestre", "Le Douglas"],
+        answer: 1,
+    },
+    {
+        prompt: "Combien de bougies compte une couronne de l'Avent ?",
+        choices: ["3", "4", "5", "7"],
+        answer: 1,
+    },
+    {
+        prompt: "Qui chante « White Christmas », l'un des disques les plus vendus de l'histoire ?",
+        choices: [
+            "Frank Sinatra",
+            "Dean Martin",
+            "Bing Crosby",
+            "Elvis Presley",
+        ],
+        answer: 2,
+    },
+    {
+        prompt: "En quelle année est sorti « All I Want for Christmas Is You » de Mariah Carey ?",
+        choices: ["1989", "1994", "1999", "2004"],
+        answer: 1,
+    },
+    {
+        prompt: "Quel groupe chante « Last Christmas » ?",
+        choices: ["Wham!", "Queen", "ABBA", "Duran Duran"],
+        answer: 0,
+    },
+    {
+        prompt: "Contre qui Casse-Noisette se bat-il dans le ballet ?",
+        choices: ["Un ours", "Un dragon", "Le roi des souris", "Une sorcière"],
+        answer: 2,
+    },
+    {
+        prompt: "Combien de rois mages la tradition compte-t-elle ?",
+        choices: ["2", "3", "4", "12"],
+        answer: 1,
+    },
+    {
+        prompt: "De quelle couleur sont les baies du houx ?",
+        choices: ["Blanches", "Noires", "Rouges", "Bleues"],
+        answer: 2,
+    },
+    {
+        prompt: "Que rappelle la forme de la bûche de Noël ?",
+        choices: [
+            "Le tronc du sapin",
+            "La bûche qu'on brûlait dans la cheminée",
+            "Le traîneau du Père Noël",
+            "La crèche",
+        ],
+        answer: 1,
+    },
+    {
+        prompt: "Quel dessert flambé les Britanniques servent-ils à Noël ?",
+        choices: [
+            "Le crumble",
+            "Le Christmas pudding",
+            "Le trifle",
+            "Le cheesecake",
+        ],
+        answer: 1,
+    },
+];
+
+export const QUIZ: QuizQuestion[] = quiz.map((question, i) => ({
+    id: `quiz-${i + 1}`,
+    ...question,
+}));
+
+export const COMMON_CARDS = CARDS.filter((card) => card.type === "common");
+
+// "member": the card targets one person of the team that drew it, chosen by the team.
+export type FateEffect =
+    | { kind: "swapNeighbor"; side: "left" | "right" }
+    | { kind: "rotateAll"; direction: 1 | -1 }
+    | { kind: "steal" }
+    | { kind: "swapRandom" }
+    | { kind: "swapTwoOthers" }
+    | { kind: "shakeThenSwap" }
+    | { kind: "freeze"; turns: number }
+    | { kind: "move"; steps: number }
+    | { kind: "moveOther"; steps: number }
+    | { kind: "swapPositions" }
+    | { kind: "rollAgain" };
+
+export type FateCard = {
+    id: string;
+    title: string;
+    text: string;
+    effect: FateEffect;
+};
+
+const fate: Omit<FateCard, "id">[] = [
+    {
+        title: "Bon voisinage",
+        text: "Échangez votre cadeau avec celui de votre voisin·e de gauche.",
+        effect: { kind: "swapNeighbor", side: "left" },
+    },
+    {
+        title: "Changement de cap",
+        text: "Échangez votre cadeau avec celui de votre voisin·e de droite.",
+        effect: { kind: "swapNeighbor", side: "right" },
+    },
+    {
+        title: "La ronde des paquets",
+        text: "Tous les cadeaux passent à la personne de gauche.",
+        effect: { kind: "rotateAll", direction: 1 },
+    },
+    {
+        title: "Retour à l'envoyeur",
+        text: "Tous les cadeaux passent à la personne de droite.",
+        effect: { kind: "rotateAll", direction: -1 },
+    },
+    {
+        title: "Main de lutin",
+        text: "Choisissez un cadeau et prenez-le : son ou sa propriétaire reçoit le vôtre.",
+        effect: { kind: "steal" },
+    },
+    {
+        title: "Lutin farceur",
+        text: "Choisissez deux autres personnes : elles échangent leurs cadeaux.",
+        effect: { kind: "swapTwoOthers" },
+    },
+    {
+        title: "Oreille fine",
+        text: "Secouez le cadeau de votre choix, puis gardez le vôtre ou échangez.",
+        effect: { kind: "shakeThenSwap" },
+    },
+    {
+        title: "Papier collant",
+        text: "Votre cadeau est gelé : personne ne peut vous le prendre pendant 3 tours.",
+        effect: { kind: "freeze", turns: 3 },
+    },
+    {
+        title: "Traîneau express",
+        text: "Avancez de 3 cases.",
+        effect: { kind: "move", steps: 3 },
+    },
+    {
+        title: "Vent de face",
+        text: "Reculez de 2 cases.",
+        effect: { kind: "move", steps: -2 },
+    },
+    {
+        title: "Tempête de neige",
+        text: "Choisissez une équipe : elle recule de 3 cases.",
+        effect: { kind: "moveOther", steps: -3 },
+    },
+    {
+        title: "Coup de pouce",
+        text: "Choisissez une autre équipe : elle avance de 2 cases.",
+        effect: { kind: "moveOther", steps: 2 },
+    },
+    {
+        title: "Chassé-croisé",
+        text: "Échangez la place de votre pion avec celle d'une autre équipe.",
+        effect: { kind: "swapPositions" },
+    },
+    {
+        title: "Rennes en forme",
+        text: "Relancez le dé !",
+        effect: { kind: "rollAgain" },
+    },
+    {
+        title: "Pioche surprise",
+        text: "Échangez votre cadeau avec celui d'une personne tirée au hasard.",
+        effect: { kind: "swapRandom" },
+    },
+];
+
+// A pawn moved by a card does not play its new space: moving back stays a penalty.
+const MOVE_EFFECTS = new Set<FateEffect["kind"]>([
+    "move",
+    "moveOther",
+    "swapPositions",
+]);
+
+export const FATE_CARDS: FateCard[] = fate.map((card, i) => ({
+    ...card,
+    id: `fate-${i + 1}`,
+    text: MOVE_EFFECTS.has(card.effect.kind)
+        ? `${card.text} La case d'arrivée ne se joue pas.`
+        : card.text,
+}));

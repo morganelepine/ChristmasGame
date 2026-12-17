@@ -1,0 +1,219 @@
+import {
+    COMMON_CARDS,
+    FATE_CARDS,
+    QUIZ,
+    REWARDS,
+    spaceAt,
+    type QuizQuestion,
+} from "@/data/board";
+import { computeRound } from "./scoring";
+import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
+
+// Same sequence for the same seed: every screen agrees without storing it.
+function seededRandom(seed: string): () => number {
+    let state = 0;
+    for (const char of seed) {
+        state = (Math.imul(state, 31) + (char.codePointAt(0) ?? 0)) | 0;
+    }
+    return () => {
+        state = (state + 0x6d2b79f5) | 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+export function seededShuffle<T>(items: readonly T[], seed: string): T[] {
+    const random = seededRandom(seed);
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+}
+
+// Each room walks through its own shuffled list: no repeat before the list runs out.
+const nth = <T>(items: readonly T[], seed: string, index: number): T =>
+    seededShuffle(items, seed)[(index - 1) % items.length];
+
+export const teamCount = (room: BoardRoom) => room.positions.length;
+
+export const activeSpace = (room: BoardRoom) =>
+    room.active_team ? spaceAt(room.positions[room.active_team - 1]) : null;
+
+export type QuestionKind = "quiz" | "common";
+
+export const nextQuestionId = (room: BoardRoom, kind: QuestionKind) =>
+    nth<{ id: string }>(
+        kind === "quiz" ? QUIZ : COMMON_CARDS,
+        `${room.id}:${kind}`,
+        room.round + 1,
+    ).id;
+
+export const currentQuiz = (room: BoardRoom) =>
+    QUIZ.find((question) => question.id === room.question_id);
+
+export const currentCommonCard = (room: BoardRoom) =>
+    COMMON_CARDS.find((card) => card.id === room.question_id);
+
+export const nextFateCard = (room: BoardRoom) =>
+    nth(FATE_CARDS, `${room.id}:fate`, room.turn);
+
+export const currentFateCard = (room: BoardRoom) =>
+    FATE_CARDS.find((card) => card.id === room.fate_card);
+
+// The right answer is often the second one in the data: shuffle the display order.
+export const choiceOrder = (room: BoardRoom): number[] =>
+    seededShuffle([0, 1, 2, 3], `${room.id}:${room.round}`);
+
+const noMoves = (room: BoardRoom) => room.positions.map(() => 0);
+
+// Postgres timestamps share one format: comparing the strings keeps the microseconds
+// (localeCompare would apply language rules).
+const byTime = (a: { created_at: string }, b: { created_at: string }) =>
+    Number(a.created_at > b.created_at) - Number(a.created_at < b.created_at);
+
+// Fastest right answer: best reward; other right answers: smaller reward.
+export function quizMoves(
+    room: BoardRoom,
+    question: QuizQuestion,
+    answers: BoardAnswer[],
+): number[] {
+    const moves = noMoves(room);
+    answers
+        .filter((answer) => answer.choice === question.answer)
+        .sort(byTime)
+        .forEach((answer, i) => {
+            moves[answer.team - 1] = i === 0 ? REWARDS.best : REWARDS.correct;
+        });
+    return moves;
+}
+
+// Card game scoring, one "player" per team, then turned into a relative ranking.
+export function commonMoves(room: BoardRoom, answers: BoardAnswer[]): number[] {
+    const { points } = computeRound(
+        answers.map((answer) => ({
+            id: answer.id,
+            room_id: answer.room_id,
+            round: answer.round,
+            player_id: String(answer.team),
+            most: answer.most,
+            least: answer.least,
+        })),
+        room,
+    );
+    const best = Math.max(0, ...Object.values(points));
+    const moves = noMoves(room);
+    for (const [team, score] of Object.entries(points)) {
+        if (score > 0) {
+            moves[Number(team) - 1] =
+                score === best ? REWARDS.best : REWARDS.correct;
+        }
+    }
+    return moves;
+}
+
+export const addMoves = (positions: number[], moves: number[]) =>
+    positions.map((position, i) => position + (moves[i] ?? 0));
+
+// A pawn never goes back past the start.
+export function moveTeam(positions: number[], team: number, steps: number) {
+    return positions.map((position, i) =>
+        i === team - 1 ? Math.max(0, position + steps) : position,
+    );
+}
+
+export function swapTeams(positions: number[], a: number, b: number) {
+    const next = [...positions];
+    [next[a - 1], next[b - 1]] = [next[b - 1], next[a - 1]];
+    return next;
+}
+
+// Highest distance first; equal distances share a rank.
+export function teamRanking(room: BoardRoom) {
+    const sorted = room.positions
+        .map((position, i) => ({ team: i + 1, position }))
+        .sort((a, b) => b.position - a.position);
+    return sorted.map((entry) => ({
+        ...entry,
+        rank:
+            sorted.findIndex((other) => other.position === entry.position) + 1,
+    }));
+}
+
+// A frozen gift does not move at all, whoever triggers the card.
+export const isFrozen = (player: BoardPlayer, turn: number) =>
+    player.frozen_until >= turn;
+
+// "Turns" on cards are full rounds: every team rolls once per turn.
+export const frozenUntil = (room: BoardRoom, turns: number) =>
+    room.turn + turns * teamCount(room);
+
+// People sit around the table in the order they joined.
+export const seatingOrder = (players: BoardPlayer[]) =>
+    [...players].sort(byTime);
+
+export type GiftChange = { players: string[]; gifts: number[] };
+
+const noChange: GiftChange = { players: [], gifts: [] };
+
+export function swapGifts(
+    a: BoardPlayer,
+    b: BoardPlayer,
+    turn: number,
+): GiftChange {
+    if (a.id === b.id || isFrozen(a, turn) || isFrozen(b, turn)) {
+        return noChange;
+    }
+    return { players: [a.id, b.id], gifts: [b.gift, a.gift] };
+}
+
+// Closest person on that side whose gift can move.
+export function neighbor(
+    players: BoardPlayer[],
+    player: BoardPlayer,
+    side: "left" | "right",
+    turn: number,
+): BoardPlayer | null {
+    const seats = seatingOrder(players);
+    const start = seats.findIndex((seat) => seat.id === player.id);
+    const step = side === "left" ? 1 : -1;
+    const count = seats.length;
+    for (let offset = 1; offset < count; offset++) {
+        const seat = seats[(((start + step * offset) % count) + count) % count];
+        if (!isFrozen(seat, turn)) return seat;
+    }
+    return null;
+}
+
+// Gifts pass to the left (1) or right (-1); frozen gifts stay where they are.
+export function rotateGifts(
+    players: BoardPlayer[],
+    direction: 1 | -1,
+    turn: number,
+): GiftChange {
+    const moving = seatingOrder(players).filter(
+        (player) => !isFrozen(player, turn),
+    );
+    if (moving.length < 2) return noChange;
+    return {
+        players: moving.map((player) => player.id),
+        gifts: moving.map(
+            (_, i) =>
+                moving[(i - direction + moving.length) % moving.length].gift,
+        ),
+    };
+}
+
+export function randomOther(
+    players: BoardPlayer[],
+    player: BoardPlayer,
+    turn: number,
+    random: () => number = Math.random,
+): BoardPlayer | null {
+    const others = players.filter(
+        (other) => other.id !== player.id && !isFrozen(other, turn),
+    );
+    return others.length ? others[Math.floor(random() * others.length)] : null;
+}

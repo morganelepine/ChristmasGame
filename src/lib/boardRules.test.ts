@@ -1,0 +1,189 @@
+import { describe, expect, test } from "vitest";
+import { QUIZ, REWARDS } from "@/data/board";
+import {
+    choiceOrder,
+    commonMoves,
+    frozenUntil,
+    moveTeam,
+    neighbor,
+    nextQuestionId,
+    quizMoves,
+    randomOther,
+    rotateGifts,
+    swapGifts,
+    swapTeams,
+    teamRanking,
+} from "./boardRules";
+import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
+
+const room = (changes: Partial<BoardRoom> = {}): BoardRoom => ({
+    id: "room-1",
+    code: "ABCD",
+    status: "reveal",
+    board_size: 30,
+    rounds: 8,
+    positions: [0, 0, 0],
+    turn: 5,
+    active_team: 1,
+    die: null,
+    question_id: null,
+    fate_card: null,
+    round: 1,
+    timer_seconds: 30,
+    round_ends_at: null,
+    merges: {},
+    rejected: [],
+    host_player_id: null,
+    tv_user_id: null,
+    ...changes,
+});
+
+const player = (name: string, gift: number, frozen_until = 0): BoardPlayer => ({
+    id: name,
+    room_id: "room-1",
+    name,
+    user_id: null,
+    team: 1,
+    gift,
+    frozen_until,
+    created_at: `2026-12-24T20:00:0${gift}.000000+00:00`,
+});
+
+const answer = (
+    team: number,
+    second: number,
+    values: Partial<BoardAnswer>,
+): BoardAnswer => ({
+    id: `answer-${team}`,
+    room_id: "room-1",
+    round: 1,
+    team,
+    player_id: `player-${team}`,
+    choice: null,
+    most: "",
+    least: "",
+    created_at: `2026-12-24T20:00:${String(second).padStart(2, "0")}.000000+00:00`,
+    ...values,
+});
+
+describe("questions", () => {
+    test("the same room always gets the same question", () => {
+        expect(nextQuestionId(room(), "quiz")).toBe(
+            nextQuestionId(room(), "quiz"),
+        );
+    });
+
+    test("no quiz question comes back before the list runs out", () => {
+        const ids = QUIZ.map((_, i) =>
+            nextQuestionId(room({ round: i }), "quiz"),
+        );
+        expect(new Set(ids).size).toBe(QUIZ.length);
+    });
+
+    test("choices are shown in a shuffled but complete order", () => {
+        expect([...choiceOrder(room())].sort()).toEqual([0, 1, 2, 3]);
+    });
+});
+
+describe("quizMoves", () => {
+    const question = QUIZ[0];
+    const right = { choice: question.answer };
+    const wrong = { choice: (question.answer + 1) % 4 };
+
+    test("the fastest right answer gets the best reward", () => {
+        const moves = quizMoves(room(), question, [
+            answer(1, 9, right),
+            answer(2, 3, right),
+            answer(3, 1, wrong),
+        ]);
+        expect(moves).toEqual([REWARDS.correct, REWARDS.best, 0]);
+    });
+
+    test("no right answer, nobody moves", () => {
+        expect(quizMoves(room(), question, [answer(1, 1, wrong)])).toEqual([
+            0, 0, 0,
+        ]);
+    });
+});
+
+describe("commonMoves", () => {
+    test("teams are ranked by their card game points", () => {
+        const moves = commonMoves(room(), [
+            answer(1, 1, { most: "Bûche", least: "Huîtres" }),
+            answer(2, 2, { most: "bûches", least: "Foie gras" }),
+            answer(3, 3, { most: "Chocolat", least: "Huîtres" }),
+        ]);
+        // Team 1: majority (2) + most given "least" (0) = 2, team 2: 2 + unique (2) = 4, team 3: 0.
+        expect(moves).toEqual([REWARDS.correct, REWARDS.best, 0]);
+    });
+
+    test("rejected answers score nothing", () => {
+        const moves = commonMoves(room({ rejected: ["most:buche"] }), [
+            answer(1, 1, { most: "Bûche" }),
+            answer(2, 2, { most: "Bûche" }),
+        ]);
+        expect(moves).toEqual([0, 0, 0]);
+    });
+});
+
+describe("pawns", () => {
+    test("a pawn never goes back past the start", () => {
+        expect(moveTeam([2, 10], 1, -3)).toEqual([0, 10]);
+    });
+
+    test("two teams swap places", () => {
+        expect(swapTeams([4, 10, 7], 1, 3)).toEqual([7, 10, 4]);
+    });
+
+    test("equal distances share a rank", () => {
+        expect(teamRanking(room({ positions: [5, 9, 5] }))).toEqual([
+            { team: 2, position: 9, rank: 1 },
+            { team: 1, position: 5, rank: 2 },
+            { team: 3, position: 5, rank: 2 },
+        ]);
+    });
+});
+
+describe("gifts", () => {
+    const turn = 5;
+    const [ana, ben, cleo, dan] = [
+        player("ana", 1),
+        player("ben", 2),
+        player("cleo", 3, 6),
+        player("dan", 4),
+    ];
+    const players = [dan, cleo, ben, ana];
+
+    test("frozen gifts cannot be swapped", () => {
+        expect(swapGifts(ana, ben, turn)).toEqual({
+            players: ["ana", "ben"],
+            gifts: [2, 1],
+        });
+        expect(swapGifts(ana, cleo, turn).players).toEqual([]);
+        expect(swapGifts(ana, cleo, 7).players).toEqual(["ana", "cleo"]);
+    });
+
+    test("neighbours follow the joining order, skip frozen gifts and wrap", () => {
+        expect(neighbor(players, ben, "left", turn)?.id).toBe("dan");
+        expect(neighbor(players, ana, "right", turn)?.id).toBe("dan");
+        expect(neighbor(players, dan, "left", turn)?.id).toBe("ana");
+    });
+
+    test("rotation leaves frozen gifts in place", () => {
+        expect(rotateGifts(players, 1, turn)).toEqual({
+            players: ["ana", "ben", "dan"],
+            gifts: [4, 1, 2],
+        });
+    });
+
+    test("random swaps never pick oneself or a frozen gift", () => {
+        for (const value of [0, 0.5, 0.99]) {
+            const other = randomOther(players, ana, turn, () => value);
+            expect(["ben", "dan"]).toContain(other?.id);
+        }
+    });
+
+    test("freezing lasts full rounds of every team", () => {
+        expect(frozenUntil(room({ turn: 5 }), 3)).toBe(5 + 3 * 3);
+    });
+});
