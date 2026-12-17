@@ -24,6 +24,7 @@ import {
     restartBoardGame,
     rollDie,
     startBoardGame,
+    startMime,
     startQuestion,
     submitBoardAnswer,
 } from "@/lib/board";
@@ -33,7 +34,10 @@ import {
     choiceOrder,
     currentCommonCard,
     currentFateCard,
+    currentMime,
     currentQuiz,
+    mimeMoves,
+    nextMime,
     teamRanking,
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
@@ -69,6 +73,65 @@ function MyMoves({ steps, solo }: { steps: number; solo: boolean }) {
 }
 
 type Run = (action: () => Promise<unknown>) => Promise<boolean>;
+
+// Only the miming team's phones show the scene to act out.
+function MimeCard({ text, solo }: { text: string; solo: boolean }) {
+    return (
+        <div className="flex flex-col gap-2 rounded-2xl bg-olive p-5 text-ink">
+            <p>{solo ? "À vous de mimer :" : "À votre équipe de mimer :"}</p>
+            <h1 className="text-2xl font-bold text-balance">{text}</h1>
+            <p>
+                Sans parler et sans utiliser ce qu'il y a autour de vous.
+                {!solo && " Une seule personne de l'équipe mime."}
+            </p>
+        </div>
+    );
+}
+
+function MimeResult({
+    room,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    run: Run;
+    busy: boolean;
+}) {
+    const finders = room.positions
+        .map((_, i) => i + 1)
+        .filter((team) => team !== room.active_team);
+    const finish = (finder: number | null) =>
+        void run(() =>
+            nextTurn(
+                room,
+                finder === null
+                    ? null
+                    : addMoves(room.positions, mimeMoves(room, finder)),
+            ),
+        );
+    return (
+        <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-semibold">Qui a trouvé&nbsp;?</legend>
+            {finders.map((team) => (
+                <Button
+                    key={team}
+                    variant="secondary"
+                    pending={busy}
+                    onClick={() => finish(team)}
+                >
+                    <TeamName team={team} />
+                </Button>
+            ))}
+            <Button
+                variant="secondary"
+                pending={busy}
+                onClick={() => finish(null)}
+            >
+                Personne n&apos;a trouvé à temps
+            </Button>
+        </fieldset>
+    );
+}
 
 function JoinForm({
     room,
@@ -361,6 +424,13 @@ function HostControls({
                     >
                         Poser la question
                     </Button>
+                ) : space === "mime" ? (
+                    <Button
+                        pending={busy}
+                        onClick={() => void run(() => startMime(room))}
+                    >
+                        Lancer le chrono du mime
+                    </Button>
                 ) : space === "fate" ? (
                     <Button
                         pending={busy}
@@ -403,6 +473,9 @@ function HostControls({
                         ? "Avancer les pions et passer au tour suivant"
                         : "Tour suivant"}
                 </Button>
+            )}
+            {room.status === "mime" && (
+                <MimeResult room={room} run={run} busy={busy} />
             )}
             {room.status === "fate" && (
                 <FateControls
@@ -453,6 +526,10 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const activeTeam = room.active_team ?? 1;
     const space = activeSpace(room);
     const fate = currentFateCard(room);
+    const mime =
+        room.status === "landed" && space === "mime"
+            ? nextMime(room)
+            : currentMime(room);
 
     return (
         <BoardLabels room={room} players={players}>
@@ -533,6 +610,29 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         <strong>{space ? SPACE_LABELS[space] : ""}</strong>.
                     </p>
                 )}
+
+                {room.status === "mime" && (
+                    <>
+                        <div className="flex justify-center">
+                            <Countdown
+                                endsAt={room.round_ends_at}
+                                offset={offset}
+                                size="phone"
+                            />
+                        </div>
+                        {!myTurn && (
+                            <p className="text-xl">
+                                Devinez à voix haute ce que mime{" "}
+                                <TeamName team={activeTeam} />.
+                            </p>
+                        )}
+                    </>
+                )}
+
+                {(room.status === "landed" || room.status === "mime") &&
+                    space === "mime" &&
+                    mime &&
+                    myTurn && <MimeCard text={mime.text} solo={room.solo} />}
 
                 {room.status === "answering" && (
                     <>

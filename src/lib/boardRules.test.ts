@@ -1,10 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { QUIZ, REWARDS } from "@/data/board";
+import { BOARD, QUIZ, REWARDS } from "@/data/board";
 import {
     choiceOrder,
     commonColumnPoints,
     commonMoves,
     frozenUntil,
+    mimeMoves,
     moveTeam,
     neighbor,
     nextQuestionId,
@@ -200,5 +201,29 @@ describe("gifts", () => {
 
     test("freezing lasts full rounds of every team", () => {
         expect(frozenUntil(room({ turn: 5 }), 3)).toBe(5 + 3 * 3);
+    });
+});
+
+describe("mimeMoves", () => {
+    test("the miming team and the finder both move", () => {
+        expect(mimeMoves(room(), 3)).toEqual([
+            REWARDS.best,
+            0,
+            REWARDS.correct,
+        ]);
+    });
+
+    test("nobody moves when nobody finds", () => {
+        expect(mimeMoves(room(), null)).toEqual([0, 0, 0]);
+    });
+
+    test("the miming team cannot find its own mime", () => {
+        expect(mimeMoves(room(), 1)).toEqual([0, 0, 0]);
+    });
+});
+
+test("no kind of space comes twice in a row, the loop included", () => {
+    BOARD.forEach((kind, i) => {
+        expect(BOARD[(i + 1) % BOARD.length]).not.toBe(kind);
     });
 });

@@ -19,7 +19,7 @@ export default function Home() {
                             Un jeu de fêtes pour échanger des cadeaux
                         </p>
                         <div className="text-lg">
-                            <p>Deux types de jeu sur le plateau&nbsp;:</p>
+                            <p>Trois types de jeu sur le plateau&nbsp;:</p>
                             <ul className="list-disc pl-5 marker:text-accent">
                                 <li>
                                     <strong>Culture G</strong>, un quiz où la
@@ -28,6 +28,10 @@ export default function Home() {
                                 <li>
                                     <strong>Esprit commun</strong>, où il faut
                                     deviner ce que les autres vont répondre
+                                </li>
+                                <li>
+                                    <strong>Mime</strong>, où il faut faire
+                                    deviner une scène de Noël sans parler
                                 </li>
                             </ul>
                         </div>

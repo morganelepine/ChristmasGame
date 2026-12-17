@@ -22,6 +22,7 @@ const SPACE_STYLES: Record<SpaceKind, string> = {
     quiz: "bg-sky",
     common: "bg-yellow",
     fate: "bg-pink",
+    mime: "bg-olive",
 };
 
 // One illustration per space, by index (files in public/illustrations, already resized to 256 px).

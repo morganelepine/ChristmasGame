@@ -1,6 +1,7 @@
 import {
     COMMON_CARDS,
     FATE_CARDS,
+    MIMES,
     QUIZ,
     REWARDS,
     spaceAt,
@@ -59,6 +60,13 @@ export const currentCommonCard = (room: BoardRoom) =>
 
 export const nextFateCard = (room: BoardRoom) =>
     nth(FATE_CARDS, `${room.id}:fate`, room.turn);
+
+// Drawn before the timer starts, so the team can read it while the host gets ready.
+export const nextMime = (room: BoardRoom) =>
+    nth(MIMES, `${room.id}:mime`, room.round + 1);
+
+export const currentMime = (room: BoardRoom) =>
+    MIMES.find((card) => card.id === room.question_id);
 
 export const currentFateCard = (room: BoardRoom) =>
     FATE_CARDS.find((card) => card.id === room.fate_card);
@@ -133,6 +141,17 @@ export function commonMoves(room: BoardRoom, answers: BoardAnswer[]): number[] {
                 score === best ? REWARDS.best : REWARDS.correct;
         }
     }
+    return moves;
+}
+
+// The miming team scores only if someone finds; the finder scores too.
+export function mimeMoves(room: BoardRoom, finder: number | null): number[] {
+    const moves = noMoves(room);
+    if (finder === null || !room.active_team || finder === room.active_team) {
+        return moves;
+    }
+    moves[room.active_team - 1] = REWARDS.best;
+    moves[finder - 1] = REWARDS.correct;
     return moves;
 }
 

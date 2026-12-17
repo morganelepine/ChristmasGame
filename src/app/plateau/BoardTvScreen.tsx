@@ -10,7 +10,7 @@ import { Podium, PODIUM_CONFETTI_DELAY_MS } from "@/components/Podium";
 import { RoomQrCode } from "@/components/RoomQrCode";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { TextLink } from "@/components/TextLink";
-import { SPACE_LABELS, TEAMS } from "@/data/board";
+import { REWARDS, SPACE_LABELS, TEAMS } from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
@@ -432,6 +432,26 @@ function CenterPanel({
                     <p className="text-4xl">{fate.text}</p>
                 </div>
             ) : null;
+        case "mime":
+            return (
+                <div className="m-auto flex flex-col items-center gap-8 text-center">
+                    <div className="flex items-center gap-8">
+                        <h2 className="text-8xl font-bold">Mime !</h2>
+                        <Countdown
+                            endsAt={room.round_ends_at}
+                            offset={offset}
+                            size="tv"
+                        />
+                    </div>
+                    <p className="text-5xl">
+                        <TeamName team={team} /> mime.
+                    </p>
+                    <p className="text-3xl text-ink-muted">
+                        Trouvé à temps : +{REWARDS.best} cases pour qui mime, +
+                        {REWARDS.correct} pour qui trouve.
+                    </p>
+                </div>
+            );
         default:
             return null;
     }

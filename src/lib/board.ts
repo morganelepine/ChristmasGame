@@ -1,6 +1,7 @@
-import { BOARD } from "@/data/board";
+import { BOARD, MIME_SECONDS } from "@/data/board";
 import {
     nextFateCard,
+    nextMime,
     nextQuestionId,
     type GiftChange,
     type QuestionKind,
@@ -86,6 +87,14 @@ export const startQuestion = (room: BoardRoom, kind: QuestionKind) =>
         p_room_id: room.id,
         p_expected_round: room.round,
         p_question_id: nextQuestionId(room, kind),
+    });
+
+export const startMime = (room: BoardRoom) =>
+    rpc("board_start_mime", {
+        p_room_id: room.id,
+        p_expected_round: room.round,
+        p_question_id: nextMime(room).id,
+        p_seconds: MIME_SECONDS,
     });
 
 export async function submitBoardAnswer(

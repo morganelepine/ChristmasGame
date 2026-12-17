@@ -1,9 +1,10 @@
-import { REWARDS } from "@/data/board";
+import { MIME_SECONDS, REWARDS } from "@/data/board";
 import { GameRules, Steps, type Step } from "./HowToPlay";
 import boardCommon from "./screenshots/board-tv-common-reveal.webp";
 import boardFate from "./screenshots/board-tv-fate.webp";
 import boardLanded from "./screenshots/board-tv-landed.webp";
 import boardLobby from "./screenshots/board-tv-lobby.webp";
+import boardMime from "./screenshots/board-tv-mime.webp";
 import boardPodium from "./screenshots/board-tv-podium.webp";
 
 const STEPS: Step[] = [
@@ -21,9 +22,15 @@ const STEPS: Step[] = [
     },
     {
         title: "Toutes les équipes répondent",
-        text: `Sur une case Culture G ou Esprit commun, toutes les équipes répondent, pas seulement celle qui a lancé le dé. La meilleure avance de ${REWARDS.best} cases, les autres bonnes réponses de ${REWARDS.correct} case.`,
+        text: `Sur une case Culture G ou Esprit commun, tous·tes les joueur·euse·s répondent, pas seulement la personne ou l'équipe qui a lancé le dé. La meilleure avance de ${REWARDS.best} cases, les autres bonnes réponses de ${REWARDS.correct} case.`,
         image: boardCommon,
         alt: "Sur la TV : le plateau illustré et, au centre, les réponses des trois équipes à « Un objet dans la hotte du Père Noël » avec les cases gagnées.",
+    },
+    {
+        title: "Mimez sans un mot",
+        text: `Sur une case Mime, l'équipe qui a lancé le dé découvre une scène de Noël sur son téléphone et la mime. Si une autre équipe trouve en moins de ${MIME_SECONDS} secondes, l'équipe qui mime avance de ${REWARDS.best} cases et celle qui trouve de ${REWARDS.correct} case.`,
+        image: boardMime,
+        alt: "Sur la TV : « Mime ! » et le compte à rebours au centre du plateau : Lait de poule mime, les autres devinent à voix haute.",
     },
     {
         title: "Gare aux Coups du sort",

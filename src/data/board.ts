@@ -1,29 +1,55 @@
 import { CARDS } from "./cards";
 
-export type SpaceKind = "start" | "quiz" | "common" | "fate";
+export type SpaceKind = "start" | "quiz" | "common" | "fate" | "mime";
 
 export const SPACE_LABELS: Record<SpaceKind, string> = {
     start: "Départ",
     quiz: "Culture G",
     common: "Esprit commun",
     fate: "Coup du sort",
+    mime: "Mime",
+};
+
+const SPACE_LETTERS: Record<string, SpaceKind> = {
+    q: "quiz",
+    c: "common",
+    f: "fate",
+    m: "mime",
 };
 
 // Spread so that no kind comes twice in a row, the loop included.
 export const BOARD: SpaceKind[] = [
     "start",
-    ..."qcfqcqfcqcfqcqfcqcfqcqfcqcfqc"
+    ..."qcfqmqfcqcfqmqfcqcfmcqfcqcfmc"
         .split("")
-        .map((letter): SpaceKind =>
-            letter === "q" ? "quiz" : letter === "c" ? "common" : "fate",
-        ),
+        .map((letter) => SPACE_LETTERS[letter]),
 ];
 
 export const spaceAt = (position: number): SpaceKind =>
     BOARD[position % BOARD.length];
 
 // Cases gained after a game: relative ranking makes the teams play against each other.
-export const REWARDS = { best: 2, correct: 1, solo: 2 } as const;
+export const REWARDS = { best: 2, correct: 1 } as const;
+
+// A minute: the scenes below take longer to act out than a single word.
+export const MIME_SECONDS = 60;
+
+export type MimeCard = { id: string; text: string };
+
+export const MIMES: MimeCard[] = [
+    "Ouvrir un cadeau décevant en faisant semblant d'être ravi·e",
+    "Le Père Noël coincé dans la cheminée",
+    "Décorer un sapin qui tombe (sans utiliser le vrai sapin)",
+    "La construction d'un bonhomme de neige",
+    "La crèche",
+    "Démêler une guirlande lumineuse",
+    "Manger une part de bûche de trop",
+    "Un bonhomme de neige qui fond",
+    "L'ouverture d'un calendrier de l'Avent",
+    "La découverte des cadeaux sous le sapin le matin du 25 décembre",
+    "Un lutin à la chaîne de fabrication des jouets",
+    "Ouvrir une huître pour la première fois",
+].map((text, i) => ({ id: `mime-${i + 1}`, text }));
 
 // Colours of the illustrations, used as the pawn's ring; the name always goes with the colour.
 export const TEAMS = [
