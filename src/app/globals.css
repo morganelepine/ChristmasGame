@@ -3,13 +3,13 @@
 @theme {
     /* Palette of the "Cozy Christmas" illustrations. */
     --color-ink: #36211a;
-    /* Secondary text: 6.3:1 on cream. */
+    /* Secondary text: 7:1 on cream. */
     --color-ink-muted: #6b4a3e;
-    /* Red for text, links and focus rings: 4.9:1 on cream. */
+    /* Red for text, links and focus rings: 5.4:1 on cream. */
     --color-accent: #b83004;
     /* Buttons and the fate card: white text on it is 5.3:1. */
     --color-red: #c73505;
-    --color-cream: #f5e2dd;
+    --color-cream: #fbefeb;
     --color-paper: #fff8f4;
     --color-yellow: #f1ab24;
     --color-pink: #f582aa;

@@ -33,7 +33,7 @@ export function ZoomableImage({
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => dialogRef.current?.showModal()}
-                className={`block cursor-zoom-in overflow-hidden rounded-xl border border-ink/20 transition-colors hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${className}`}
+                className={`block cursor-zoom-in overflow-hidden rounded-xl shadow-xl ring-1 ring-ink/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent ${className}`}
             >
                 <span className="sr-only">Agrandir l&apos;image : </span>
                 <Image

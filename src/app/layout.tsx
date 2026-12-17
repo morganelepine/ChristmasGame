@@ -16,11 +16,11 @@ const londrinaSolid = Londrina_Solid({
 export const metadata: Metadata = {
     title: "Les Esprits de Noël",
     description:
-        "Un jeu d'ambiance pour les fêtes, à jouer avec son téléphone.",
+        "Un jeu de plateau pour les fêtes, à jouer sur la TV avec son téléphone et de vrais cadeaux.",
 };
 
 export const viewport: Viewport = {
-    themeColor: "#f5e2dd",
+    themeColor: "#fbefeb",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

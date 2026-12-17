@@ -1,57 +1,68 @@
 import { TextLink } from "@/components/TextLink";
-import { HowToPlay } from "./HowToPlay";
+import { BoardHowToPlay } from "./BoardHowToPlay";
 import { PlayLink } from "./PlayLink";
-import phoneCommon from "./screenshots/phone-common.webp";
-import tvQuestion from "./screenshots/tv-question-common.webp";
-import { ZoomableImage } from "./ZoomableImage";
+import { ScreenPair } from "./ScreenPair";
+import { SetupList } from "./SetupList";
+import boardPhone from "./screenshots/board-phone-landed.webp";
+import boardTv from "./screenshots/board-tv-quiz.webp";
 
 export default function Home() {
     return (
-        <main
-            data-unframed
-            className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20"
-        >
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20">
             <div className="flex flex-col gap-6 lg:gap-14">
                 <h1 className="text-6xl font-bold text-balance lg:text-center lg:text-8xl">
                     Les Esprits de Noël
                 </h1>
                 <div className="grid items-center gap-12 lg:grid-cols-[2fr_3fr] lg:gap-16">
                     <div className="flex flex-col items-start gap-6">
-                        <p className="text-2xl text-balance">
-                            Le jeu des fêtes où il faut deviner ce que les
-                            autres vont répondre.
+                        <p className="font-display text-4xl text-balance">
+                            Un jeu de fêtes pour échanger des cadeaux
                         </p>
-                        <PlayLink />
-                        <p className="text-lg text-ink-muted">
-                            Un grand écran (TV ou ordinateur) et un téléphone
-                            par personne. Pas de compte, rien à installer.
-                            Idéalement, soyez quatre ou plus.
-                        </p>
+                        <div className="text-lg">
+                            <p>Deux types de jeu sur le plateau&nbsp;:</p>
+                            <ul className="list-disc pl-5 marker:text-accent">
+                                <li>
+                                    <strong>Culture G</strong>, un quiz où la
+                                    réponse la plus rapide gagne
+                                </li>
+                                <li>
+                                    <strong>Esprit commun</strong>, où il faut
+                                    deviner ce que les autres vont répondre
+                                </li>
+                            </ul>
+                        </div>
+                        <PlayLink href="/plateau" />
+                        <SetupList players="En solo ou en équipes" />
                     </div>
-                    <div className="relative pr-6 pb-12">
-                        <ZoomableImage
-                            src={tvQuestion}
-                            alt="Sur la TV : la carte « Un dessert de Noël », le temps restant et les personnes qui ont déjà répondu."
-                            sizes="(min-width: 1024px) 640px, 100vw"
-                            loading="eager"
-                        />
-                        <ZoomableImage
-                            src={phoneCommon}
-                            alt="Sur un téléphone : les deux réponses à écrire, « Bûche » pour la plus citée et « Panettone » pour la moins citée."
-                            sizes="(min-width: 1024px) 160px, 25vw"
-                            loading="eager"
-                            className="absolute right-0 bottom-0 w-1/4"
-                            imageClassName="aspect-[5/8] object-cover object-top"
-                        />
-                    </div>
+                    <ScreenPair
+                        tv={boardTv}
+                        tvAlt="Sur la TV : le plateau illustré avec les pions des équipes et, au centre, une question Culture G à quatre choix."
+                        phone={boardPhone}
+                        phoneAlt="Sur un téléphone : le dé tombé sur 6 et la case Culture G où arrive l'équipe."
+                        eager
+                    />
                 </div>
             </div>
-            <HowToPlay />
-            <div className="flex flex-col items-center gap-6 border-t border-ink/15 pt-12 text-lg">
-                <PlayLink />
-                <TextLink href="/faq">
-                    Égalités, retards, réponses proches&nbsp;: la FAQ
+            <BoardHowToPlay />
+            <section
+                aria-labelledby="esprit-commun-title"
+                className="surface flex flex-col items-start gap-4 rounded-2xl p-8 text-lg"
+            >
+                <h2 id="esprit-commun-title" className="text-4xl font-bold">
+                    Envie de jouer uniquement à Esprit commun&nbsp;?
+                </h2>
+                <p>
+                    Sans plateau ni cadeaux&nbsp;: un jeu de cartes où chacun·e
+                    devine ce que les autres vont répondre, pour quatre
+                    personnes ou plus.
+                </p>
+                <TextLink href="/esprit-commun">
+                    Découvrir Esprit commun
                 </TextLink>
+            </section>
+            <div className="flex flex-col items-center gap-6 border-t border-ink/15 pt-12 text-lg">
+                <PlayLink href="/plateau" />
+                <TextLink href="/faq">Questions fréquentes</TextLink>
             </div>
         </main>
     );

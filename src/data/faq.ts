@@ -4,8 +4,8 @@ export type FaqEntry = {
     answer: string[];
 };
 
-// Keep in step with the rules in lib/scoring.ts, the limits in supabase/schema.sql
-// and the delays in hooks/usePresence.ts.
+// Keep in step with the rules in lib/scoring.ts, the limits in supabase/schema.sql,
+// the delays in hooks/usePresence.ts and the round options in app/plateau/BoardSettings.tsx.
 export const FAQ: { title: string; entries: FaqEntry[] }[] = [
     {
         title: "Avant de jouer",
@@ -132,6 +132,19 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Peut-on rejouer avec les mêmes personnes ?",
                 answer: [
                     "Oui. Après le classement final, l'hôte·sse touche « Rejouer » : les scores repartent à zéro et les cartes pas encore jouées passent en premier.",
+                ],
+            },
+        ],
+    },
+    {
+        title: "Le plateau de Noël",
+        entries: [
+            {
+                question: "Combien de tours choisir ?",
+                answer: [
+                    "Comptez environ 2 minutes par lancer de dé, un peu plus pour un Coup du sort, le temps d'échanger les cadeaux. Visez 20 à 25 lancers au total : en dessous, un seul bon ou mauvais lancer peut décider du gagnant ; au-dessus, la partie dépasse l'heure.",
+                    "Pour une partie d'environ 45 minutes : 8 tours à 3 en chacun pour soi, 4 tours à 5, 3 tours à 8, et 6 tours à 8 en équipes de 2.",
+                    "Pour une partie plus courte, d'environ 30 minutes : 6 tours à 3, 3 tours à 5, 2 tours à 8, et 4 tours à 8 en équipes de 2.",
                 ],
             },
         ],

@@ -1,13 +1,20 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { buttonClass } from "@/components/Button";
 
-export function PlayLink() {
+export function PlayLink({
+    href = "/jouer",
+    children = "Jouer",
+}: {
+    href?: string;
+    children?: ReactNode;
+}) {
     return (
         <Link
-            href="/jouer"
+            href={href}
             className={`${buttonClass("primary", "md")} inline-block min-w-48 text-center`}
         >
-            Jouer
+            {children}
         </Link>
     );
 }

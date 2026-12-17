@@ -35,7 +35,7 @@ Les parties de plus de 7 jours sont supprimées automatiquement chaque lundi (t�
 
 ## Le jeu de plateau (en cours de développement)
 
-Un second jeu, indépendant du jeu de cartes, pour 8 personnes au plus, en équipes (de 2 en général). Chaque personne apporte un vrai cadeau emballé ; à l'inscription, elle reçoit un numéro à coller dessus.
+Un second jeu, indépendant du jeu de cartes, pour 16 personnes au plus, en équipes (8 au plus, de 2 en général). Chaque personne apporte un vrai cadeau emballé ; à l'inscription, elle reçoit un numéro à coller dessus.
 
 - **Mode de jeu**, choisi par l'hôte·sse : en équipes, ou chacun pour soi (8 personnes au plus, un pion chacun·e). Dans les règles ci-dessous, une personne seule compte comme une équipe.
 - **Le plateau** est une boucle de cases, affichée sur la TV. Chaque équipe a son pion.

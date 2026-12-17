@@ -1,3 +1,4 @@
+import type { StaticImageData } from "next/image";
 import type { ReactNode } from "react";
 import { CARD_TYPE_LABELS, COLUMN_LABELS } from "@/data/cards";
 import phoneWho from "./screenshots/phone-who.webp";
@@ -13,7 +14,7 @@ const EXAMPLE = [
     { answer: "Nougat", count: 1, most: 0, least: 2 },
 ];
 
-const STEPS = [
+const STEPS: Step[] = [
     {
         title: "Créez la partie",
         text: "Le grand écran affiche un QR code. La première personne qui le scanne devient l'hôte·sse\u00a0: elle choisit les cartes et lance la partie.",
@@ -34,10 +35,68 @@ const STEPS = [
     },
 ];
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export type Step = {
+    title: string;
+    text: string;
+    image: StaticImageData;
+    alt: string;
+};
+
+export function Section({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) {
     return (
         <section className="flex flex-col gap-4">
-            <h2 className="text-4xl font-bold">{title}</h2>
+            <h3 className="text-3xl font-bold">{title}</h3>
+            {children}
+        </section>
+    );
+}
+
+export function Steps({ steps }: { steps: Step[] }) {
+    return (
+        <ol className="grid gap-10 md:grid-cols-3 md:gap-8">
+            {steps.map(({ title, text, image, alt }, index) => (
+                <li key={title} className="flex flex-col gap-3">
+                    <ZoomableImage
+                        src={image}
+                        alt={alt}
+                        sizes="(min-width: 768px) 33vw, 100vw"
+                    />
+                    <h4 className="font-display text-2xl font-bold">
+                        <span className="text-accent">{index + 1}.</span>{" "}
+                        {title}
+                    </h4>
+                    <p className="whitespace-pre-line">{text}</p>
+                </li>
+            ))}
+        </ol>
+    );
+}
+
+// A game's rules on the home page, with an anchor for the links at the top.
+export function GameRules({
+    id,
+    title,
+    children,
+}: {
+    id: string;
+    title: string;
+    children: ReactNode;
+}) {
+    return (
+        <section
+            id={id}
+            aria-labelledby={`${id}-title`}
+            className="flex scroll-mt-8 flex-col gap-12 text-lg"
+        >
+            <h2 id={`${id}-title`} className="text-5xl font-bold">
+                {title}
+            </h2>
             {children}
         </section>
     );
@@ -55,29 +114,13 @@ function Points({ value }: { value: number }) {
 
 export function HowToPlay() {
     return (
-        <div className="flex flex-col gap-16 text-lg md:gap-24">
-            <Section title="Comment jouer">
-                <ol className="grid gap-10 md:grid-cols-3 md:gap-8">
-                    {STEPS.map(({ title, text, image, alt }, index) => (
-                        <li key={title} className="flex flex-col gap-3">
-                            <ZoomableImage
-                                src={image}
-                                alt={alt}
-                                sizes="(min-width: 768px) 33vw, 100vw"
-                            />
-                            <h3 className="text-2xl font-bold">
-                                <span className="text-accent">
-                                    {index + 1}.
-                                </span>{" "}
-                                {title}
-                            </h3>
-                            <p>{text}</p>
-                        </li>
-                    ))}
-                </ol>
-            </Section>
+        <GameRules id="regles" title="Comment jouer ?">
+            <Steps steps={STEPS} />
 
-            <div className="grid gap-16 lg:grid-cols-2">
+            <p className="text-xl">
+                Les cartes posent deux types de questions&nbsp;:
+            </p>
+            <div className="-mt-6 grid gap-16 lg:grid-cols-2">
                 <Section title={CARD_TYPE_LABELS.common}>
                     <p>
                         Donnez deux réponses&nbsp;: celle que tout le monde va
@@ -159,6 +202,6 @@ export function HowToPlay() {
                     </div>
                 </Section>
             </div>
-        </div>
+        </GameRules>
     );
 }
