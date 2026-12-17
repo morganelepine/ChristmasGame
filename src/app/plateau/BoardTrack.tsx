@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BOARD, SPACE_LABELS, TEAMS, type SpaceKind } from "@/data/board";
+import { useTeamLabel } from "./shared";
 
 const COLUMNS = 10;
 const ROWS = BOARD.length / 2 - COLUMNS + 2;
@@ -23,7 +24,8 @@ const SPACE_STYLES: Record<SpaceKind, string> = {
 };
 
 export function TeamPawn({ team }: { team: number }) {
-    const { name, color } = TEAMS[team - 1];
+    const name = useTeamLabel()(team);
+    const { color } = TEAMS[team - 1];
     return (
         <span
             className="flex size-9 items-center justify-center rounded-full border-2 border-pine-950 font-display text-xl text-pine-950 shadow-lg"
@@ -42,6 +44,7 @@ type Props = {
 };
 
 export function BoardTrack({ positions, activeTeam, children }: Props) {
+    const label = useTeamLabel();
     return (
         <div
             className="grid h-full gap-1.5"
@@ -75,9 +78,7 @@ export function BoardTrack({ positions, activeTeam, children }: Props) {
                             </span>
                             {teams.length > 0 && (
                                 <span className="sr-only">
-                                    {teams
-                                        .map((team) => TEAMS[team - 1].name)
-                                        .join(", ")}
+                                    {teams.map(label).join(", ")}
                                 </span>
                             )}
                         </li>

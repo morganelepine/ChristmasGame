@@ -20,7 +20,7 @@ import {
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { BoardTrack, TeamPawn } from "./BoardTrack";
-import { roundMoves, TeamName } from "./shared";
+import { BoardLabels, roundMoves, TeamName, useTeamLabel } from "./shared";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -64,7 +64,9 @@ function TeamsAside({
             ))}
             {unplaced.length > 0 && (
                 <section className="flex flex-col gap-1">
-                    <h3 className="text-xl text-snow-300">Sans équipe</h3>
+                    <h3 className="text-xl text-snow-300">
+                        {room.solo ? "Joueur·euse·s" : "Sans équipe"}
+                    </h3>
                     <ul className="flex flex-col gap-1 text-lg">
                         {unplaced.map((player) => (
                             <GiftLine
@@ -113,8 +115,9 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
                             sur la page Plateau.
                         </p>
                         <p className="text-2xl text-snow-300">
-                            Choisissez votre équipe sur votre téléphone et
-                            collez votre numéro sur votre cadeau.
+                            {room.solo
+                                ? "Chacun pour soi : prenez le cadeau indiqué sur votre téléphone."
+                                : "Choisissez votre équipe sur votre téléphone et prenez le cadeau indiqué."}
                         </p>
                     </>
                 ) : (
@@ -155,13 +158,14 @@ function AnsweredTeams({
     room: BoardRoom;
     answers: BoardAnswer[];
 }) {
+    const label = useTeamLabel();
     return (
         <p className="mt-auto text-2xl" aria-live="polite">
             {room.positions
                 .map((_, i) => i + 1)
                 .map(
                     (team) =>
-                        `${TEAMS[team - 1].name} ${answers.some((answer) => answer.team === team) ? "✓" : "…"}`,
+                        `${label(team)} ${answers.some((answer) => answer.team === team) ? "✓" : "…"}`,
                 )
                 .join("   ")}
         </p>
@@ -177,6 +181,7 @@ function QuizPanel({
     answers: BoardAnswer[];
     offset: number;
 }) {
+    const label = useTeamLabel();
     const question = currentQuiz(room);
     if (!question) return null;
     const reveal = room.status === "reveal";
@@ -199,7 +204,7 @@ function QuizPanel({
                     const right = reveal && choice === question.answer;
                     const teams = answers
                         .filter((answer) => answer.choice === choice)
-                        .map((answer) => TEAMS[answer.team - 1].name);
+                        .map((answer) => label(answer.team));
                     return (
                         <li
                             key={choice}
@@ -287,8 +292,7 @@ function CommonPanel({
             ) : (
                 <>
                     <p className="text-3xl text-snow-300">
-                        Chaque équipe écrit la réponse la plus citée et la moins
-                        citée.
+                        Écrivez la réponse la plus citée et la moins citée.
                     </p>
                     <AnsweredTeams room={room} answers={answers} />
                 </>
@@ -314,7 +318,7 @@ function CenterPanel({
         case "rolling":
             return (
                 <p className="m-auto text-center text-6xl font-bold">
-                    Au tour de l&apos;équipe <TeamName team={team} /> :
+                    Au tour de <TeamName team={team} /> :
                     <br />
                     lancez le dé !
                 </p>
@@ -390,33 +394,36 @@ export function BoardTvScreen({ code }: { code: string }) {
     const totalTurns = room.rounds * room.positions.length;
 
     return (
-        <main className="flex h-dvh gap-8 overflow-hidden p-8">
-            {room.status === "lobby" ? (
-                <Lobby room={room} players={players} />
-            ) : room.status === "ended" ? (
-                <Ranking room={room} />
-            ) : (
-                <>
-                    <div className="flex min-w-0 flex-1 flex-col gap-3">
-                        <p className="text-xl text-snow-300">
-                            Partie {room.code} ~ lancer {room.turn}/{totalTurns}
-                        </p>
-                        <div className="min-h-0 flex-1">
-                            <BoardTrack
-                                positions={room.positions}
-                                activeTeam={room.active_team}
-                            >
-                                <CenterPanel
-                                    room={room}
-                                    answers={answers}
-                                    offset={offset}
-                                />
-                            </BoardTrack>
+        <BoardLabels room={room} players={players}>
+            <main className="flex h-dvh gap-8 overflow-hidden p-8">
+                {room.status === "lobby" ? (
+                    <Lobby room={room} players={players} />
+                ) : room.status === "ended" ? (
+                    <Ranking room={room} />
+                ) : (
+                    <>
+                        <div className="flex min-w-0 flex-1 flex-col gap-3">
+                            <p className="text-xl text-snow-300">
+                                Partie {room.code} ~ lancer {room.turn}/
+                                {totalTurns}
+                            </p>
+                            <div className="min-h-0 flex-1">
+                                <BoardTrack
+                                    positions={room.positions}
+                                    activeTeam={room.active_team}
+                                >
+                                    <CenterPanel
+                                        room={room}
+                                        answers={answers}
+                                        offset={offset}
+                                    />
+                                </BoardTrack>
+                            </div>
                         </div>
-                    </div>
-                    <TeamsAside room={room} players={players} />
-                </>
-            )}
-        </main>
+                        <TeamsAside room={room} players={players} />
+                    </>
+                )}
+            </main>
+        </BoardLabels>
     );
 }

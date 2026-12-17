@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { SelectField } from "@/components/SelectField";
-import { TEAMS } from "@/data/board";
 import { freezeGift, nextTurn, rollAgain, setGifts } from "@/lib/board";
 import {
     currentFateCard,
@@ -17,6 +16,7 @@ import {
     swapTeams,
 } from "@/lib/boardRules";
 import type { BoardPlayer, BoardRoom } from "@/lib/boardTypes";
+import { useTeamLabel } from "./shared";
 
 type Props = {
     room: BoardRoom;
@@ -31,6 +31,7 @@ const playerOption = (player: BoardPlayer) => ({
 });
 
 export function FateControls({ room, players, run, busy }: Props) {
+    const label = useTeamLabel();
     const card = currentFateCard(room);
     const team = room.active_team ?? 1;
     const turn = room.turn;
@@ -95,11 +96,11 @@ export function FateControls({ room, players, run, busy }: Props) {
     );
     const chooseTeam = (
         <SelectField
-            label="Quelle équipe ?"
+            label={room.solo ? "Qui ?" : "Quelle équipe ?"}
             value={targetTeam}
             options={otherTeams.map((other) => ({
                 value: other,
-                label: TEAMS[other - 1].name,
+                label: label(other),
             }))}
             onChange={setTargetTeam}
         />

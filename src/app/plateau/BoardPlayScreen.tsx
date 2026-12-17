@@ -21,6 +21,7 @@ import {
     nextTurn,
     restartBoardGame,
     rollDie,
+    setBoardMode,
     setBoardTimer,
     startBoardGame,
     startQuestion,
@@ -38,26 +39,35 @@ import {
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { randomNickname } from "@/lib/nicknames";
 import { FateControls } from "./FateControls";
-import { roundMoves, TeamName } from "./shared";
+import { BoardLabels, roundMoves, TeamName } from "./shared";
 
 // Up to 8 people: teams of 2 by default, but a team can have 1 to 4 members.
 const TEAM_CHOICES = 4;
 const ROUND_OPTIONS = [4, 6, 8, 10, 12].map((rounds) => ({
     value: rounds,
-    label: `${rounds} lancers par équipe`,
+    label: `${rounds} tours`,
 }));
 const TIMER_OPTIONS = [20, 30, 45, 60].map((seconds) => ({
     value: seconds,
     label: `${seconds} secondes`,
 }));
+const MODE_OPTIONS = [
+    { value: "teams", label: "En équipes" },
+    { value: "solo", label: "Chacun pour soi (8 au plus)" },
+];
 const LETTERS = ["A", "B", "C", "D"];
 const REVEAL_DELAY_MS = 1000;
 
-function MyMoves({ steps }: { steps: number }) {
-    if (steps === 0) return <>Votre équipe n&apos;avance pas cette fois.</>;
+function MyMoves({ steps, solo }: { steps: number; solo: boolean }) {
+    if (steps === 0)
+        return solo ? (
+            <>Vous n&apos;avancez pas cette fois.</>
+        ) : (
+            <>Votre équipe n&apos;avance pas cette fois.</>
+        );
     return (
         <>
-            Votre équipe avance de{" "}
+            {solo ? "Vous avancez de" : "Votre équipe avance de"}{" "}
             <strong className="text-gold-300">
                 {steps} case{steps > 1 ? "s" : ""}
             </strong>
@@ -133,14 +143,17 @@ function TeamPicker({
     run: Run;
     busy: boolean;
 }) {
-    // Teams in use plus one new team: no gap, so names don't change when the
-    // server renumbers the teams at the start.
+    // Teams in use plus one new team (2 at least): no gap, so names don't change
+    // when the server renumbers the teams at the start.
     const highest = Math.max(0, ...players.map((player) => player.team ?? 0));
-    const shown = Math.min(TEAM_CHOICES, highest + 1);
+    const shown = Math.min(
+        Math.max(TEAM_CHOICES, highest),
+        Math.max(2, highest + 1),
+    );
     return (
         <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-xl font-semibold">Votre équipe</legend>
-            {TEAMS.slice(0, shown).map(({ name, color }, i) => {
+            {TEAMS.slice(0, shown).map(({ name }, i) => {
                 const team = i + 1;
                 const members = players
                     .filter((player) => player.team === team)
@@ -155,7 +168,7 @@ function TeamPicker({
                         onClick={() => void run(() => chooseTeam(room, team))}
                         className="text-left"
                     >
-                        <span style={mine ? undefined : { color }}>{name}</span>
+                        {name}
                         {members.length > 0 && (
                             <span className="block text-sm font-normal">
                                 {members.join(", ")}
@@ -207,8 +220,12 @@ function QuizForm({
             ))}
             <p className="text-sm text-snow-300">
                 {ours
-                    ? "Réponse de l'équipe verrouillée."
-                    : "Une seule réponse par équipe, la plus rapide gagne 2 cases."}
+                    ? room.solo
+                        ? "Réponse verrouillée."
+                        : "Réponse de l'équipe verrouillée."
+                    : room.solo
+                      ? "Une seule réponse, la plus rapide gagne 2 cases."
+                      : "Une seule réponse par équipe, la plus rapide gagne 2 cases."}
             </p>
         </div>
     );
@@ -245,7 +262,9 @@ function CommonForm({
             {ours ? (
                 <div className="flex flex-col gap-2 rounded-2xl surface p-5">
                     <p className="font-semibold text-gold-300">
-                        Réponses de l&apos;équipe verrouillées
+                        {room.solo
+                            ? "Réponses verrouillées"
+                            : "Réponses de l'équipe verrouillées"}
                     </p>
                     <p>
                         {labels.most.title} :{" "}
@@ -273,11 +292,16 @@ function CommonForm({
                         maxLength={60}
                     />
                     <Button type="submit" pending={busy}>
-                        {busy ? "Envoi…" : "Valider pour l'équipe"}
+                        {busy
+                            ? "Envoi…"
+                            : room.solo
+                              ? "Valider mes réponses"
+                              : "Valider pour l'équipe"}
                     </Button>
                     <p className="text-sm text-snow-300">
-                        Mettez-vous d&apos;accord : une seule réponse par
-                        équipe, définitive.
+                        {room.solo
+                            ? "Une fois validées, les réponses sont définitives."
+                            : "Mettez-vous d'accord : une seule réponse par équipe, définitive."}
                     </p>
                 </form>
             )}
@@ -331,6 +355,15 @@ function HostControls({
             </h2>
             {room.status === "lobby" && (
                 <>
+                    <SelectField
+                        label="Mode de jeu"
+                        value={room.solo ? "solo" : "teams"}
+                        options={MODE_OPTIONS}
+                        pending={busy}
+                        onChange={(mode) =>
+                            void run(() => setBoardMode(room, mode === "solo"))
+                        }
+                    />
                     <SelectField
                         label="Durée de la partie"
                         value={rounds}
@@ -444,147 +477,160 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const fate = currentFateCard(room);
 
     return (
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
-            <p className="text-snow-300">
-                <strong className="text-snow-50">{me.name}</strong>
-                {me.team && (
-                    <>
-                        {" "}
-                        ~ équipe <TeamName team={me.team} />
-                    </>
-                )}{" "}
-                ~ cadeau <strong className="text-gold-300">n° {me.gift}</strong>
-            </p>
+        <BoardLabels room={room} players={players}>
+            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5">
+                <p className="text-snow-300">
+                    <strong className="text-snow-50">{me.name}</strong>
+                    {me.team && !room.solo && (
+                        <>
+                            {" "}
+                            ~ équipe <TeamName team={me.team} />
+                        </>
+                    )}{" "}
+                    ~ cadeau{" "}
+                    <strong className="text-gold-300">n° {me.gift}</strong>
+                </p>
 
-            {room.status === "lobby" && (
-                <>
-                    <p className="rounded-2xl surface p-5 text-lg">
-                        Collez le numéro{" "}
-                        <strong className="text-gold-300">{me.gift}</strong> sur
-                        votre cadeau.
+                {room.status === "lobby" && (
+                    <>
+                        <p className="rounded-2xl surface p-5 text-lg">
+                            Prenez le cadeau{" "}
+                            <strong className="text-gold-300">{me.gift}</strong>
+                            .
+                        </p>
+                        {room.solo ? (
+                            <p className="text-lg">
+                                Chacun pour soi : pas d&apos;équipe à choisir.
+                            </p>
+                        ) : (
+                            <TeamPicker
+                                room={room}
+                                me={me}
+                                players={players}
+                                run={run}
+                                busy={busy}
+                            />
+                        )}
+                    </>
+                )}
+
+                {room.status === "rolling" &&
+                    (myTurn ? (
+                        <Button
+                            pending={busy}
+                            onClick={() => void run(() => rollDie(room))}
+                            className="py-10 text-3xl"
+                        >
+                            Lancer le dé
+                        </Button>
+                    ) : (
+                        <p className="text-xl">
+                            Au tour de <TeamName team={activeTeam} /> de lancer
+                            le dé.
+                        </p>
+                    ))}
+
+                {room.status === "landed" && (
+                    <p className="text-xl">
+                        <TeamName team={activeTeam} /> fait {room.die} et tombe
+                        sur <strong>{space ? SPACE_LABELS[space] : ""}</strong>.
                     </p>
-                    <TeamPicker
+                )}
+
+                {room.status === "answering" && (
+                    <>
+                        <div className="flex justify-center">
+                            <Countdown
+                                endsAt={room.round_ends_at}
+                                offset={offset}
+                                size="phone"
+                            />
+                        </div>
+                        {space === "common" ? (
+                            <CommonForm
+                                key={room.round}
+                                room={room}
+                                me={me}
+                                answers={answers}
+                                run={run}
+                                busy={busy}
+                            />
+                        ) : (
+                            <QuizForm
+                                room={room}
+                                me={me}
+                                answers={answers}
+                                run={run}
+                                busy={busy}
+                            />
+                        )}
+                    </>
+                )}
+
+                {room.status === "reveal" && me.team && (
+                    <p className="rounded-2xl surface p-5 text-xl">
+                        <MyMoves
+                            steps={roundMoves(room, answers)[me.team - 1] ?? 0}
+                            solo={room.solo}
+                        />{" "}
+                        Le détail est sur la TV.
+                    </p>
+                )}
+
+                {room.status === "fate" && fate && (
+                    <div className="flex flex-col gap-2 rounded-2xl bg-berry-600 p-5 text-white">
+                        <p>
+                            Coup du sort pour <TeamName team={activeTeam} />
+                        </p>
+                        <h1 className="text-2xl font-bold">{fate.title}</h1>
+                        <p>{fate.text}</p>
+                    </div>
+                )}
+
+                {room.status === "ended" && (
+                    <>
+                        <h1 className="text-3xl font-bold">Classement final</h1>
+                        <ol className="flex flex-col gap-2 text-xl">
+                            {teamRanking(room).map(
+                                ({ team, position, rank }) => (
+                                    <li key={team}>
+                                        {rank}. <TeamName team={team} /> ~{" "}
+                                        {position} cases
+                                    </li>
+                                ),
+                            )}
+                        </ol>
+                        {isHost ? (
+                            <Button
+                                pending={busy}
+                                onClick={() =>
+                                    void run(() => restartBoardGame(room))
+                                }
+                            >
+                                Rejouer avec les mêmes joueur·euse·s
+                            </Button>
+                        ) : (
+                            <p className="text-snow-300">
+                                L&apos;hôte·sse peut relancer une partie.
+                            </p>
+                        )}
+                        <TextLink href="/plateau">Quitter la partie</TextLink>
+                    </>
+                )}
+
+                <ErrorMessage message={error} />
+
+                {isHost && room.status !== "ended" && (
+                    <HostControls
                         room={room}
-                        me={me}
                         players={players}
+                        answers={answers}
+                        offset={offset}
                         run={run}
                         busy={busy}
                     />
-                </>
-            )}
-
-            {room.status === "rolling" &&
-                (myTurn ? (
-                    <Button
-                        pending={busy}
-                        onClick={() => void run(() => rollDie(room))}
-                        className="py-10 text-3xl"
-                    >
-                        Lancer le dé
-                    </Button>
-                ) : (
-                    <p className="text-xl">
-                        Au tour de l&apos;équipe <TeamName team={activeTeam} />{" "}
-                        de lancer le dé.
-                    </p>
-                ))}
-
-            {room.status === "landed" && (
-                <p className="text-xl">
-                    <TeamName team={activeTeam} /> fait {room.die} et tombe sur{" "}
-                    <strong>{space ? SPACE_LABELS[space] : ""}</strong>.
-                </p>
-            )}
-
-            {room.status === "answering" && (
-                <>
-                    <div className="flex justify-center">
-                        <Countdown
-                            endsAt={room.round_ends_at}
-                            offset={offset}
-                            size="phone"
-                        />
-                    </div>
-                    {space === "common" ? (
-                        <CommonForm
-                            key={room.round}
-                            room={room}
-                            me={me}
-                            answers={answers}
-                            run={run}
-                            busy={busy}
-                        />
-                    ) : (
-                        <QuizForm
-                            room={room}
-                            me={me}
-                            answers={answers}
-                            run={run}
-                            busy={busy}
-                        />
-                    )}
-                </>
-            )}
-
-            {room.status === "reveal" && me.team && (
-                <p className="rounded-2xl surface p-5 text-xl">
-                    <MyMoves
-                        steps={roundMoves(room, answers)[me.team - 1] ?? 0}
-                    />{" "}
-                    Le détail est sur la TV.
-                </p>
-            )}
-
-            {room.status === "fate" && fate && (
-                <div className="flex flex-col gap-2 rounded-2xl bg-berry-600 p-5 text-white">
-                    {/* Plain name: team colours are unreadable on the red card. */}
-                    <p>Coup du sort pour {TEAMS[activeTeam - 1].name}</p>
-                    <h1 className="text-2xl font-bold">{fate.title}</h1>
-                    <p>{fate.text}</p>
-                </div>
-            )}
-
-            {room.status === "ended" && (
-                <>
-                    <h1 className="text-3xl font-bold">Classement final</h1>
-                    <ol className="flex flex-col gap-2 text-xl">
-                        {teamRanking(room).map(({ team, position, rank }) => (
-                            <li key={team}>
-                                {rank}. <TeamName team={team} /> ~ {position}{" "}
-                                cases
-                            </li>
-                        ))}
-                    </ol>
-                    {isHost ? (
-                        <Button
-                            pending={busy}
-                            onClick={() =>
-                                void run(() => restartBoardGame(room))
-                            }
-                        >
-                            Rejouer avec les mêmes joueur·euse·s
-                        </Button>
-                    ) : (
-                        <p className="text-snow-300">
-                            L&apos;hôte·sse peut relancer une partie.
-                        </p>
-                    )}
-                    <TextLink href="/plateau">Quitter la partie</TextLink>
-                </>
-            )}
-
-            <ErrorMessage message={error} />
-
-            {isHost && room.status !== "ended" && (
-                <HostControls
-                    room={room}
-                    players={players}
-                    answers={answers}
-                    offset={offset}
-                    run={run}
-                    busy={busy}
-                />
-            )}
-        </main>
+                )}
+            </main>
+        </BoardLabels>
     );
 }

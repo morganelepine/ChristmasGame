@@ -1,3 +1,6 @@
+"use client";
+
+import { createContext, use, type ReactNode } from "react";
 import { TEAMS } from "@/data/board";
 import {
     activeSpace,
@@ -5,15 +8,37 @@ import {
     currentQuiz,
     quizMoves,
 } from "@/lib/boardRules";
-import type { BoardAnswer, BoardRoom } from "@/lib/boardTypes";
+import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
+
+// Name shown for each pawn: the team name, or the player's name when everyone plays alone.
+const LabelsContext = createContext<string[]>(TEAMS.map((team) => team.name));
+
+export function BoardLabels({
+    room,
+    players,
+    children,
+}: {
+    room: BoardRoom;
+    players: BoardPlayer[];
+    children: ReactNode;
+}) {
+    const labels = TEAMS.map(
+        (team, i) =>
+            (room.solo &&
+                players.find((player) => player.team === i + 1)?.name) ||
+            team.name,
+    );
+    return <LabelsContext value={labels}>{children}</LabelsContext>;
+}
+
+export function useTeamLabel() {
+    const labels = use(LabelsContext);
+    return (team: number) => labels[team - 1];
+}
 
 export function TeamName({ team }: { team: number }) {
-    const { name, color } = TEAMS[team - 1];
-    return (
-        <strong className="font-semibold" style={{ color }}>
-            {name}
-        </strong>
-    );
+    const label = useTeamLabel();
+    return <strong className="font-semibold">{label(team)}</strong>;
 }
 
 // Cases won by each team on the question being revealed.

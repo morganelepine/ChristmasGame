@@ -37,6 +37,7 @@ Les parties de plus de 7 jours sont supprimées automatiquement chaque lundi (t�
 
 Un second jeu, indépendant du jeu de cartes, pour 8 personnes au plus, en équipes (de 2 en général). Chaque personne apporte un vrai cadeau emballé ; à l'inscription, elle reçoit un numéro à coller dessus.
 
+- **Mode de jeu**, choisi par l'hôte·sse : en équipes, ou chacun pour soi (8 personnes au plus, un pion chacun·e). Dans les règles ci-dessous, une personne seule compte comme une équipe.
 - **Le plateau** est une boucle de cases, affichée sur la TV. Chaque équipe a son pion.
 - **À tour de rôle**, une équipe lance le dé sur son téléphone (le tirage est fait par le serveur) et avance. La case où elle tombe décide du mini-jeu.
 - **Cases collectives** (Culture G, Esprit commun) : toutes les équipes jouent, avec une réponse par équipe. Le classement est relatif : la ou les meilleures équipes avancent de 2 cases, celles qui ont bon d'1 case, les autres restent sur place.
@@ -64,7 +65,7 @@ Prérequis : Node.js 22 ou plus récent, npm, un projet Supabase (l'offre gratui
     npm install
     ```
 
-2. Dans Supabase, activer **Authentication > Sign In / Providers > Allow anonymous sign-ins**, puis créer la base : ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Pour le jeu de plateau, faire de même ensuite avec [`006_board_game.sql`](supabase/migrations/006_board_game.sql), [`007_board_next_turn.sql`](supabase/migrations/007_board_next_turn.sql), [`008_board_team_gaps.sql`](supabase/migrations/008_board_team_gaps.sql) et [`009_board_restart.sql`](supabase/migrations/009_board_restart.sql).
+2. Dans Supabase, activer **Authentication > Sign In / Providers > Allow anonymous sign-ins**, puis créer la base : ouvrir **SQL Editor**, coller le contenu de [`supabase/schema.sql`](supabase/schema.sql) et cliquer sur **Run**. Pour le jeu de plateau, faire de même ensuite avec [`006_board_game.sql`](supabase/migrations/006_board_game.sql), [`007_board_next_turn.sql`](supabase/migrations/007_board_next_turn.sql), [`008_board_team_gaps.sql`](supabase/migrations/008_board_team_gaps.sql), [`009_board_restart.sql`](supabase/migrations/009_board_restart.sql) et [`010_board_solo.sql`](supabase/migrations/010_board_solo.sql).
 
 3. Copier `.env.example` en `.env` et le remplir avec les valeurs de **Project Settings > API** :
 

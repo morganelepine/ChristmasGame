@@ -13,7 +13,7 @@ export default function BoardHomePage() {
                     Le plateau de Noël
                 </h1>
                 <p className="text-lg text-snow-300">
-                    En équipes, avec un vrai cadeau chacun·e.
+                    Seul·e ou en équipes, avec un vrai cadeau chacun·e.
                 </p>
             </div>
             <BoardActions />

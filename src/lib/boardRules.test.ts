@@ -21,6 +21,7 @@ const room = (changes: Partial<BoardRoom> = {}): BoardRoom => ({
     code: "ABCD",
     status: "reveal",
     board_size: 30,
+    solo: false,
     rounds: 8,
     positions: [0, 0, 0],
     turn: 5,

@@ -67,6 +67,10 @@ export async function setBoardTimer(room: BoardRoom, seconds: number) {
     await update(room, "lobby", { timer_seconds: seconds });
 }
 
+export async function setBoardMode(room: BoardRoom, solo: boolean) {
+    await update(room, "lobby", { solo });
+}
+
 export const startBoardGame = (room: BoardRoom, rounds: number) =>
     rpc("board_start_game", { p_room_id: room.id, p_rounds: rounds });
 
