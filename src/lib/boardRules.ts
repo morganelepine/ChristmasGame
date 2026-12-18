@@ -9,6 +9,7 @@ import {
     MIMES,
     QUIZ,
     REWARDS,
+    WHO_CARDS,
     spaceAt,
     type ChallengeCard,
     type QuizQuestion,
@@ -50,20 +51,34 @@ export const teamCount = (room: BoardRoom) => room.positions.length;
 export const activeSpace = (room: BoardRoom) =>
     room.active_team ? spaceAt(room.positions[room.active_team - 1]) : null;
 
-export type QuestionKind = "quiz" | "common";
+export type QuestionKind = "quiz" | "common" | "who";
+
+const QUESTIONS: Record<QuestionKind, readonly { id: string }[]> = {
+    quiz: QUIZ,
+    common: COMMON_CARDS,
+    who: WHO_CARDS,
+};
 
 export const nextQuestionId = (room: BoardRoom, kind: QuestionKind) =>
-    nth<{ id: string }>(
-        kind === "quiz" ? QUIZ : COMMON_CARDS,
-        `${room.id}:${kind}`,
-        room.round + 1,
-    ).id;
+    nth(QUESTIONS[kind], `${room.id}:${kind}`, room.round + 1).id;
 
 export const currentQuiz = (room: BoardRoom) =>
     QUIZ.find((question) => question.id === room.question_id);
 
 export const currentCommonCard = (room: BoardRoom) =>
     COMMON_CARDS.find((card) => card.id === room.question_id);
+
+export const currentWhoCard = (room: BoardRoom) =>
+    WHO_CARDS.find((card) => card.id === room.question_id);
+
+// "Qui de nous ?" is voted by each person, the other questions by each team
+// (the server checks it the same way, from the card id).
+export const isPerPlayer = (room: BoardRoom) =>
+    room.question_id?.startsWith("who-") ?? false;
+
+// Answers expected before the votes close on their own.
+export const expectedAnswers = (room: BoardRoom, players: BoardPlayer[]) =>
+    isPerPlayer(room) ? players.length : room.positions.length;
 
 export const nextFateCard = (room: BoardRoom) =>
     nth(
@@ -140,36 +155,68 @@ export const teamAnswers = (answers: BoardAnswer[]): Answer[] =>
 const commonRound = (room: BoardRoom, answers: BoardAnswer[]) =>
     computeRound(teamAnswers(answers), room);
 
+export type ColumnScore = { points: number; rejected: boolean };
+
 // Points of each team in each column, indexed by team - 1 (the details shown on the TV).
 export function commonColumnPoints(
     room: BoardRoom,
     answers: BoardAnswer[],
-): Record<Column, number>[] {
-    const result = room.positions.map(() => ({ most: 0, least: 0 }));
+): Record<Column, ColumnScore>[] {
+    const none = { points: 0, rejected: false };
+    const result = room.positions.map(() => ({ most: none, least: none }));
     const round = commonRound(room, answers);
     for (const column of ["most", "least"] as const) {
         for (const group of round[column]) {
-            if (group.rejected) continue;
             for (const team of group.playerIds) {
-                result[Number(team) - 1][column] = group.points;
+                result[Number(team) - 1][column] = group.rejected
+                    ? { points: 0, rejected: true }
+                    : { points: group.points, rejected: false };
             }
         }
     }
     return result;
 }
 
+// Best score: best reward (ties included); any other score above 0: smaller reward.
+const rankMoves = (scores: number[]) => {
+    const best = Math.max(0, ...scores);
+    return scores.map((score) =>
+        score <= 0 ? 0 : score === best ? REWARDS.best : REWARDS.correct,
+    );
+};
+
 export function commonMoves(room: BoardRoom, answers: BoardAnswer[]): number[] {
     const { points } = commonRound(room, answers);
-    const best = Math.max(0, ...Object.values(points));
-    const moves = noMoves(room);
-    for (const [team, score] of Object.entries(points)) {
-        if (score > 0) {
-            moves[Number(team) - 1] =
-                score === best ? REWARDS.best : REWARDS.correct;
-        }
-    }
-    return moves;
+    return rankMoves(room.positions.map((_, i) => points[String(i + 1)] ?? 0));
 }
+
+// Votes scored as in the card game: each person scores by voting like the majority.
+export const whoRound = (answers: BoardAnswer[]) =>
+    computeRound(
+        answers.map((answer) => ({
+            id: answer.id,
+            room_id: answer.room_id,
+            round: answer.round,
+            player_id: answer.player_id,
+            most: answer.most,
+            least: answer.least,
+        })),
+        { merges: {}, rejected: [] },
+        "who",
+    );
+
+// Points of each team: the sum of its members' points.
+export function whoTeamPoints(room: BoardRoom, answers: BoardAnswer[]) {
+    const { points } = whoRound(answers);
+    const totals = noMoves(room);
+    for (const answer of answers) {
+        totals[answer.team - 1] += points[answer.player_id] ?? 0;
+    }
+    return totals;
+}
+
+export const whoMoves = (room: BoardRoom, answers: BoardAnswer[]) =>
+    rankMoves(whoTeamPoints(room, answers));
 
 // The miming team scores only if someone finds; the finder scores too.
 export function mimeMoves(room: BoardRoom, finder: number | null): number[] {

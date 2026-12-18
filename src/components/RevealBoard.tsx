@@ -5,6 +5,7 @@ import {
     type Review,
     type RoundResult,
 } from "@/lib/scoring";
+import { RejectedBadge } from "./RejectedBadge";
 import { Sparkles } from "./Sparkles";
 import { COLUMN_LABELS, type CardType } from "@/data/cards";
 import type { Answer, Player } from "@/lib/types";
@@ -53,12 +54,7 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
                 <p className="text-lg text-ink">{names}</p>
             </div>
             {group.rejected ? (
-                <span
-                    className="points-pop rounded-full bg-red px-4 py-1 text-xl font-semibold text-white"
-                    style={pointsDelay}
-                >
-                    Refusée
-                </span>
+                <RejectedBadge className="points-pop" style={pointsDelay} />
             ) : (
                 <span
                     className={`points-pop relative text-3xl font-bold tabular-nums ${group.points ? "text-accent" : "text-ink-muted"}`}

@@ -11,6 +11,7 @@ import {
     listMoves,
     mimeMoves,
     quizMoves,
+    whoMoves,
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 
@@ -65,6 +66,7 @@ export function roundMoves(
     if (space === "mime") return mimeMoves(room, result || null);
     if (space === "list") return listMoves(room, result);
     if (space === "common") return commonMoves(room, answers);
+    if (space === "who") return whoMoves(room, answers);
     const question = currentQuiz(room);
     return question
         ? quizMoves(room, question, answers)

@@ -125,7 +125,15 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Les votes sont-ils anonymes ?",
                 answer: [
-                    "Non. Le grand écran montre qui a voté pour qui, une fois que tout le monde a répondu ou que le temps est écoulé.",
+                    "Au jeu de cartes, non : le grand écran montre qui a voté pour qui, une fois que tout le monde a répondu ou que le temps est écoulé.",
+                    "Sur le plateau, le grand écran montre seulement le nombre de votes reçus par chaque prénom.",
+                ],
+            },
+            {
+                question: "Et sur le plateau ?",
+                answer: [
+                    "Chaque personne vote sur son téléphone, comme au jeu de cartes, même en équipes. Les points des membres d'une équipe s'additionnent.",
+                    `L'équipe qui a le plus de points avance de ${cases(REWARDS.best)}, les autres équipes qui ont marqué au moins un point de ${cases(REWARDS.correct)}. En cas d'égalité en tête, toutes les équipes concernées avancent de ${cases(REWARDS.best)}.`,
                 ],
             },
         ],
@@ -217,7 +225,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Que se passe-t-il à la fin du temps ?",
                 answer: [
                     "Seules les réponses validées comptent. Un texte écrit mais pas validé est perdu : il ne rapporte rien.",
-                    "Au jeu de cartes, vous pouvez valider en laissant une des deux réponses vide. Sur le plateau, les deux réponses d'Esprit commun sont obligatoires.",
+                    "Vous pouvez valider en laissant une des deux réponses vide : elle ne rapporte rien.",
                     "Si tout le monde a répondu avant (toutes les équipes, sur le plateau), on n'attend pas la fin du temps.",
                 ],
             },

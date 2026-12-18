@@ -25,6 +25,8 @@ import {
     swapGifts,
     swapTeams,
     teamRanking,
+    whoMoves,
+    whoTeamPoints,
 } from "./boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
 
@@ -100,6 +102,12 @@ describe("questions", () => {
     });
 });
 
+test("the roll-again card keeps the id the server checks (migration 018)", () => {
+    expect(
+        FATE_CARDS.find((card) => card.effect.kind === "rollAgain")?.id,
+    ).toBe("fate-14");
+});
+
 describe("nextFateCard", () => {
     const drawn = (gifts: boolean) =>
         FATE_CARDS.map((_, i) => nextFateCard(room({ gifts, turn: i + 1 })).id);
@@ -138,6 +146,44 @@ describe("quizMoves", () => {
     });
 });
 
+describe("whoMoves", () => {
+    // One vote per person: [team, most, least].
+    const votes = (list: [number, string, string][]) =>
+        list.map(([team, most, least], i) => ({
+            ...answer(team, i, { most, least }),
+            id: `vote-${i}`,
+            player_id: `voter-${i}`,
+        }));
+
+    test("members' points add up, then teams are ranked", () => {
+        const answers = votes([
+            [1, "Léa", "Tom"],
+            [1, "Léa", "Tom"],
+            [2, "Léa", "Zoé"],
+            [3, "Tom", "Zoé"],
+        ]);
+        // Léa has 3 votes (2 pts each), Tom 1 (0); in "least", Tom and Zoé tie at 2 (2 pts each).
+        expect(whoTeamPoints(room(), answers)).toEqual([8, 4, 2]);
+        expect(whoMoves(room(), answers)).toEqual([
+            REWARDS.best,
+            REWARDS.correct,
+            REWARDS.correct,
+        ]);
+    });
+
+    test("a team with no votes does not move", () => {
+        const answers = votes([
+            [1, "Léa", "Tom"],
+            [2, "Léa", "Tom"],
+        ]);
+        expect(whoMoves(room(), answers)).toEqual([
+            REWARDS.best,
+            REWARDS.best,
+            0,
+        ]);
+    });
+});
+
 describe("commonMoves", () => {
     test("teams are ranked by their card game points", () => {
         const moves = commonMoves(room(), [
@@ -155,10 +201,11 @@ describe("commonMoves", () => {
             answer(2, 2, { most: "bûches", least: "Foie gras" }),
             answer(3, 3, { most: "Chocolat", least: "Huîtres" }),
         ]);
+        const score = (points: number) => ({ points, rejected: false });
         expect(points).toEqual([
-            { most: 2, least: 0 },
-            { most: 2, least: 2 },
-            { most: 0, least: 0 },
+            { most: score(2), least: score(0) },
+            { most: score(2), least: score(2) },
+            { most: score(0), least: score(0) },
         ]);
     });
 
@@ -249,6 +296,15 @@ describe("mimeMoves", () => {
     test("the miming team cannot find its own mime", () => {
         expect(mimeMoves(room(), 1)).toEqual([0, 0, 0]);
     });
+});
+
+test("the board has the planned number of spaces of each kind", () => {
+    const count = (kind: string) => BOARD.filter((k) => k === kind).length;
+    expect(
+        ["quiz", "common", "fate", "mime", "list", "impostor", "who"].map(
+            count,
+        ),
+    ).toEqual([5, 5, 5, 4, 4, 3, 3]);
 });
 
 test("two spaces of the same kind are at least 5 apart, the loop included", () => {

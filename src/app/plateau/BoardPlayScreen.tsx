@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { Countdown } from "@/components/Countdown";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
+import { SelectField } from "@/components/SelectField";
 import { NameField } from "@/components/NameField";
 import { TextField } from "@/components/TextField";
 import { TextLink } from "@/components/TextLink";
@@ -33,6 +34,7 @@ import {
     submitBoardAnswer,
     updateBoardReview,
     transferBoardHost,
+    rollAgain,
 } from "@/lib/board";
 import {
     activeSpace,
@@ -44,6 +46,8 @@ import {
     currentImpostorCard,
     impostorOf,
     currentQuiz,
+    currentWhoCard,
+    expectedAnswers,
     nextChallenge,
     teamAnswers,
     teamRanking,
@@ -430,11 +434,7 @@ function CommonForm({
                         onChange={(event) => setLeast(event.target.value)}
                         maxLength={60}
                     />
-                    <Button
-                        type="submit"
-                        pending={busy}
-                        disabled={!most.trim() || !least.trim()}
-                    >
+                    <Button type="submit" pending={busy}>
                         {busy
                             ? "Envoi…"
                             : room.solo
@@ -445,6 +445,89 @@ function CommonForm({
                         {room.solo
                             ? "Une fois validées, les réponses sont définitives."
                             : "Mettez-vous d'accord : une seule réponse par équipe, définitive."}
+                    </p>
+                </form>
+            )}
+        </div>
+    );
+}
+
+// Everyone votes on their own phone, as in the card game: no team discussion here.
+function WhoForm({
+    room,
+    me,
+    players,
+    answers,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    me: BoardPlayer;
+    players: BoardPlayer[];
+    answers: BoardAnswer[];
+    run: Run;
+    busy: boolean;
+}) {
+    const [most, setMost] = useState("");
+    const [least, setLeast] = useState("");
+    const card = currentWhoCard(room);
+    const mine = answers.find((answer) => answer.player_id === me.id);
+    if (!card) return null;
+    const labels = COLUMN_LABELS.who;
+    const options = [
+        { value: "", label: "Choisir…" },
+        ...players
+            .map((player) => player.name)
+            .sort((a, b) => a.localeCompare(b, "fr"))
+            .map((name) => ({ value: name, label: name })),
+    ];
+
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        void run(() => submitBoardAnswer(room, me, { most, least }));
+    };
+
+    return (
+        <div className="flex flex-col gap-4">
+            <h1 className="text-3xl font-bold text-balance">{card.prompt}</h1>
+            {mine ? (
+                <div className="flex flex-col gap-2 rounded-2xl surface p-5">
+                    <p className="font-semibold text-accent">Vote enregistré</p>
+                    <p>
+                        {labels.most.title} : <strong>{mine.most}</strong>
+                    </p>
+                    <p>
+                        {labels.least.title} : <strong>{mine.least}</strong>
+                    </p>
+                </div>
+            ) : (
+                <form
+                    onSubmit={onSubmit}
+                    className="flex flex-col gap-4 text-left"
+                >
+                    <SelectField
+                        label={labels.most.title}
+                        hint={labels.most.hint}
+                        value={most}
+                        options={options}
+                        onChange={setMost}
+                    />
+                    <SelectField
+                        label={labels.least.title}
+                        hint={labels.least.hint}
+                        value={least}
+                        options={options}
+                        onChange={setLeast}
+                    />
+                    <Button
+                        type="submit"
+                        pending={busy}
+                        disabled={!most || !least}
+                    >
+                        {busy ? "Envoi…" : "Valider mon vote"}
+                    </Button>
+                    <p className="text-sm text-center text-ink-muted">
+                        Chacun·e vote pour soi, et votre vote est définitif.
                     </p>
                 </form>
             )}
@@ -470,7 +553,7 @@ function HostControls({
     myTurn: boolean;
 }) {
     const space = activeSpace(room);
-    const everyoneAnswered = answers.length >= room.positions.length;
+    const everyoneAnswered = answers.length >= expectedAnswers(room, players);
 
     // Answers are shown 1 s after every team has answered or after the time is up,
     // as in the card game's useAutoReveal (the 1 s leaves room for late answers).
@@ -494,7 +577,7 @@ function HostControls({
     useEffect(() => {
         if (room.status !== "landed") return;
         const start =
-            space === "quiz" || space === "common"
+            space === "quiz" || space === "common" || space === "who"
                 ? () => startQuestion(room, space)
                 : space === "list" || space === "impostor"
                   ? () => startChallenge(room, space)
@@ -858,7 +941,17 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 size="phone"
                             />
                         </div>
-                        {space === "common" ? (
+                        {space === "who" ? (
+                            <WhoForm
+                                key={room.round}
+                                room={room}
+                                me={me}
+                                players={players}
+                                answers={answers}
+                                run={run}
+                                busy={busy}
+                            />
+                        ) : space === "common" ? (
                             <CommonForm
                                 key={room.round}
                                 room={room}
@@ -909,6 +1002,18 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         <p>{fate.text}</p>
                     </div>
                 )}
+                {/* The host has the same button in FateControls. */}
+                {room.status === "fate" &&
+                    fate?.effect.kind === "rollAgain" &&
+                    myTurn &&
+                    !isHost && (
+                        <Button
+                            pending={busy}
+                            onClick={() => void run(() => rollAgain(room))}
+                        >
+                            Relancer le dé
+                        </Button>
+                    )}
 
                 {room.status === "ended" && (
                     <>

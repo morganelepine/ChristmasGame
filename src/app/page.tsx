@@ -19,7 +19,7 @@ export default function Home() {
                             ludique
                         </p>
                         <div className="text-lg">
-                            <p>Cinq types de jeu sur le plateau&nbsp;:</p>
+                            <p>Six types de jeu sur le plateau&nbsp;:</p>
                             <ul className="list-disc pl-5 marker:text-accent">
                                 <li>
                                     <strong>Culture G</strong> : trouver la
@@ -28,6 +28,10 @@ export default function Home() {
                                 <li>
                                     <strong>Esprit commun</strong> : deviner ce
                                     que les autres vont répondre
+                                </li>
+                                <li>
+                                    <strong>Qui de nous ?</strong> : désigner
+                                    qui ferait ça, comme la majorité
                                 </li>
                                 <li>
                                     <strong>Mime</strong> : faire deviner une

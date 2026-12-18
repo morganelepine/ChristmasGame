@@ -34,6 +34,9 @@ const STEPS: Step[] = [
                 Sur une case <Term>Culture G</Term> ou{" "}
                 <Term>Esprit commun</Term>, tous·tes les joueur·euse·s
                 répondent, pas seulement l&apos;équipe qui a lancé le dé.
+                {"\n"}Sur une case <Term>Qui de nous ?</Term>, chacun·e désigne
+                la personne la plus et la moins susceptible : on marque en
+                votant comme la majorité.
             </>
         ),
         image: boardCommon,

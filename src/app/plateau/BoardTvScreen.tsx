@@ -8,6 +8,7 @@ import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
 import { Podium, PODIUM_CONFETTI_DELAY_MS } from "@/components/Podium";
 import { RoomQrCode } from "@/components/RoomQrCode";
+import { RejectedBadge } from "@/components/RejectedBadge";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { TextLink } from "@/components/TextLink";
 import {
@@ -33,8 +34,13 @@ import {
     quizMoves,
     currentFateCard,
     currentQuiz,
+    currentWhoCard,
+    whoMoves,
+    whoRound,
+    whoTeamPoints,
     isFrozen,
     teamRanking,
+    type ColumnScore,
 } from "@/lib/boardRules";
 import { transferBoardHost } from "@/lib/board";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
@@ -89,9 +95,10 @@ function GiftList({
             ))}
             {unplaced.length > 0 && (
                 <section className="flex flex-col gap-1">
-                    <h3 className="text-xl text-ink-muted">
-                        {room.solo ? "Joueur·euse·s" : "Sans équipe"}
-                    </h3>
+                    {/* In solo mode the section title already says who is listed. */}
+                    {!room.solo && (
+                        <h3 className="text-xl text-ink-muted">Sans équipe</h3>
+                    )}
                     <ul className="flex flex-col gap-1 text-lg">
                         {unplaced.map((player) => (
                             <GiftLine
@@ -306,6 +313,27 @@ function Points({ value }: { value: number }) {
     );
 }
 
+// Refused answers look as in the card game: struck through, faded, "Refusée" instead of points.
+function CommonAnswerCell({
+    text,
+    score,
+}: {
+    text: string;
+    score?: ColumnScore;
+}) {
+    if (score?.rejected)
+        return (
+            <td className="opacity-60">
+                <span className="line-through">{text}</span> <RejectedBadge />
+            </td>
+        );
+    return (
+        <td>
+            {text || "—"} <Points value={score?.points ?? 0} />
+        </td>
+    );
+}
+
 function CommonResults({
     room,
     answers,
@@ -338,14 +366,14 @@ function CommonResults({
                             <td>
                                 <TeamName team={answer.team} />
                             </td>
-                            <td>
-                                {answer.most || "—"}{" "}
-                                <Points value={points?.most ?? 0} />
-                            </td>
-                            <td>
-                                {answer.least || "—"}{" "}
-                                <Points value={points?.least ?? 0} />
-                            </td>
+                            <CommonAnswerCell
+                                text={answer.most}
+                                score={points?.most}
+                            />
+                            <CommonAnswerCell
+                                text={answer.least}
+                                score={points?.least}
+                            />
                             <td>
                                 <Points value={steps} /> case
                                 {steps > 1 ? "s" : ""}
@@ -399,6 +427,116 @@ function CommonPanel({
                 </>
             )}
         </>
+    );
+}
+
+function WhoPanel({
+    room,
+    players,
+    answers,
+    offset,
+}: {
+    room: BoardRoom;
+    players: BoardPlayer[];
+    answers: BoardAnswer[];
+    offset: number;
+}) {
+    const card = currentWhoCard(room);
+    if (!card) return null;
+    const reveal = room.status === "reveal";
+    return (
+        <>
+            <div className="flex items-center justify-center gap-6">
+                <h2 className="text-6xl font-bold text-balance">
+                    {card.prompt}
+                </h2>
+                {!reveal && (
+                    <Countdown
+                        endsAt={room.round_ends_at}
+                        offset={offset}
+                        size="phone"
+                    />
+                )}
+            </div>
+            {reveal ? (
+                <WhoResults room={room} answers={answers} />
+            ) : (
+                <>
+                    <p className="text-3xl text-ink-muted">
+                        Chacun·e désigne le ou la plus susceptible et le ou la
+                        moins susceptible : votez comme la majorité.
+                    </p>
+                    <ul
+                        className="flex flex-wrap justify-center gap-3 text-2xl"
+                        aria-label="Votes"
+                    >
+                        {players.map((player) => {
+                            const done = answers.some(
+                                (answer) => answer.player_id === player.id,
+                            );
+                            return (
+                                <AnswerChip key={player.id} done={done}>
+                                    {player.name}
+                                    <span className="sr-only">
+                                        {done ? " : a voté" : " : réfléchit"}
+                                    </span>
+                                </AnswerChip>
+                            );
+                        })}
+                    </ul>
+                </>
+            )}
+        </>
+    );
+}
+
+// The names chosen in each column with their votes, then the cases of each team.
+function WhoResults({
+    room,
+    answers,
+}: {
+    room: BoardRoom;
+    answers: BoardAnswer[];
+}) {
+    const round = whoRound(answers);
+    const points = whoTeamPoints(room, answers);
+    const moves = whoMoves(room, answers);
+    return (
+        <div className="flex flex-col items-center gap-8 text-2xl">
+            <div className="grid grid-cols-2 gap-16">
+                {(["most", "least"] as const).map((column) => (
+                    <section key={column} className="flex flex-col gap-2">
+                        <h3 className="text-3xl text-accent">
+                            {COLUMN_LABELS.who[column].title}
+                        </h3>
+                        <ol className="flex flex-col gap-1">
+                            {round[column].map((group) => (
+                                <li key={group.key}>
+                                    <strong>{group.label}</strong>{" "}
+                                    <span className="text-ink-muted">
+                                        ({group.playerIds.length} vote
+                                        {group.playerIds.length > 1 ? "s" : ""})
+                                    </span>{" "}
+                                    <Points value={group.points} />
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                ))}
+            </div>
+            <ul className="flex flex-wrap justify-center gap-x-10 gap-y-2 text-3xl">
+                {room.positions.map((_, i) => (
+                    <li key={i}>
+                        <TeamName team={i + 1} />{" "}
+                        <span className="text-ink-muted">
+                            ({points[i]} pt{points[i] > 1 ? "s" : ""})
+                        </span>{" "}
+                        <Points value={moves[i]} />{" "}
+                        {moves[i] > 1 ? "cases" : "case"}
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }
 
@@ -519,6 +657,15 @@ function CenterPanel({
                         room={room}
                         answers={answers}
                         players={players}
+                    />
+                );
+            if (space === "who")
+                return (
+                    <WhoPanel
+                        room={room}
+                        players={players}
+                        answers={answers}
+                        offset={offset}
                     />
                 );
             return space === "common" ? (

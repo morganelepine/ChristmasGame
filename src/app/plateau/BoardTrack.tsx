@@ -21,6 +21,7 @@ const SPACE_STYLES: Record<SpaceKind, string> = {
     start: "bg-paper text-ink",
     quiz: "bg-sky text-ink",
     common: "bg-yellow text-ink",
+    who: "bg-pine text-white",
     fate: "bg-pink text-ink",
     mime: "bg-olive text-ink",
     list: "bg-lavender text-white",
@@ -30,8 +31,8 @@ const SPACE_STYLES: Record<SpaceKind, string> = {
 // One illustration per space, by index (files in public/illustrations, already resized to 256 px).
 // Ordered so that none sits on a background of its own main colour.
 const ILLUSTRATIONS = [
-    56, 44, 54, 13, 33, 5, 45, 48, 39, 34, 24, 6, 22, 1, 23, 35, 2, 28, 17, 12,
-    31, 20, 10, 40, 41, 27, 11, 29, 9, 47,
+    56, 44, 54, 13, 33, 5, 45, 29, 39, 34, 24, 6, 22, 1, 23, 35, 2, 28, 17, 12,
+    31, 20, 10, 40, 41, 27, 11, 48, 9, 47,
 ];
 
 const PAWN_MAX = "2.5rem";

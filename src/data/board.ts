@@ -1,12 +1,13 @@
 import { CARDS } from "./cards";
 
 export type SpaceKind =
-    "start" | "quiz" | "common" | "fate" | "mime" | "list" | "impostor";
+    "start" | "quiz" | "common" | "who" | "fate" | "mime" | "list" | "impostor";
 
 export const SPACE_LABELS: Record<SpaceKind, string> = {
     start: "Départ",
     quiz: "Culture G",
     common: "Esprit commun",
+    who: "Qui de nous ?",
     fate: "Coup du sort",
     mime: "Mime",
     list: "Cite 5",
@@ -16,16 +17,19 @@ export const SPACE_LABELS: Record<SpaceKind, string> = {
 const SPACE_LETTERS: Record<string, SpaceKind> = {
     q: "quiz",
     c: "common",
+    w: "who",
     f: "fate",
     m: "mime",
     l: "list",
     i: "impostor",
 };
 
-// Spread so that two spaces of the same kind are at least 5 apart, the loop included.
+// 5 Culture G, 5 Esprit commun, 5 Coups du sort, 4 Mime, 4 Cite 5, 3 Imposteur and
+// 3 Qui de nous ?, spread so that two spaces of the same kind are at least 5 apart,
+// the loop included.
 export const BOARD: SpaceKind[] = [
     "start",
-    ..."fclqmicfqmlcfqmicfqlmcfqilcmq"
+    ..."fclqmiwfqmlcfqmicfwlmcfqilcwq"
         .split("")
         .map((letter) => SPACE_LETTERS[letter]),
 ];
@@ -341,6 +345,7 @@ export const QUIZ: QuizQuestion[] = quiz.map((question, i) => ({
 }));
 
 export const COMMON_CARDS = CARDS.filter((card) => card.type === "common");
+export const WHO_CARDS = CARDS.filter((card) => card.type === "who");
 
 // "member": the card targets one person of the team that drew it, chosen by the team.
 export type FateEffect =

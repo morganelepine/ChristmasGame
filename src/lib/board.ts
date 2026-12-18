@@ -13,6 +13,7 @@ import {
     nextQuestionId,
     type GiftChange,
     type QuestionKind,
+    isPerPlayer,
 } from "./boardRules";
 import type { BoardPlayer, BoardRoom, BoardStatus } from "./boardTypes";
 import { GameError } from "./room";
@@ -131,13 +132,16 @@ export async function submitBoardAnswer(
             round: room.round,
             team: player.team,
             player_id: player.id,
+            per_player: isPerPlayer(room),
             ...("choice" in answer
                 ? { choice: answer.choice }
                 : { most: answer.most.trim(), least: answer.least.trim() }),
         });
     if (error) {
         fail(error, {
-            "23505": "Votre équipe a déjà répondu.",
+            "23505": isPerPlayer(room)
+                ? "Vous avez déjà voté."
+                : "Votre équipe a déjà répondu.",
             "42501": "Temps écoulé : la réponse n'a pas été enregistrée.",
         });
     }
@@ -179,8 +183,12 @@ export async function freezeGift(player: BoardPlayer, frozenUntil: number) {
     if (error) fail(error);
 }
 
+// "Rennes en forme": the team rolls again at once, from its own phone or the host's.
 export const rollAgain = (room: BoardRoom) =>
-    update(room, "fate", { status: "rolling", fate_card: null });
+    rpc("board_roll_again", {
+        p_room_id: room.id,
+        p_expected_turn: room.turn,
+    });
 
 // Cases won during this turn are added in the same server call that ends it.
 export const nextTurn = (room: BoardRoom, positions: number[] | null = null) =>

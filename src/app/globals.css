@@ -17,6 +17,8 @@
     /* Lighter than the illustrations' lavender: ink on it is 4.8:1. */
     --color-lavender: #9c86cf;
     --color-olive: #a39901;
+    /* Qui de nous ? spaces: white text on it is 6.3:1. */
+    --color-pine: #2f6b4f;
     --font-sans: var(--font-jost);
     --font-display: var(--font-londrina);
 }
