@@ -121,7 +121,7 @@ export function PlayScreen({ code }: { code: string }) {
     const { room, players, answers } = state;
 
     return (
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 text-center">
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
             <p aria-live="polite" className="sr-only">
                 {me ? announcementFor(room, me, players, answers) : ""}
             </p>

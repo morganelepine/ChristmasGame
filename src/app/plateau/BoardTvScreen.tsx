@@ -7,7 +7,6 @@ import { Confetti } from "@/components/Confetti";
 import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
 import { Podium, PODIUM_CONFETTI_DELAY_MS } from "@/components/Podium";
-import { ColorStrip } from "@/components/ColorStrip";
 import { RoomQrCode } from "@/components/RoomQrCode";
 import { RejectedBadge } from "@/components/RejectedBadge";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
@@ -176,7 +175,6 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
     const hostJoined = !!room.host_player_id;
     return (
         <div className="flex flex-1 items-center justify-center gap-20">
-            <ColorStrip className="fixed inset-x-0 top-0" />
             <RoomQrCode
                 code={room.code}
                 forHost={!hostJoined}
@@ -799,7 +797,14 @@ export function BoardTvScreen({ code }: { code: string }) {
 
     return (
         <BoardLabels room={room} players={players}>
-            <main className="flex h-dvh gap-8 overflow-hidden p-8">
+            {/* The board fills the screen: no site strip above it. */}
+            <main
+                data-no-strip={
+                    (room.status !== "lobby" && room.status !== "ended") ||
+                    undefined
+                }
+                className="flex h-dvh gap-8 overflow-hidden p-8"
+            >
                 {room.tv_user_id === state.userId && (
                     <div className="fixed bottom-6 left-6 z-20 max-w-xl">
                         <HostRescue

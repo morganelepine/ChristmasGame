@@ -97,9 +97,12 @@ export function GameRules({
         <section
             id={id}
             aria-labelledby={`${id}-title`}
-            className="flex scroll-mt-8 flex-col gap-12 text-lg"
+            className="flex scroll-mt-8 flex-col gap-8 lg:gap-12 text-lg"
         >
-            <h2 id={`${id}-title`} className="text-2xl lg:text-4xl">
+            <h2
+                id={`${id}-title`}
+                className="text-2xl lg:text-4xl text-center lg:text-left"
+            >
                 {title}
             </h2>
             {children}

@@ -760,7 +760,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const me = players.find((player) => player.user_id === state.userId);
     if (!me)
         return (
-            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 text-center">
+            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
                 <JoinForm room={room} players={players} />
             </main>
         );
@@ -781,7 +781,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
 
     return (
         <BoardLabels room={room} players={players}>
-            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 text-center">
+            <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
                 <p className="text-ink-muted">
                     <strong className="text-ink">{me.name}</strong>
                     {me.team && !room.solo && (

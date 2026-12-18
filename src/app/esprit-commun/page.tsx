@@ -17,7 +17,7 @@ export default function CommonGamePage() {
     return (
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20">
             <div className="flex flex-col gap-6">
-                <TextLink href="/">Les Esprits de Noël</TextLink>
+                <TextLink href="/">Accueil</TextLink>
                 <div className="grid items-center gap-12 lg:grid-cols-[2fr_3fr] lg:gap-16">
                     <div className="flex flex-col items-start gap-6">
                         <h1 className="text-6xl font-bold text-balance lg:text-7xl">
@@ -40,9 +40,8 @@ export default function CommonGamePage() {
                 </div>
             </div>
             <HowToPlay />
-            <div className="flex flex-col items-center gap-6 border-t border-ink/15 pt-12 text-lg">
+            <div className="flex flex-col items-center border-t border-ink/15 pt-12 text-lg">
                 <PlayLink />
-                <TextLink href="/faq">Questions fréquentes</TextLink>
             </div>
         </main>
     );

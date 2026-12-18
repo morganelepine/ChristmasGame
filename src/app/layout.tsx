@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Jost, Londrina_Solid } from "next/font/google";
+import { ColorStrip } from "@/components/ColorStrip";
 import "./globals.css";
 
 const jost = Jost({
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             className={`${jost.variable} ${londrinaSolid.variable} h-full antialiased`}
         >
             <body className="flex min-h-full flex-col font-sans">
+                <ColorStrip className="absolute inset-x-0 top-0" />
                 {children}
             </body>
         </html>

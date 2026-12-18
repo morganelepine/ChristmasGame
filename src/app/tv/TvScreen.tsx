@@ -6,7 +6,6 @@ import { ClaimRequests } from "@/components/ClaimRequests";
 import { currentCardType } from "@/data/cards";
 import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
-import { Garland } from "@/components/Garland";
 import { AnswerChip } from "@/components/AnswerChip";
 import { Confetti } from "@/components/Confetti";
 import {
@@ -86,7 +85,6 @@ export function TvScreen({ code }: { code: string }) {
 
     return (
         <main className="flex h-dvh flex-col gap-10 overflow-hidden px-12 pt-16 pb-[11vh]">
-            <Garland />
             <SoundToggle enabled={soundOn} onChange={setSoundOn} />
             {canControl && (
                 <div className="fixed bottom-6 left-6 z-10 flex max-w-xl flex-col gap-4">
