@@ -81,6 +81,19 @@ export const MIMES: ChallengeCard[] = [
     "La découverte des cadeaux sous le sapin le matin du 25 décembre",
     "Un lutin à la chaîne de fabrication des jouets",
     "Ouvrir une huître pour la première fois",
+    "Faire du patin à glace pour la première fois",
+    "Emballer un cadeau avec beaucoup trop de scotch",
+    "Un renne qui s'envole",
+    "Tirer une papillote et lire la blague",
+    "Une bataille de boules de neige",
+    "Glisser sur une plaque de verglas",
+    "Porter un sapin trop lourd jusqu'à la voiture",
+    "Tomber à ski dans la poudreuse",
+    "Écrire sa lettre au Père Noël",
+    "Découper la dinde",
+    "S'endormir sur le canapé après le repas de Noël",
+    "Enfiler un pull de Noël trop petit",
+    "Chanter dans une chorale de Noël",
 ].map((text, i) => ({ id: `mime-${i + 1}`, text }));
 
 export const LISTS: ChallengeCard[] = [
@@ -91,6 +104,19 @@ export const LISTS: ChallengeCard[] = [
     "mots qui riment avec SAPIN",
     "gourmandises de Noël",
     "choses qu'on emporte au ski",
+    "personnages de Noël",
+    "sports d'hiver",
+    "vêtements qui tiennent chaud",
+    "boissons chaudes",
+    "épices",
+    "animaux qui vivent dans le froid",
+    "jeux de société",
+    "choses rouges",
+    "desserts au chocolat",
+    "mots qui riment avec CADEAU",
+    "villes connues pour leur marché de Noël",
+    "fromages",
+    "choses qui brillent",
 ].map((theme, i) => ({
     id: `list-${i + 1}`,
     text: `Cite ${LIST_TARGET} ${theme}`,
@@ -125,6 +151,21 @@ export const IMPOSTORS: ImpostorCard[] = [
     ["Lutin", "Elfe"],
     ["Patins", "Skis"],
     ["Dinde", "Chapon"],
+    ["Bûche", "Galette des rois"],
+    ["Champagne", "Cidre"],
+    ["Foie gras", "Saumon fumé"],
+    ["Huîtres", "Moules"],
+    ["Bonnet", "Écharpe"],
+    ["Marché de Noël", "Fête foraine"],
+    ["Calendrier de l'Avent", "Boîte de chocolats"],
+    ["Étoile", "Ange"],
+    ["Chocolat chaud", "Vin chaud"],
+    ["Pain d'épices", "Spéculoos"],
+    ["Cheminée", "Radiateur"],
+    ["Renne", "Élan"],
+    ["Crèche", "Maison de poupée"],
+    ["Papier cadeau", "Sac cadeau"],
+    ["Marrons glacés", "Pâtes de fruits"],
 ].map(([text, decoy], i) => ({ id: `impostor-${i + 1}`, text, decoy }));
 
 // Colours of the illustrations, used as the pawn's ring; the name always goes with the colour.
@@ -136,6 +177,7 @@ export const TEAMS = [
     { name: "Étoile filante", color: "#4588e6" },
     { name: "Papier cadeau", color: "#f582aa" },
     { name: "Marrons glacés", color: "#5e2a18" },
+    { name: "Pull de Noël", color: "#2f6b4f" },
 ] as const;
 
 export type QuizQuestion = {
@@ -365,6 +407,111 @@ const quiz: Omit<QuizQuestion, "id">[] = [
             "Le cheesecake",
         ],
         answer: 1,
+    },
+    {
+        prompt: "Quel jour fête-t-on traditionnellement l'Épiphanie ?",
+        choices: [
+            "Le 25 décembre",
+            "Le 1er janvier",
+            "Le 6 janvier",
+            "Le 2 février",
+        ],
+        answer: 2,
+    },
+    {
+        prompt: "Que cache-t-on dans une galette des rois ?",
+        choices: ["Une fève", "Une pièce", "Une amande entière", "Une bague"],
+        answer: 0,
+    },
+    {
+        prompt: "Quelle ville accueille l'un des plus anciens marchés de Noël de France, depuis 1570 ?",
+        choices: ["Lyon", "Strasbourg", "Lille", "Colmar"],
+        answer: 1,
+    },
+    {
+        prompt: "Dans quelle ville d'Alsace trouve-t-on la plus ancienne mention écrite d'un sapin de Noël, en 1521 ?",
+        choices: ["Sélestat", "Colmar", "Mulhouse", "Haguenau"],
+        answer: 0,
+    },
+    {
+        prompt: "Comment appelle-t-on la femme du Père Noël dans les pays anglophones ?",
+        choices: ["Mrs. Claus", "Lady Christmas", "Mrs. Frost", "Mother Holly"],
+        answer: 0,
+    },
+    {
+        prompt: "Quel film d'animation imaginé par Tim Burton mélange Halloween et Noël ?",
+        choices: [
+            "Les Noces funèbres",
+            "L'Étrange Noël de monsieur Jack",
+            "Frankenweenie",
+            "Coraline",
+        ],
+        answer: 1,
+    },
+    {
+        prompt: "Dans « Love Actually », quelle chanson le chanteur Billy Mack reprend-il en version Noël ?",
+        choices: ["Love Is All Around", "My Way", "Yesterday", "Imagine"],
+        answer: 0,
+    },
+    {
+        prompt: "Quel pays offre chaque année le sapin de Trafalgar Square, à Londres ?",
+        choices: ["La Suède", "La Norvège", "Le Danemark", "La Finlande"],
+        answer: 1,
+    },
+    {
+        prompt: "Dans quel pays se trouve le « village du Père Noël » de Rovaniemi ?",
+        choices: ["La Norvège", "La Suède", "La Finlande", "L'Islande"],
+        answer: 2,
+    },
+    {
+        prompt: "Quelle friandise de Noël a la forme d'une canne rayée de rouge et de blanc ?",
+        choices: [
+            "Le sucre d'orge",
+            "La guimauve",
+            "Le nougat",
+            "La papillote",
+        ],
+        answer: 0,
+    },
+    {
+        prompt: "Combien de cases compte un calendrier de l'Avent classique ?",
+        choices: ["12", "24", "25", "31"],
+        answer: 1,
+    },
+    {
+        prompt: "Comment s'appelle le saint Nicolas néerlandais, qui arrive en bateau ?",
+        choices: ["Sinterklaas", "Joulupukki", "Ded Moroz", "Befana"],
+        answer: 0,
+    },
+    {
+        prompt: "En Islande, combien de « garçons de Noël » rendent visite aux enfants ?",
+        choices: ["3", "7", "13", "24"],
+        answer: 2,
+    },
+    {
+        prompt: "Quel compositeur a écrit « Minuit, chrétiens » ?",
+        choices: [
+            "Adolphe Adam",
+            "Georges Bizet",
+            "Charles Gounod",
+            "Hector Berlioz",
+        ],
+        answer: 0,
+    },
+    {
+        prompt: "Dans quel pays a été écrit « Jingle Bells » ?",
+        choices: [
+            "Au Royaume-Uni",
+            "Aux États-Unis",
+            "Au Canada",
+            "En Irlande",
+        ],
+        answer: 1,
+    },
+    {
+        prompt: "Que veut dire le mot latin natalis, qui a donné « Noël » ?",
+        choices: ["Naissance", "Lumière", "Hiver", "Fête"],
+        answer: 0,
     },
 ];
 

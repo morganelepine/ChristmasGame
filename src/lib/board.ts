@@ -34,10 +34,19 @@ const update = (
             .eq("turn", room.turn),
     );
 
-export async function createBoardRoom(): Promise<BoardRoom> {
+export async function createBoardRoom(
+    game: BoardRoom["game"] = "board",
+): Promise<BoardRoom> {
     await ensureUserId();
-    return rpc<BoardRoom>("board_create_room", { p_board_size: BOARD.length });
+    return rpc<BoardRoom>("board_create_room", {
+        p_board_size: BOARD.length,
+        p_game: game,
+    });
 }
+
+// Single games: the chosen cards, already in play order.
+export const setBoardDeck = (room: BoardRoom, deck: string[]) =>
+    update(room, "lobby", { deck });
 
 export const joinBoardRoom = (roomId: string, name: string) =>
     rpc<BoardPlayer>(
@@ -85,7 +94,7 @@ export const startChallenge = (room: BoardRoom, kind: ChallengeKind) =>
     rpc("board_start_mime", {
         p_room_id: room.id,
         p_expected_round: room.round,
-        p_question_id: nextChallenge(room, kind).id,
+        p_question_id: nextChallenge(room, kind)?.id,
         p_seconds: CHALLENGE_SECONDS[kind],
     });
 
@@ -175,8 +184,18 @@ export const transferBoardHost = (room: BoardRoom, playerId: string) =>
     );
 
 // Back to the lobby with the same players and teams; gifts stay where they are.
-export const restartBoardGame = (room: BoardRoom) =>
-    rpc("board_restart_game", { p_room_id: room.id });
+// Without the board, deck: the new cards, drawn as in the card games.
+export async function restartBoardGame(room: BoardRoom, deck?: string[]) {
+    await rpc("board_restart_game", { p_room_id: room.id });
+    if (deck)
+        await execute(
+            getSupabase()
+                .from("board_rooms")
+                .update({ deck })
+                .eq("id", room.id)
+                .eq("status", "lobby"),
+        );
+}
 
 export async function endBoardGame(room: BoardRoom) {
     await update(room, room.status, { status: "ended" });

@@ -1,4 +1,4 @@
 import { roomPage } from "../../roomPage";
 import { TvScreen } from "../TvScreen";
 
-export default roomPage(null, TvScreen);
+export default roomPage(TvScreen);

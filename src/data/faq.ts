@@ -29,7 +29,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "À combien peut-on jouer ?",
                 answer: [
                     "Idéalement à quatre ou plus. À deux ou trois, les réponses se recoupent peu et les égalités sont fréquentes.",
-                    "Une partie d'Esprit commun ou de Qui de nous ? accepte jusqu'à 20 personnes. Le plateau de Noël en accepte 16 : jusqu'à 8 équipes, ou 8 personnes en chacun pour soi.",
+                    "Une partie d'Esprit commun ou de Qui de nous ? accepte jusqu'à 20 personnes. Culture G, Mime, Cite 5 et Imposteur, joués sans plateau, en acceptent 16. Le plateau de Noël en accepte 16 : jusqu'à 8 équipes, ou 8 personnes en chacun pour soi.",
                 ],
             },
             {

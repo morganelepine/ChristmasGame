@@ -15,7 +15,12 @@ import {
     type QuizQuestion,
 } from "@/data/board";
 import { computeRound, type Column } from "./scoring";
-import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
+import type {
+    BoardAnswer,
+    BoardPlayer,
+    BoardRoom,
+    SingleBoardGame,
+} from "./boardTypes";
 import { allAnswered, type IsAbsent } from "./answered";
 import { shuffle } from "./random";
 import type { Answer } from "./types";
@@ -43,8 +48,24 @@ const nth = <T>(items: readonly T[], seed: string, index: number): T =>
 
 export const teamCount = (room: BoardRoom) => room.positions.length;
 
+export const isSingleGame = (room: BoardRoom) => room.game !== "board";
+
 export const activeSpace = (room: BoardRoom) =>
-    room.active_team ? spaceAt(room.positions[room.active_team - 1]) : null;
+    room.game !== "board"
+        ? room.game
+        : room.active_team
+          ? spaceAt(room.positions[room.active_team - 1])
+          : null;
+
+// Without the board, the host's selection is played in order.
+const nextFrom = <T extends { id: string }>(
+    room: BoardRoom,
+    items: readonly T[],
+    seed: string,
+): T | undefined =>
+    isSingleGame(room)
+        ? items.find((item) => item.id === room.deck[room.round])
+        : nth(items, seed, room.round + 1);
 
 export type QuestionKind = "quiz" | "common" | "who";
 
@@ -55,7 +76,7 @@ const QUESTIONS: Record<QuestionKind, readonly { id: string }[]> = {
 };
 
 export const nextQuestionId = (room: BoardRoom, kind: QuestionKind) =>
-    nth(QUESTIONS[kind], `${room.id}:${kind}`, room.round + 1).id;
+    nextFrom(room, QUESTIONS[kind], `${room.id}:${kind}`)?.id;
 
 export const currentQuiz = (room: BoardRoom) =>
     QUIZ.find((question) => question.id === room.question_id);
@@ -112,9 +133,13 @@ const CHALLENGES = {
 // The card type of each kind: Imposteur cards also carry the decoy word.
 type ChallengeOf<K extends ChallengeKind> = (typeof CHALLENGES)[K][number];
 
+// Cards of a game played without the board, for the host's selection.
+export const cardIdsOf = (game: SingleBoardGame) =>
+    (game === "quiz" ? QUIZ : CHALLENGES[game]).map((card) => card.id);
+
 // Drawn before the timer starts, so a mime can be read while the host gets ready.
 export const nextChallenge = (room: BoardRoom, kind: ChallengeKind) =>
-    nth(CHALLENGES[kind], `${room.id}:${kind}`, room.round + 1);
+    nextFrom(room, CHALLENGES[kind], `${room.id}:${kind}`);
 
 export const currentChallenge = <K extends ChallengeKind>(
     room: BoardRoom,

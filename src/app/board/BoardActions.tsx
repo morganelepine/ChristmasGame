@@ -2,13 +2,21 @@
 
 import { GameActions } from "@/components/GameActions";
 import { createBoardRoom } from "@/lib/board";
+import type { BoardRoom } from "@/lib/boardTypes";
 
-export function BoardActions({ siteHost }: { siteHost: string }) {
+// Also used by Culture G, Mime, Cite 5 and Imposteur, played without the board.
+export function BoardActions({
+    game = "board",
+    siteHost,
+}: {
+    game?: BoardRoom["game"];
+    siteHost: string;
+}) {
     return (
         <GameActions
-            game="board"
+            game={game}
             siteHost={siteHost}
-            create={createBoardRoom}
+            create={() => createBoardRoom(game)}
         />
     );
 }

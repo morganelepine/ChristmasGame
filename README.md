@@ -1,6 +1,6 @@
 # Les Esprits de Noël
 
-Des jeux d'ambiance de Noël qui se jouent à plusieurs : la TV (ou un ordinateur) affiche le jeu, chacun·e joue sur son téléphone. Le jeu de plateau peut, en option, faire circuler de vrais cadeaux ; les jeux de cartes Esprit commun et Qui de nous ? se jouent seuls, sans plateau ni cadeaux.
+Des jeux d'ambiance de Noël qui se jouent à plusieurs : la TV (ou un ordinateur) affiche le jeu, chacun·e joue sur son téléphone. Le jeu de plateau peut, en option, faire circuler de vrais cadeaux ; chacun de ses six types de jeu se joue aussi seul, sans plateau ni cadeaux.
 
 ## Les jeux de cartes (Esprit commun, Qui de nous ?)
 
@@ -32,6 +32,10 @@ L'hôte·sse peut **donner son rôle** à un·e autre joueur·euse à tout momen
 Une page fermée par erreur se rouvre depuis « Jouer » (« Reprendre la partie ») : le téléphone retrouve automatiquement son·a joueur·euse. Depuis un autre navigateur, le formulaire d'inscription permet de reprendre son nom (seul·e·s les joueur·euse·s déconnecté·e·s sont proposé·e·s), avec l'accord de l'hôte·sse. Pendant la partie, le code reste affiché au-dessus de la question sur la TV.
 
 Les parties de plus de 7 jours sont supprimées automatiquement chaque lundi (tâche `pg_cron` `delete-old-rooms`).
+
+## Les jeux sans plateau (Culture G, Mime, Cite 5, Imposteur)
+
+Les autres cases du plateau se jouent aussi seules, sur le moteur du plateau (`board_rooms`, `/board/tv`, `/board/play`) avec `board_rooms.game` à `quiz`, `mime`, `list` ou `impostor` : chacun pour soi (16 personnes au plus), ni dé ni Coup du sort. L'hôte·sse choisit un nombre de cartes, tirées au hasard en commençant par celles jamais jouées sur son téléphone (`board_rooms.deck`, jouées dans l'ordre) : une liste à cocher dévoilerait les mimes, les mots et les questions. `positions` sert de score (en points), et la partie s'arrête après la dernière carte. Mime et Cite 5 se jouent à tour de rôle. Règles sur `/culture-g`, `/mime`, `/cite-5` et `/imposteur`, parties sur `…/jouer`.
 
 ## Le jeu de plateau
 

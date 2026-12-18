@@ -5,8 +5,16 @@ import { PENDING_CLASS } from "@/components/Button";
 import { HostSetupFrame } from "@/components/HostSetupFrame";
 import { SelectField } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
-import { chooseTeam, joinBoardRoom, setBoardSettings } from "@/lib/board";
-import type { BoardPlayer, BoardRoom } from "@/lib/boardTypes";
+import { usePlayedCards, type PlayedCards } from "@/hooks/usePlayedCards";
+import {
+    chooseTeam,
+    joinBoardRoom,
+    setBoardDeck,
+    setBoardSettings,
+} from "@/lib/board";
+import { cardIdsOf } from "@/lib/boardRules";
+import type { BoardPlayer, BoardRoom, SingleBoardGame } from "@/lib/boardTypes";
+import { drawDeck } from "@/lib/random";
 
 const MODE_OPTIONS = [
     { value: "teams", label: "En équipes" },
@@ -103,7 +111,141 @@ export const saveBoardSettings = (
 // Each group of fields in its own box: name and game settings (also in the lobby).
 export const PANEL_CLASS = "rounded-2xl surface p-5 text-left";
 
+// Games played without the board: a number of cards drawn at random (a list to tick would
+// spoil the mimes, words and answers to the host, who plays too), and the time for Culture G.
+export type SingleGameSettingsValue = { count: number; seconds: number };
+
+const DEFAULT_COUNT = 10;
+
+function countOptions(total: number) {
+    const counts = [5, 10, 15, 20, 30].filter((count) => count < total);
+    return [...counts, total].map((count) => ({
+        value: count,
+        label: count === total ? `Toutes (${total})` : `${count} cartes`,
+    }));
+}
+
+export function singleGameSettings(
+    room: BoardRoom & { game: SingleBoardGame },
+): SingleGameSettingsValue {
+    const total = cardIdsOf(room.game).length;
+    return {
+        count: room.deck.length || Math.min(DEFAULT_COUNT, total),
+        seconds: room.timer_seconds,
+    };
+}
+
+// Cards not played yet on this phone come first, as in the card games.
+export function saveSingleGameSettings(
+    room: BoardRoom & { game: SingleBoardGame },
+    { count, seconds }: Partial<SingleGameSettingsValue>,
+    played: PlayedCards,
+) {
+    return Promise.all([
+        count !== undefined &&
+            setBoardDeck(
+                room,
+                drawDeck(
+                    cardIdsOf(room.game),
+                    count,
+                    new Set(Object.keys(played)),
+                ),
+            ),
+        seconds !== undefined &&
+            setBoardSettings(room, { timer_seconds: seconds }),
+    ]);
+}
+
+export function SingleGameSettingsFields({
+    game,
+    value,
+    onChange,
+    busy = false,
+}: {
+    game: SingleBoardGame;
+    value: SingleGameSettingsValue;
+    onChange: (change: Partial<SingleGameSettingsValue>) => void;
+    busy?: boolean;
+}) {
+    return (
+        <div className="flex flex-col gap-4">
+            <SelectField
+                label="Nombre de cartes"
+                hint={
+                    game === "mime" || game === "list"
+                        ? "Chacun·e joue à son tour : un multiple du nombre de joueur·euse·s fait jouer tout le monde autant."
+                        : "Les cartes jamais jouées sur ce téléphone passent en premier."
+                }
+                value={value.count}
+                options={countOptions(cardIdsOf(game).length)}
+                pending={busy}
+                onChange={(count) => onChange({ count })}
+            />
+            {game === "quiz" && (
+                <SelectField
+                    label="Temps par question"
+                    value={value.seconds}
+                    options={TIMER_OPTIONS}
+                    pending={busy}
+                    onChange={(seconds) => onChange({ seconds })}
+                />
+            )}
+        </div>
+    );
+}
+
 export function BoardHostSetupForm({
+    room,
+    players,
+}: {
+    room: BoardRoom;
+    players: BoardPlayer[];
+}) {
+    if (room.game !== "board")
+        return (
+            <SingleGameHostSetupForm
+                room={{ ...room, game: room.game }}
+                players={players}
+            />
+        );
+    return <BoardGameHostSetupForm room={room} players={players} />;
+}
+
+function SingleGameHostSetupForm({
+    room,
+    players,
+}: {
+    room: BoardRoom & { game: SingleBoardGame };
+    players: BoardPlayer[];
+}) {
+    const [settings, setSettings] = useState(() => singleGameSettings(room));
+    const { played } = usePlayedCards();
+    const action = useAction();
+
+    return (
+        <HostSetupFrame
+            taken={players.map((player) => player.name)}
+            create={async (name) => {
+                await joinBoardRoom(room.id, name);
+                await saveSingleGameSettings(room, settings, played);
+            }}
+            action={action}
+            nameClassName={PANEL_CLASS}
+        >
+            <div className={PANEL_CLASS}>
+                <SingleGameSettingsFields
+                    game={room.game}
+                    value={settings}
+                    onChange={(change) =>
+                        setSettings((current) => ({ ...current, ...change }))
+                    }
+                />
+            </div>
+        </HostSetupFrame>
+    );
+}
+
+function BoardGameHostSetupForm({
     room,
     players,
 }: {

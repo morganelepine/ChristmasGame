@@ -4,7 +4,7 @@ import { Button } from "@/components/Button";
 import { countOf } from "@/lib/format";
 import type { PlayedCards } from "@/hooks/usePlayedCards";
 import { cardsOf, type CardType } from "@/data/cards";
-import { drawDeck } from "@/lib/room";
+import { drawCardDeck } from "@/lib/room";
 
 const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString("fr-FR", {
@@ -69,7 +69,7 @@ export function CardPicker({ game, deck, onChange, played, busy }: Props) {
                             size="sm"
                             pending={busy}
                             onClick={() =>
-                                onChange(drawDeck(game, size, playedIds))
+                                onChange(drawCardDeck(game, size, playedIds))
                             }
                         >
                             {size} au hasard

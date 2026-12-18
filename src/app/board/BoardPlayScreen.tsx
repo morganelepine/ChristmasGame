@@ -23,6 +23,7 @@ import { COLUMN_LABELS, HOST_REVIEWING } from "@/data/cards";
 import { useAction, type Run } from "@/hooks/useAction";
 import { useAutoClose } from "@/hooks/useAutoClose";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
+import { usePlayedCards } from "@/hooks/usePlayedCards";
 import { useRememberGame } from "@/hooks/useLastGame";
 import { usePresence, type Presence } from "@/hooks/usePresence";
 import { myPlayer } from "@/hooks/useRealtimeRoom";
@@ -51,6 +52,7 @@ import {
 import {
     activeSpace,
     addMoves,
+    cardIdsOf,
     choiceOrder,
     currentCommonCard,
     currentFateCard,
@@ -59,26 +61,45 @@ import {
     currentQuiz,
     currentWhoCard,
     everyoneAnswered,
+    isSingleGame,
     nextChallenge,
     teamAnswers,
     teamRanking,
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
+import { countOf } from "@/lib/format";
+import { drawDeck } from "@/lib/random";
 import { GAME_PATHS } from "@/lib/games";
 import {
     BoardHostSetupForm,
     BoardSettingsFields,
     PANEL_CLASS,
     saveBoardSettings,
+    saveSingleGameSettings,
+    singleGameSettings,
+    SingleGameSettingsFields,
 } from "./BoardSettings";
 import { ReviewPanel } from "../play/ReviewPanel";
 import { FateControls } from "./FateControls";
-import { BoardLabels, roundMoves, TeamName } from "./shared";
+import { BoardLabels, roundMoves, TeamName, unitOf } from "./shared";
 
 // Long enough to see the die land and the space on the TV.
 const QUESTION_DELAY_MS = 3000;
 
-function MyMoves({ steps, solo }: { steps: number; solo: boolean }) {
+function MyMoves({ room, steps }: { room: BoardRoom; steps: number }) {
+    const { solo } = room;
+    if (isSingleGame(room))
+        return steps === 0 ? (
+            <>Vous ne marquez pas cette fois.</>
+        ) : (
+            <>
+                Vous marquez{" "}
+                <strong className="text-accent">
+                    {countOf(steps, "point")}
+                </strong>
+                .
+            </>
+        );
     if (steps === 0)
         return solo ? (
             <>Vous n&apos;avancez pas cette fois.</>
@@ -352,8 +373,8 @@ function QuizForm({
                         ? "Réponse verrouillée."
                         : "Réponse de l'équipe verrouillée."
                     : room.solo
-                      ? `Une seule réponse, la plus rapide gagne ${cases(REWARDS.best)}.`
-                      : `Une seule réponse par équipe, la plus rapide gagne ${cases(REWARDS.best)}.`}
+                      ? `Une seule réponse, la plus rapide gagne ${countOf(REWARDS.best, unitOf(room))}.`
+                      : `Une seule réponse par équipe, la plus rapide gagne ${countOf(REWARDS.best, unitOf(room))}.`}
             </p>
         </div>
     );
@@ -524,6 +545,18 @@ function HostControls({
     myTurn: boolean;
 }) {
     const space = activeSpace(room);
+    const { played, markPlayed } = usePlayedCards();
+    const singleRoom =
+        room.game === "board" ? null : { ...room, game: room.game };
+    // Without the board, remembered so a later game can avoid repeats (as in the card games).
+    const playing =
+        isSingleGame(room) &&
+        (room.status === "answering" || room.status === "mime")
+            ? room.question_id
+            : null;
+    useEffect(() => {
+        if (playing) markPlayed(playing);
+    }, [playing, markPlayed]);
 
     // Only the host's phone closes the answers here (the TV does not control the board).
     useAutoClose(
@@ -560,18 +593,37 @@ function HostControls({
             {room.status === "lobby" && (
                 <>
                     <div className={PANEL_CLASS}>
-                        <BoardSettingsFields
-                            value={{
-                                solo: room.solo,
-                                gifts: room.gifts,
-                                rounds: room.rounds,
-                                seconds: room.timer_seconds,
-                            }}
-                            onChange={(change) =>
-                                void run(() => saveBoardSettings(room, change))
-                            }
-                            busy={busy}
-                        />
+                        {!singleRoom ? (
+                            <BoardSettingsFields
+                                value={{
+                                    solo: room.solo,
+                                    gifts: room.gifts,
+                                    rounds: room.rounds,
+                                    seconds: room.timer_seconds,
+                                }}
+                                onChange={(change) =>
+                                    void run(() =>
+                                        saveBoardSettings(room, change),
+                                    )
+                                }
+                                busy={busy}
+                            />
+                        ) : (
+                            <SingleGameSettingsFields
+                                game={singleRoom.game}
+                                value={singleGameSettings(singleRoom)}
+                                onChange={(change) =>
+                                    void run(() =>
+                                        saveSingleGameSettings(
+                                            singleRoom,
+                                            change,
+                                            played,
+                                        ),
+                                    )
+                                }
+                                busy={busy}
+                            />
+                        )}
                     </div>
                     <Button
                         pending={busy}
@@ -661,9 +713,13 @@ function HostControls({
                         )
                     }
                 >
-                    {anyMove
-                        ? "Avancer les pions et passer au tour suivant"
-                        : "Tour suivant"}
+                    {isSingleGame(room)
+                        ? room.round < room.deck.length
+                            ? "Carte suivante"
+                            : "Voir le classement final"
+                        : anyMove
+                          ? "Avancer les pions et passer au tour suivant"
+                          : "Tour suivant"}
                 </Button>
             )}
             {room.status === "mime" && (
@@ -701,6 +757,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const state = useBoardRoom(code);
     const offset = useServerOffset();
     const { run, busy, error } = useAction();
+    const { played } = usePlayedCards();
     const me = myPlayer(state);
     // Announced so the TV can offer the host role to someone else if the host leaves,
     // and read by the host's phone to stop waiting for absent people.
@@ -708,10 +765,14 @@ export function BoardPlayScreen({ code }: { code: string }) {
         state.status === "ready" ? state.room.id : undefined,
         me?.id ?? null,
     );
-    useRememberGame("board", "play", code, !!me);
+    useRememberGame(
+        state.status === "ready" ? state.room.game : "board",
+        "play",
+        code,
+        !!me,
+    );
 
-    if (state.status !== "ready")
-        return <RoomStatusScreen state={state} game="board" />;
+    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
     if (!me)
         return (
@@ -810,6 +871,21 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         </p>
                     ))}
 
+                {room.status === "landed" && isSingleGame(room) && (
+                    <p className="text-xl">
+                        {space === "mime" || space === "list" ? (
+                            myTurn ? (
+                                "À vous de jouer !"
+                            ) : (
+                                <>
+                                    Au tour de <TeamName team={activeTeam} />.
+                                </>
+                            )
+                        ) : (
+                            `Carte ${room.round + 1} : préparez-vous !`
+                        )}
+                    </p>
+                )}
                 {room.status === "landed" && room.die && (
                     <RollingDie
                         key={room.turn}
@@ -817,7 +893,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         className="self-center"
                     />
                 )}
-                {room.status === "landed" && (
+                {room.status === "landed" && room.die && (
                     <p className="text-xl">
                         <TeamName team={activeTeam} /> fait {room.die}
                         <br />
@@ -934,12 +1010,12 @@ export function BoardPlayScreen({ code }: { code: string }) {
                 {room.status === "reveal" && me.team && (
                     <p className="rounded-2xl surface p-5 text-xl">
                         <MyMoves
+                            room={room}
                             steps={
                                 roundMoves(room, answers, players)[
                                     me.team - 1
                                 ] ?? 0
                             }
-                            solo={room.solo}
                         />
                         <br />
                         Le détail est sur la TV.
@@ -976,7 +1052,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 ({ team, position, rank }) => (
                                     <li key={team}>
                                         {rank}. <TeamName team={team} /> ~{" "}
-                                        {cases(position)}
+                                        {countOf(position, unitOf(room))}
                                     </li>
                                 ),
                             )}
@@ -985,7 +1061,20 @@ export function BoardPlayScreen({ code }: { code: string }) {
                             <Button
                                 pending={busy}
                                 onClick={() =>
-                                    void run(() => restartBoardGame(room))
+                                    void run(() =>
+                                        restartBoardGame(
+                                            room,
+                                            room.game === "board"
+                                                ? undefined
+                                                : drawDeck(
+                                                      cardIdsOf(room.game),
+                                                      room.deck.length,
+                                                      new Set(
+                                                          Object.keys(played),
+                                                      ),
+                                                  ),
+                                        ),
+                                    )
                                 }
                             >
                                 Rejouer avec les mêmes joueur·euse·s
@@ -995,7 +1084,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 L&apos;hôte·sse peut relancer une partie.
                             </p>
                         )}
-                        <TextLink href={GAME_PATHS.board.home}>
+                        <TextLink href={GAME_PATHS[room.game].home}>
                             Quitter la partie
                         </TextLink>
                     </>

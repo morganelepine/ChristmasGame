@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CardGamePage } from "../CardGamePage";
+import { SingleGamePage } from "../SingleGamePage";
 import phoneCommon from "../screenshots/phone-common.webp";
 import tvReveal from "../screenshots/tv-reveal-common.webp";
 
@@ -11,13 +11,16 @@ export const metadata: Metadata = {
 
 export default function CommonGamePage() {
     return (
-        <CardGamePage
+        <SingleGamePage
             game="common"
             tagline="Le jeu de cartes où il faut deviner ce que les autres vont répondre."
-            tv={tvReveal}
-            tvAlt="Sur la TV : les réponses à « Un dessert de Noël » regroupées avec leurs points, et le classement."
-            phone={phoneCommon}
-            phoneAlt="Sur un téléphone : les deux réponses à écrire, « Bûche » pour la plus citée et « Panettone » pour la moins citée."
+            screens={{
+                tv: tvReveal,
+                tvAlt: "Sur la TV : les réponses à « Un dessert de Noël » regroupées avec leurs points, et le classement.",
+                phone: phoneCommon,
+                phoneAlt:
+                    "Sur un téléphone : les deux réponses à écrire, « Bûche » pour la plus citée et « Panettone » pour la moins citée.",
+            }}
         />
     );
 }

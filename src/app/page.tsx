@@ -1,29 +1,28 @@
 import Image from "next/image";
 import Link from "next/link";
 import { TextLink } from "@/components/TextLink";
-import {
-    GAME_DESCRIPTIONS,
-    SPACE_LABELS,
-    SPACE_STYLES,
-    type GameKind,
-} from "@/data/board";
-import { CARD_TYPE_LABELS, type CardType } from "@/data/cards";
-import { GAME_PATHS } from "@/lib/games";
+import { GAME_DESCRIPTIONS, SPACE_LABELS, SPACE_STYLES } from "@/data/board";
+import { GAME_PATHS, SINGLE_GAMES, type SingleGame } from "@/lib/games";
 import { BoardHowToPlay } from "./BoardHowToPlay";
 import { PlayLink } from "./PlayLink";
 import { ScreenPair } from "./ScreenPair";
 import boardPhone from "./screenshots/board-phone-landed.webp";
 import boardTv from "./screenshots/board-tv-common-board.webp";
 
-const BOARD_GAMES = Object.keys(GAME_DESCRIPTIONS) as GameKind[];
-const SINGLE_GAMES: CardType[] = ["common", "who"];
-
 // Board illustrations (public/illustrations), none on a background of its own main colour.
-const ILLUSTRATIONS: Record<CardType, number> = {
+const ILLUSTRATIONS: Record<SingleGame, number> = {
+    // The bell: the fastest one rings first.
+    quiz: 20,
     // The letter to Santa: answers are written down.
-    common: 5,
+    common: 24,
     // Santa himself: someone gets picked.
     who: 10,
+    // The gingerbread man, striking a pose.
+    mime: 17,
+    // The sled full of presents: one thing after another.
+    list: 56,
+    // The Christmas jumper: a disguise.
+    impostor: 54,
 };
 
 export default function Home() {
@@ -43,7 +42,7 @@ export default function Home() {
                         <div className="text-lg max-lg:order-last">
                             <p>Six types de jeu sur le plateau&nbsp;:</p>
                             <ul className="list-disc pl-5 marker:text-accent">
-                                {BOARD_GAMES.map((kind) => (
+                                {SINGLE_GAMES.map((kind) => (
                                     <li key={kind}>
                                         <strong>{SPACE_LABELS[kind]}</strong> :{" "}
                                         {GAME_DESCRIPTIONS[kind]}
@@ -66,7 +65,7 @@ export default function Home() {
             <BoardHowToPlay />
             <section
                 aria-labelledby="single-game-title"
-                className="surface flex flex-col items-start gap-4 rounded-2xl p-8 text-lg"
+                className="surface flex flex-col items-start gap-4 rounded-2xl p-5 text-lg sm:p-8"
             >
                 <h2 id="single-game-title" className="text-2xl lg:text-4xl">
                     Envie de jouer à un seul jeu&nbsp;?
@@ -75,12 +74,12 @@ export default function Home() {
                     Sans plateau ni cadeaux, chacun·e pour soi, à quatre
                     personnes ou plus&nbsp;:
                 </p>
-                <ul className="grid w-full gap-4 sm:grid-cols-2">
+                <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {SINGLE_GAMES.map((game) => (
                         <li key={game} className="flex">
                             <Link
                                 href={GAME_PATHS[game].rules}
-                                className={`flex flex-1 items-center gap-5 rounded-2xl p-6 shadow-md transition motion-safe:hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-accent ${SPACE_STYLES[game]}`}
+                                className={`flex min-w-0 flex-1 items-center gap-4 rounded-2xl p-4 shadow-md sm:gap-5 sm:p-6 transition motion-safe:hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-accent ${SPACE_STYLES[game]}`}
                             >
                                 <Image
                                     src={`/illustrations/${ILLUSTRATIONS[game]}.webp`}
@@ -88,11 +87,11 @@ export default function Home() {
                                     width={256}
                                     height={256}
                                     unoptimized
-                                    className="size-24 shrink-0 object-contain"
+                                    className="size-16 shrink-0 object-contain sm:size-24"
                                 />
-                                <span className="flex flex-col gap-1">
-                                    <span className="font-display text-3xl">
-                                        {CARD_TYPE_LABELS[game]}
+                                <span className="flex min-w-0 flex-col gap-1">
+                                    <span className="font-display text-2xl sm:text-3xl">
+                                        {SPACE_LABELS[game]}
                                     </span>
                                     <span>{GAME_DESCRIPTIONS[game]}</span>
                                 </span>

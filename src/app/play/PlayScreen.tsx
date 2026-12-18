@@ -123,8 +123,7 @@ export function PlayScreen({ code }: { code: string }) {
         !!me,
     );
 
-    if (state.status !== "ready")
-        return <RoomStatusScreen state={state} game={null} />;
+    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
     const iWon =
         room.status === "ended" &&

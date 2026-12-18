@@ -22,13 +22,19 @@ export function RankLabel({ rank }: { rank: number }) {
     );
 }
 
-export type RankedPlayer = Player & { total: number; rank: number };
+// What the ranking needs: the board's games played alone pass their points as score.
+export type ScoredPlayer = Pick<Player, "id" | "name" | "score">;
+
+export type RankedPlayer<P extends ScoredPlayer = Player> = P & {
+    total: number;
+    rank: number;
+};
 
 // Players with the same total share the same rank (and medal).
-export function rankPlayers(
-    players: Player[],
+export function rankPlayers<P extends ScoredPlayer>(
+    players: P[],
     roundPoints: Record<string, number> = {},
-): RankedPlayer[] {
+): RankedPlayer<P>[] {
     const sorted = players
         .map((player) => ({
             ...player,
@@ -76,7 +82,7 @@ function useReorderAnimation() {
 }
 
 type Props = {
-    players: Player[];
+    players: ScoredPlayer[];
     roundPoints?: Record<string, number>;
     highlightId?: string | null;
     size?: keyof typeof SIZES;

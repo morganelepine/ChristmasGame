@@ -1,5 +1,8 @@
 import type { Merges } from "./types";
 
+// Games played alone, without the board.
+export type SingleBoardGame = "quiz" | "mime" | "list" | "impostor";
+
 export type BoardStatus =
     | "lobby"
     | "rolling"
@@ -15,6 +18,11 @@ export type BoardRoom = {
     id: string;
     code: string;
     status: BoardStatus;
+    // "board", or a single game played without the board: no die, no Coup du sort,
+    // everyone alone, positions hold the points, and the game ends after the deck.
+    game: "board" | SingleBoardGame;
+    // Cards of a single game, in play order (empty on the board).
+    deck: string[];
     board_size: number;
     // Everyone plays alone: each player becomes a team when the game starts.
     solo: boolean;

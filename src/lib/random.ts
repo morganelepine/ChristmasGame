@@ -10,3 +10,14 @@ export function shuffle<T>(
     }
     return copy;
 }
+
+// Random deck that uses cards not played yet first, then the others.
+export function drawDeck(
+    ids: readonly string[],
+    size: number,
+    playedIds: ReadonlySet<string> = new Set(),
+): string[] {
+    const fresh = shuffle(ids.filter((id) => !playedIds.has(id)));
+    const played = shuffle(ids.filter((id) => playedIds.has(id)));
+    return [...fresh, ...played].slice(0, size);
+}

@@ -1,7 +1,10 @@
-import { CardGamePlayPage, cardGamePlayMetadata } from "../../CardGamePlayPage";
+import {
+    SingleGamePlayPage,
+    singleGamePlayMetadata,
+} from "../../SingleGamePlayPage";
 
-export const metadata = cardGamePlayMetadata("who");
+export const metadata = singleGamePlayMetadata("who");
 
 export default function PlayPage() {
-    return <CardGamePlayPage game="who" />;
+    return <SingleGamePlayPage game="who" />;
 }

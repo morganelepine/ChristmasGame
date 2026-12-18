@@ -9,6 +9,7 @@ import { FitToHeight } from "@/components/FitToHeight";
 import { Podium, PODIUM_CONFETTI_DELAY_MS } from "@/components/Podium";
 import { RejectedBadge } from "@/components/RejectedBadge";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
+import { Scoreboard } from "@/components/Scoreboard";
 import { TextLink } from "@/components/TextLink";
 import { TvLobby } from "@/components/TvLobby";
 import {
@@ -33,6 +34,7 @@ import {
     commonMoves,
     currentChallenge,
     impostorOf,
+    isSingleGame,
     quizMoves,
     currentFateCard,
     currentQuiz,
@@ -50,7 +52,14 @@ import { GAME_PATHS } from "@/lib/games";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { HostRescue } from "../tv/HostRescue";
 import { BoardTrack, TeamPawn } from "./BoardTrack";
-import { BoardLabels, roundMoves, TeamName, useTeamLabel } from "./shared";
+import {
+    BoardLabels,
+    gameLabel,
+    roundMoves,
+    TeamName,
+    unitOf,
+    useTeamLabel,
+} from "./shared";
 
 function GiftList({
     room,
@@ -160,6 +169,7 @@ function GiftsDrawer({
 }
 
 function lobbyHint(room: BoardRoom) {
+    if (isSingleGame(room)) return "Chacun pour soi.";
     if (!room.solo)
         return `Choisissez votre équipe sur votre téléphone${room.gifts ? "\net prenez le cadeau indiqué" : ""}.`;
     return room.gifts
@@ -169,13 +179,18 @@ function lobbyHint(room: BoardRoom) {
 
 function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
     const hostJoined = !!room.host_player_id;
+    const single = room.game !== "board";
     return (
         <TvLobby
-            game="board"
+            game={room.game}
             code={room.code}
-            title="Le plateau de Noël"
+            title={gameLabel(room)}
             hostJoined={hostJoined}
-            joinHint=" sur la page Plateau."
+            joinHint={
+                single
+                    ? ` sur la page ${gameLabel(room)}.`
+                    : " sur la page Plateau."
+            }
         >
             {hostJoined && (
                 <p className="text-2xl text-ink-muted">{lobbyHint(room)}</p>
@@ -185,7 +200,17 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
                     <h2 className="text-3xl font-bold">
                         {room.gifts ? "Cadeaux" : "Joueur·euse·s"}
                     </h2>
-                    <GiftList room={room} players={players} />
+                    {single ? (
+                        // No team list: after a game, everyone still has a number
+                        // beyond the team names.
+                        <ul className="flex flex-col gap-1 text-lg">
+                            {players.map((player) => (
+                                <li key={player.id}>{player.name}</li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <GiftList room={room} players={players} />
+                    )}
                 </section>
             )}
         </TvLobby>
@@ -376,7 +401,8 @@ function CommonResults({
                                 score={points?.least}
                             />
                             <td>
-                                <Points value={steps} /> {plural(steps, "case")}
+                                <Points value={steps} />{" "}
+                                {plural(steps, unitOf(room))}
                             </td>
                         </tr>
                     );
@@ -526,7 +552,8 @@ function WhoResults({
                         <span className="text-ink-muted">
                             ({countOf(points[i], "pt")})
                         </span>{" "}
-                        <Points value={moves[i]} /> {plural(moves[i], "case")}
+                        <Points value={moves[i]} />{" "}
+                        {plural(moves[i], unitOf(room))}
                     </li>
                 ))}
             </ul>
@@ -593,13 +620,15 @@ function ChallengeResult({
                     {winners.map(({ team, steps }) => (
                         <li key={team}>
                             <TeamName team={team} /> <Points value={steps} />{" "}
-                            {plural(steps, "case")}
+                            {plural(steps, unitOf(room))}
                         </li>
                     ))}
                 </ul>
             ) : (
                 <p className="text-3xl text-ink-muted">
-                    Personne n&apos;avance cette fois.
+                    {isSingleGame(room)
+                        ? "Personne ne marque cette fois."
+                        : "Personne n'avance cette fois."}
                 </p>
             )}
         </div>
@@ -620,6 +649,9 @@ function CenterPanel({
     const team = room.active_team ?? 1;
     const space = activeSpace(room);
     const fate = currentFateCard(room);
+    const single = isSingleGame(room);
+    const best = `+${countOf(REWARDS.best, unitOf(room))}`;
+    const correct = `+${countOf(REWARDS.correct, unitOf(room))}`;
 
     switch (room.status) {
         case "rolling":
@@ -631,6 +663,18 @@ function CenterPanel({
                 </p>
             );
         case "landed":
+            if (single)
+                return (
+                    <p className="m-auto text-center text-6xl font-bold">
+                        {space === "mime" || space === "list" ? (
+                            <>
+                                Au tour de <TeamName team={team} /> !
+                            </>
+                        ) : (
+                            `Carte ${room.round + 1} : préparez-vous !`
+                        )}
+                    </p>
+                );
             return (
                 <div className="m-auto flex flex-col items-center gap-4 text-center">
                     <p className="font-display text-9xl text-accent">
@@ -697,9 +741,9 @@ function CenterPanel({
                             votez pour démasquer l&apos;imposteur·ice.
                         </p>
                         <p className="text-3xl text-ink-muted">
-                            Démasqué : +{REWARDS.correct} case pour les autres
-                            équipes ; sinon +{REWARDS.best} cases pour son
-                            équipe.
+                            {single
+                                ? `Démasqué·e : ${correct} pour chacun·e des autres ; sinon ${best} pour l'imposteur·ice.`
+                                : `Démasqué : ${correct} pour les autres équipes ; sinon ${best} pour son équipe.`}
                         </p>
                     </div>
                 );
@@ -716,9 +760,8 @@ function CenterPanel({
                             <TeamName team={team} /> répond à voix haute.
                         </p>
                         <p className="text-3xl text-ink-muted">
-                            {LIST_TARGET} bonnes réponses : +{REWARDS.best}{" "}
-                            cases ; {LIST_PARTIAL} ou {LIST_TARGET - 1} : +
-                            {REWARDS.correct} case.
+                            {LIST_TARGET} bonnes réponses : {best} ;{" "}
+                            {LIST_PARTIAL} ou {LIST_TARGET - 1} : {correct}.
                         </p>
                     </div>
                 );
@@ -732,8 +775,8 @@ function CenterPanel({
                         <TeamName team={team} /> mime.
                     </p>
                     <p className="text-3xl text-ink-muted">
-                        Trouvé à temps : +{REWARDS.best} cases pour qui mime, +
-                        {REWARDS.correct} pour qui trouve.
+                        Trouvé à temps : {best} pour qui mime, {correct} pour
+                        qui trouve.
                     </p>
                 </div>
             );
@@ -749,7 +792,7 @@ function Ranking({ room }: { room: BoardRoom }) {
         id: String(team),
         name: label(team),
         rank: rank - 1,
-        score: cases(position),
+        score: countOf(position, unitOf(room)),
     }));
     return (
         <>
@@ -769,13 +812,66 @@ function Ranking({ room }: { room: BoardRoom }) {
                         L&apos;hôte·sse peut relancer une partie depuis son
                         téléphone.
                     </p>
-                    <TextLink href={GAME_PATHS.board.home}>
+                    <TextLink href={GAME_PATHS[room.game].home}>
                         Quitter la partie
                     </TextLink>
                 </div>
             </FitToHeight>
             <Confetti delayMs={PODIUM_CONFETTI_DELAY_MS} />
         </>
+    );
+}
+
+// Without the board: the card in the middle, the points of everyone beside it.
+function SingleGameScreen({
+    room,
+    players,
+    answers,
+    offset,
+}: {
+    room: BoardRoom;
+    players: BoardPlayer[];
+    answers: BoardAnswer[];
+    offset: number;
+}) {
+    const moves =
+        room.status === "reveal" ? roundMoves(room, answers, players) : [];
+    const scored = players.flatMap((player) =>
+        player.team
+            ? [{ ...player, score: room.positions[player.team - 1] ?? 0 }]
+            : [],
+    );
+    const roundPoints = Object.fromEntries(
+        scored.map((player) => [player.id, moves[(player.team ?? 0) - 1] ?? 0]),
+    );
+    const card = room.status === "landed" ? room.round + 1 : room.round;
+    return (
+        <div className="mx-auto flex w-full max-w-8xl min-w-0 flex-col gap-3">
+            <p className="text-xl text-ink-muted">
+                {gameLabel(room)} ~ partie {room.code} ~ carte {card}/
+                {room.deck.length}
+            </p>
+            <div className="grid min-h-0 flex-1 grid-cols-[1fr_22rem] gap-8">
+                <div className="flex min-h-0 flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl surface p-6 text-center">
+                    <CenterPanel
+                        room={room}
+                        players={players}
+                        answers={answers}
+                        offset={offset}
+                    />
+                </div>
+                <aside
+                    aria-label="Classement"
+                    className="min-h-0 overflow-y-auto"
+                >
+                    <Scoreboard
+                        players={scored}
+                        roundPoints={roundPoints}
+                        size="tv"
+                    />
+                </aside>
+            </div>
+        </div>
     );
 }
 
@@ -786,10 +882,14 @@ export function BoardTvScreen({ code }: { code: string }) {
         state.status === "ready" ? state.room.id : undefined,
         null,
     );
-    useRememberGame("board", "tv", code, state.status === "ready");
+    useRememberGame(
+        state.status === "ready" ? state.room.game : "board",
+        "tv",
+        code,
+        state.status === "ready",
+    );
 
-    if (state.status !== "ready")
-        return <RoomStatusScreen state={state} game="board" />;
+    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
     const totalTurns = room.rounds * room.positions.length;
 
@@ -819,6 +919,13 @@ export function BoardTvScreen({ code }: { code: string }) {
                     <Lobby room={room} players={players} />
                 ) : room.status === "ended" ? (
                     <Ranking room={room} />
+                ) : isSingleGame(room) ? (
+                    <SingleGameScreen
+                        room={room}
+                        players={players}
+                        answers={answers}
+                        offset={offset}
+                    />
                 ) : (
                     <div className="mx-auto flex w-full max-w-8xl min-w-0 flex-col gap-3">
                         <div className="relative flex items-center justify-between gap-4">

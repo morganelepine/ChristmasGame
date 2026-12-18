@@ -4,11 +4,16 @@ import { useEffect } from "react";
 import type { Game, Screen } from "@/lib/games";
 import { useStoredValue } from "./useStoredValue";
 
-// One per game, so each home page offers its own game back.
+// One per game, so each home page offers its own game back. The first ones keep their
+// original names so games already stored are still offered.
 const KEYS: Record<Game, string> = {
     common: "christmas-game:last-game",
-    who: "christmas-game:last-who-game",
     board: "christmas-game:last-board-game",
+    who: "christmas-game:last-who-game",
+    quiz: "christmas-game:last-quiz-game",
+    mime: "christmas-game:last-mime-game",
+    list: "christmas-game:last-list-game",
+    impostor: "christmas-game:last-impostor-game",
 };
 
 export type LastGame = { screen: Screen; code: string };

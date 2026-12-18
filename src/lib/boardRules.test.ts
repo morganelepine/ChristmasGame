@@ -28,6 +28,9 @@ import {
     teamRanking,
     whoMoves,
     whoTeamPoints,
+    activeSpace,
+    cardIdsOf,
+    nextChallenge,
 } from "./boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
 
@@ -35,6 +38,8 @@ const room = (changes: Partial<BoardRoom> = {}): BoardRoom => ({
     id: "room-1",
     code: "ABCD",
     status: "reveal",
+    game: "board",
+    deck: [],
     board_size: 30,
     solo: false,
     gifts: false,
@@ -100,6 +105,33 @@ describe("questions", () => {
 
     test("choices are shown in a shuffled but complete order", () => {
         expect([...choiceOrder(room())].sort()).toEqual([0, 1, 2, 3]);
+    });
+});
+
+describe("single games, without the board", () => {
+    const single = (changes: Partial<BoardRoom> = {}) =>
+        room({ game: "mime", deck: ["mime-3", "mime-1"], ...changes });
+
+    test("the space is always the game itself", () => {
+        expect(activeSpace(single({ positions: [7, 0, 0] }))).toBe("mime");
+    });
+
+    test("the host's cards are played in their order", () => {
+        expect(nextChallenge(single({ round: 0 }), "mime")?.id).toBe("mime-3");
+        expect(nextChallenge(single({ round: 1 }), "mime")?.id).toBe("mime-1");
+        expect(
+            nextQuestionId(
+                room({ game: "quiz", deck: ["quiz-9"], round: 0 }),
+                "quiz",
+            ),
+        ).toBe("quiz-9");
+    });
+
+    test("each game offers its own cards", () => {
+        expect(cardIdsOf("quiz")).toHaveLength(QUIZ.length);
+        expect(
+            cardIdsOf("impostor").every((id) => id.startsWith("impostor-")),
+        ).toBe(true);
     });
 });
 

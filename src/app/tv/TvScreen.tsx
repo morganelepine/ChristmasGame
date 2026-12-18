@@ -88,8 +88,7 @@ export function TvScreen({ code }: { code: string }) {
         state.status === "ready",
     );
 
-    if (state.status !== "ready")
-        return <RoomStatusScreen state={state} game={null} />;
+    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
     const progress =
         room.status === "ended" ? 1 : room.round / room.deck.length;

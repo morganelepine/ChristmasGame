@@ -1,9 +1,10 @@
 "use client";
 
 import { createContext, use, type ReactNode } from "react";
-import { TEAMS } from "@/data/board";
+import { SPACE_LABELS, TEAMS } from "@/data/board";
 import {
     activeSpace,
+    isSingleGame,
     commonMoves,
     impostorMoves,
     impostorOf,
@@ -15,8 +16,11 @@ import {
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 
-// Name shown for each pawn: the team name, or the player's name when everyone plays alone.
-const LabelsContext = createContext<string[]>(TEAMS.map((team) => team.name));
+// Name shown for each pawn: the team name, or the player's name when everyone plays alone
+// (up to 16 people without the board, more than there are team names).
+const LabelsContext = createContext<(team: number) => string>(
+    (team) => TEAMS[team - 1]?.name ?? "",
+);
 
 export function BoardLabels({
     room,
@@ -27,19 +31,20 @@ export function BoardLabels({
     players: BoardPlayer[];
     children: ReactNode;
 }) {
-    const labels = TEAMS.map(
-        (team, i) =>
-            (room.solo &&
-                players.find((player) => player.team === i + 1)?.name) ||
-            team.name,
-    );
-    return <LabelsContext value={labels}>{children}</LabelsContext>;
+    const label = (team: number) =>
+        (room.solo && players.find((player) => player.team === team)?.name) ||
+        (TEAMS[team - 1]?.name ?? "");
+    return <LabelsContext value={label}>{children}</LabelsContext>;
 }
 
-export function useTeamLabel() {
-    const labels = use(LabelsContext);
-    return (team: number) => labels[team - 1];
-}
+export const useTeamLabel = () => use(LabelsContext);
+
+export const gameLabel = (room: BoardRoom) =>
+    room.game === "board" ? "Le plateau de Noël" : SPACE_LABELS[room.game];
+
+// Without the board, the rewards are points instead of cases.
+export const unitOf = (room: BoardRoom) =>
+    isSingleGame(room) ? "point" : "case";
 
 export function TeamName({ team }: { team: number }) {
     const label = useTeamLabel();
