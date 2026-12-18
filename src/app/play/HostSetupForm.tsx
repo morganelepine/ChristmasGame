@@ -7,7 +7,7 @@ import { NameField } from "@/components/NameField";
 import { SelectField } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
 import { usePlayedCards } from "@/hooks/usePlayedCards";
-import { randomNickname } from "@/lib/nicknames";
+import { chosenName } from "@/lib/nicknames";
 import { joinRoom, setDeck, setTimer } from "@/lib/room";
 import type { Player, Room } from "@/lib/types";
 import { CardPicker } from "./CardPicker";
@@ -34,7 +34,7 @@ export function HostSetupForm({
         event.preventDefault();
         if (busy) return;
         void run(async () => {
-            await joinRoom(room.id, name.trim() || randomNickname(taken));
+            await joinRoom(room.id, chosenName(name, taken));
             await Promise.all([setTimer(room, seconds), setDeck(room, deck)]);
         });
     };

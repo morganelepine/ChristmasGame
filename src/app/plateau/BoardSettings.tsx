@@ -8,7 +8,7 @@ import { SelectField } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
 import { chooseTeam, joinBoardRoom, setBoardSettings } from "@/lib/board";
 import type { BoardPlayer, BoardRoom } from "@/lib/boardTypes";
-import { randomNickname } from "@/lib/nicknames";
+import { chosenName } from "@/lib/nicknames";
 
 const MODE_OPTIONS = [
     { value: "teams", label: "En équipes" },
@@ -129,7 +129,7 @@ export function BoardHostSetupForm({
         event.preventDefault();
         if (busy) return;
         void run(async () => {
-            await joinBoardRoom(room.id, name.trim() || randomNickname(taken));
+            await joinBoardRoom(room.id, chosenName(name, taken));
             await Promise.all([
                 saveBoardSettings(room, settings),
                 // Always the first team: the server renumbers teams 1..n at the

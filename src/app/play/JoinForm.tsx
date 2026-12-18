@@ -1,11 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
-import { ErrorMessage } from "@/components/ErrorMessage";
-import { NameField } from "@/components/NameField";
+import { JoinNameForm } from "@/components/JoinNameForm";
 import { useAction } from "@/hooks/useAction";
-import { randomNickname } from "@/lib/nicknames";
 import { joinRoom, requestClaim } from "@/lib/room";
 import type { Presence } from "@/hooks/usePresence";
 import type { Player, Room } from "@/lib/types";
@@ -24,32 +21,20 @@ export function JoinForm({ room, players, presence, userId }: Props) {
         ? players.filter((player) => !presence.isOnline(player.id))
         : [];
     const claimed = players.find((player) => player.claimed_by === userId);
-    const [name, setName] = useState("");
-    const { run, busy, error } = useAction();
-    const taken = players.map((player) => player.name);
-
-    const onSubmit = (event: FormEvent) => {
-        event.preventDefault();
-        if (busy) return;
-        const finalName = name.trim() || randomNickname(taken);
-        void run(() => joinRoom(room.id, finalName));
-    };
+    const action = useAction();
+    const { run, busy } = action;
 
     // The first person to sign up becomes the host and sets the game up.
     if (room.host_player_id === null)
         return <HostSetupForm room={room} players={players} />;
 
     return (
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            <h1 className="text-3xl font-bold">
-                Rejoindre la partie &quot;{room.code}&quot;
-            </h1>
-            <NameField value={name} onChange={setName} taken={taken} />
-            <Button type="submit" pending={busy}>
-                {busy ? "Connexion…" : "Rejoindre"}
-            </Button>
-            <ErrorMessage message={error} />
-
+        <JoinNameForm
+            code={room.code}
+            taken={players.map((player) => player.name)}
+            join={(name) => joinRoom(room.id, name)}
+            action={action}
+        >
             {offlinePlayers.length > 0 && (
                 <div className="flex flex-col gap-2 border-t border-ink/15 pt-5">
                     <p className="text-ink-muted">
@@ -77,6 +62,6 @@ export function JoinForm({ room, players, presence, userId }: Props) {
                 {claimed &&
                     `Demande envoyée pour « ${claimed.name} » : en attente d'un accord sur le téléphone de l'hôte·sse…`}
             </p>
-        </form>
+        </JoinNameForm>
     );
 }

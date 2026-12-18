@@ -6,7 +6,7 @@ import { Countdown } from "@/components/Countdown";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { SelectField } from "@/components/SelectField";
-import { NameField } from "@/components/NameField";
+import { JoinNameForm } from "@/components/JoinNameForm";
 import { TextField } from "@/components/TextField";
 import { TextLink } from "@/components/TextLink";
 import { LIST_TARGET, SPACE_LABELS, TEAMS } from "@/data/board";
@@ -54,7 +54,6 @@ import {
     teamRanking,
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
-import { randomNickname } from "@/lib/nicknames";
 import {
     BoardHostSetupForm,
     BoardSettingsFields,
@@ -239,34 +238,19 @@ function JoinForm({
     room: BoardRoom;
     players: BoardPlayer[];
 }) {
-    const [name, setName] = useState("");
-    const { run, busy, error } = useAction();
-    const taken = players.map((player) => player.name);
-
-    const onSubmit = (event: FormEvent) => {
-        event.preventDefault();
-        if (busy) return;
-        void run(() =>
-            joinBoardRoom(room.id, name.trim() || randomNickname(taken)),
-        );
-    };
-
+    const action = useAction();
     if (room.status !== "lobby")
         return <p className="text-xl">Cette partie a déjà commencé.</p>;
     // The first person to sign up becomes the host and sets the game up.
     if (room.host_player_id === null)
         return <BoardHostSetupForm room={room} players={players} />;
     return (
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            <h1 className="text-3xl font-bold">
-                Rejoindre la partie « {room.code} »
-            </h1>
-            <NameField value={name} onChange={setName} taken={taken} />
-            <Button type="submit" pending={busy}>
-                {busy ? "Connexion…" : "Rejoindre"}
-            </Button>
-            <ErrorMessage message={error} />
-        </form>
+        <JoinNameForm
+            code={room.code}
+            taken={players.map((player) => player.name)}
+            join={(name) => joinBoardRoom(room.id, name)}
+            action={action}
+        />
     );
 }
 

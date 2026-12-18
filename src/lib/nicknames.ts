@@ -39,3 +39,7 @@ export function randomNickname(taken: string[] = []): string {
         if (free) return free;
     }
 }
+
+// The name typed by the player, or a free nickname when left empty.
+export const chosenName = (name: string, taken: string[]) =>
+    name.trim() || randomNickname(taken);

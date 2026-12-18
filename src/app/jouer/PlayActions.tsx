@@ -2,29 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { ErrorMessage } from "@/components/ErrorMessage";
-import { TextField } from "@/components/TextField";
+import { RoomCodeForm } from "@/components/RoomCodeForm";
 import { useAction } from "@/hooks/useAction";
 import { useLastGame } from "@/hooks/useLastGame";
-import { createRoom, normalizeRoomCode, ROOM_CODE_LENGTH } from "@/lib/room";
+import { createRoom } from "@/lib/room";
 
 export function PlayActions({ siteHost }: { siteHost: string }) {
     const router = useRouter();
-    const [code, setCode] = useState("");
-    const [codeError, setCodeError] = useState<string | null>(null);
     const { run, busy, error } = useAction();
     const lastGame = useLastGame();
-
-    const onJoin = (event: FormEvent) => {
-        event.preventDefault();
-        if (code.length !== ROOM_CODE_LENGTH) {
-            setCodeError(`Le code fait ${ROOM_CODE_LENGTH} lettres.`);
-            return;
-        }
-        router.push(`/play/${code}`);
-    };
 
     const onCreate = () =>
         void run(async () => router.push(`/tv/${(await createRoom()).code}`));
@@ -48,22 +36,7 @@ export function PlayActions({ siteHost }: { siteHost: string }) {
                 </Link>
             )}
 
-            <form onSubmit={onJoin} className="flex flex-col gap-3">
-                <TextField
-                    placeholder="Code de la partie"
-                    value={code}
-                    onChange={(event) => {
-                        setCode(normalizeRoomCode(event.target.value));
-                        setCodeError(null);
-                    }}
-                    maxLength={ROOM_CODE_LENGTH}
-                    autoCapitalize="characters"
-                    enterKeyHint="go"
-                    className="text-center font-display text-3xl tracking-[0.4em] uppercase"
-                />
-                <Button type="submit">Rejoindre</Button>
-                <ErrorMessage message={codeError} />
-            </form>
+            <RoomCodeForm playPath="/play" />
 
             <div className="flex flex-col gap-3 border-t border-ink/15 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-12">
                 {/* Phones often open this page first, but the game starts on the big screen. */}
