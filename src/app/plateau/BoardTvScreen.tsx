@@ -191,23 +191,6 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
     );
 }
 
-function MovesSummary({ moves }: { moves: number[] }) {
-    return (
-        <ul className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-3xl">
-            {moves.map((steps, i) => (
-                <li key={i}>
-                    <TeamName team={i + 1} /> :{" "}
-                    <strong
-                        className={steps ? "text-accent" : "text-ink-muted"}
-                    >
-                        +{steps}
-                    </strong>
-                </li>
-            ))}
-        </ul>
-    );
-}
-
 function AnsweredTeams({
     room,
     answers,
@@ -246,10 +229,10 @@ function QuizPanel({
     answers: BoardAnswer[];
     offset: number;
 }) {
-    const label = useTeamLabel();
     const question = currentQuiz(room);
     if (!question) return null;
     const reveal = room.status === "reveal";
+    const moves = reveal ? roundMoves(room, answers) : [];
     return (
         <>
             <div className="flex items-center justify-center gap-6">
@@ -264,12 +247,12 @@ function QuizPanel({
                     />
                 )}
             </div>
-            <ol className="grid grid-cols-2 gap-4">
+            <ol className="grid w-full max-w-5xl grid-cols-2 gap-4">
                 {choiceOrder(room).map((choice, i) => {
                     const right = reveal && choice === question.answer;
                     const teams = answers
                         .filter((answer) => answer.choice === choice)
-                        .map((answer) => label(answer.team));
+                        .map((answer) => answer.team);
                     return (
                         <li
                             key={choice}
@@ -277,20 +260,24 @@ function QuizPanel({
                         >
                             <strong>{LETTERS[i]}.</strong>{" "}
                             {question.choices[choice]}
+                            {/* Points next to each name: no separate summary, more room for the choices. */}
                             {reveal && teams.length > 0 && (
-                                <span className="block text-xl">
-                                    {teams.join(", ")}
+                                <span className="flex flex-wrap justify-center gap-x-5 text-2xl">
+                                    {teams.map((team) => (
+                                        <span key={team}>
+                                            <TeamName team={team} />{" "}
+                                            <Points
+                                                value={moves[team - 1] ?? 0}
+                                            />
+                                        </span>
+                                    ))}
                                 </span>
                             )}
                         </li>
                     );
                 })}
             </ol>
-            {reveal ? (
-                <MovesSummary moves={roundMoves(room, answers)} />
-            ) : (
-                <AnsweredTeams room={room} answers={answers} />
-            )}
+            {!reveal && <AnsweredTeams room={room} answers={answers} />}
         </>
     );
 }
@@ -373,7 +360,7 @@ function CommonPanel({
                 <h2 className="text-6xl font-bold text-balance">
                     {card.prompt}
                 </h2>
-                {!reveal && (
+                {room.status === "answering" && (
                     <Countdown
                         endsAt={room.round_ends_at}
                         offset={offset}
@@ -388,12 +375,66 @@ function CommonPanel({
             ) : (
                 <>
                     <p className="text-3xl text-ink-muted">
-                        Écrivez la réponse la plus citée et la moins citée.
+                        {room.status === "grouping"
+                            ? "L'hôte·sse vérifie les réponses…"
+                            : "Écrivez la réponse la plus citée et la moins citée."}
                     </p>
                     <AnsweredTeams room={room} answers={answers} />
                 </>
             )}
         </>
+    );
+}
+
+function ChallengeResult({
+    room,
+    answers,
+}: {
+    room: BoardRoom;
+    answers: BoardAnswer[];
+}) {
+    const space = activeSpace(room);
+    const team = room.active_team ?? 1;
+    const result = room.challenge_result ?? 0;
+    const card = currentChallenge(room, space === "list" ? "list" : "mime");
+    const moves = roundMoves(room, answers);
+    const winners = moves
+        .map((steps, i) => ({ team: i + 1, steps }))
+        .filter(({ steps }) => steps > 0);
+    return (
+        <div className="m-auto flex flex-col items-center gap-8 text-center">
+            {card && (
+                <h2 className="text-6xl font-bold text-balance">{card.text}</h2>
+            )}
+            <p className="text-5xl">
+                {space === "list" ? (
+                    <>
+                        <TeamName team={team} /> : {result} bonne
+                        {result > 1 ? "s" : ""} réponse{result > 1 ? "s" : ""}
+                    </>
+                ) : result ? (
+                    <>
+                        Trouvé par <TeamName team={result} /> !
+                    </>
+                ) : (
+                    "Personne n'a trouvé."
+                )}
+            </p>
+            {winners.length > 0 ? (
+                <ul className="flex flex-wrap justify-center gap-x-10 text-4xl">
+                    {winners.map(({ team, steps }) => (
+                        <li key={team}>
+                            <TeamName team={team} /> <Points value={steps} />{" "}
+                            {steps > 1 ? "cases" : "case"}
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p className="text-3xl text-ink-muted">
+                    Personne n&apos;avance cette fois.
+                </p>
+            )}
+        </div>
     );
 }
 
@@ -432,7 +473,10 @@ function CenterPanel({
                 </div>
             );
         case "answering":
+        case "grouping":
         case "reveal":
+            if (space === "mime" || space === "list")
+                return <ChallengeResult room={room} answers={answers} />;
             return space === "common" ? (
                 <CommonPanel room={room} answers={answers} offset={offset} />
             ) : (

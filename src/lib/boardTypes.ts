@@ -26,6 +26,8 @@ export type BoardRoom = {
     die: number | null;
     question_id: string | null;
     fate_card: string | null;
+    // Mime: team that found it (0: nobody). Cite 5: right answers.
+    challenge_result: number | null;
     round: number;
     timer_seconds: number;
     round_ends_at: string | null;

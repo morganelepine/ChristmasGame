@@ -1,5 +1,7 @@
 import { BOARD, LIST_SECONDS, MIME_SECONDS } from "@/data/board";
+import type { Review } from "./scoring";
 import {
+    activeSpace,
     nextFateCard,
     nextChallenge,
     type ChallengeKind,
@@ -91,6 +93,9 @@ export const startQuestion = (room: BoardRoom, kind: QuestionKind) =>
     });
 
 // Both challenges share the server's "mime" status: a timer, then the host gives the result.
+export const showChallengeResult = (room: BoardRoom, result: number) =>
+    update(room, "mime", { status: "reveal", challenge_result: result });
+
 export const startChallenge = (room: BoardRoom, kind: ChallengeKind) =>
     rpc("board_start_mime", {
         p_room_id: room.id,
@@ -123,14 +128,23 @@ export async function submitBoardAnswer(
     }
 }
 
-// No host review yet for Esprit commun: the card game's ReviewPanel writes to its own tables.
+// Esprit commun answers go through the host's review first, as in the card game.
 export const closeBoardAnswers = (room: BoardRoom) =>
-    update(room, "answering", { status: "reveal" });
+    update(room, "answering", {
+        status: activeSpace(room) === "common" ? "grouping" : "reveal",
+    });
+
+export const updateBoardReview = (room: BoardRoom, review: Partial<Review>) =>
+    update(room, "grouping", review);
+
+export const showBoardScores = (room: BoardRoom) =>
+    update(room, "grouping", { status: "reveal" });
 
 export const drawFateCard = (room: BoardRoom) =>
-    update(room, "landed", {
-        status: "fate",
-        fate_card: nextFateCard(room).id,
+    rpc("board_draw_fate", {
+        p_room_id: room.id,
+        p_expected_turn: room.turn,
+        p_card: nextFateCard(room).id,
     });
 
 export async function setGifts(room: BoardRoom, change: GiftChange) {

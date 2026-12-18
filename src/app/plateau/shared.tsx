@@ -6,6 +6,8 @@ import {
     activeSpace,
     commonMoves,
     currentQuiz,
+    listMoves,
+    mimeMoves,
     quizMoves,
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
@@ -46,7 +48,11 @@ export function TeamName({ team }: { team: number }) {
 
 // Cases won by each team on the question being revealed.
 export function roundMoves(room: BoardRoom, answers: BoardAnswer[]): number[] {
-    if (activeSpace(room) === "common") return commonMoves(room, answers);
+    const space = activeSpace(room);
+    const result = room.challenge_result ?? 0;
+    if (space === "mime") return mimeMoves(room, result || null);
+    if (space === "list") return listMoves(room, result);
+    if (space === "common") return commonMoves(room, answers);
     const question = currentQuiz(room);
     return question
         ? quizMoves(room, question, answers)

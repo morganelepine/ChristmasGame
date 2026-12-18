@@ -12,6 +12,7 @@ import {
 } from "@/data/board";
 import { computeRound, type Column } from "./scoring";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
+import type { Answer } from "./types";
 
 // Same sequence for the same seed: every screen agrees without storing it.
 function seededRandom(seed: string): () => number {
@@ -105,20 +106,19 @@ export function quizMoves(
     return moves;
 }
 
-// Card game scoring, one "player" per team, then turned into a relative ranking.
-// Card-game scoring with one "player" per team (its number as id).
+// Card-game answers with one "player" per team (its number as id): same scoring and review.
+export const teamAnswers = (answers: BoardAnswer[]): Answer[] =>
+    answers.map((answer) => ({
+        id: answer.id,
+        room_id: answer.room_id,
+        round: answer.round,
+        player_id: String(answer.team),
+        most: answer.most,
+        least: answer.least,
+    }));
+
 const commonRound = (room: BoardRoom, answers: BoardAnswer[]) =>
-    computeRound(
-        answers.map((answer) => ({
-            id: answer.id,
-            room_id: answer.room_id,
-            round: answer.round,
-            player_id: String(answer.team),
-            most: answer.most,
-            least: answer.least,
-        })),
-        room,
-    );
+    computeRound(teamAnswers(answers), room);
 
 // Points of each team in each column, indexed by team - 1 (the details shown on the TV).
 export function commonColumnPoints(

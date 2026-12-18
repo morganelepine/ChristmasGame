@@ -22,11 +22,14 @@ import {
     joinBoardRoom,
     nextTurn,
     restartBoardGame,
+    showBoardScores,
+    showChallengeResult,
     rollDie,
     startBoardGame,
     startChallenge,
     startQuestion,
     submitBoardAnswer,
+    updateBoardReview,
 } from "@/lib/board";
 import {
     activeSpace,
@@ -36,9 +39,8 @@ import {
     currentFateCard,
     currentChallenge,
     currentQuiz,
-    listMoves,
-    mimeMoves,
     nextChallenge,
+    teamAnswers,
     teamRanking,
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
@@ -49,11 +51,14 @@ import {
     saveBoardSettings,
     TEAM_CHOICES,
 } from "./BoardSettings";
+import { ReviewPanel } from "../play/ReviewPanel";
 import { FateControls } from "./FateControls";
 import { BoardLabels, cases, roundMoves, TeamName } from "./shared";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REVEAL_DELAY_MS = 1000;
+// Long enough to see the die land and the space on the TV.
+const QUESTION_DELAY_MS = 3000;
 
 function MyMoves({ steps, solo }: { steps: number; solo: boolean }) {
     if (steps === 0)
@@ -111,15 +116,7 @@ function ListResult({
                         variant="secondary"
                         pending={busy}
                         onClick={() =>
-                            void run(() =>
-                                nextTurn(
-                                    room,
-                                    addMoves(
-                                        room.positions,
-                                        listMoves(room, found),
-                                    ),
-                                ),
-                            )
+                            void run(() => showChallengeResult(room, found))
                         }
                     >
                         {found}
@@ -143,14 +140,7 @@ function MimeResult({
         .map((_, i) => i + 1)
         .filter((team) => team !== room.active_team);
     const finish = (finder: number | null) =>
-        void run(() =>
-            nextTurn(
-                room,
-                finder === null
-                    ? null
-                    : addMoves(room.positions, mimeMoves(room, finder)),
-            ),
-        );
+        void run(() => showChallengeResult(room, finder ?? 0));
     return (
         <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 font-semibold">Qui a trouvé&nbsp;?</legend>
@@ -374,7 +364,11 @@ function CommonForm({
                         onChange={(event) => setLeast(event.target.value)}
                         maxLength={60}
                     />
-                    <Button type="submit" pending={busy}>
+                    <Button
+                        type="submit"
+                        pending={busy}
+                        disabled={!most.trim() || !least.trim()}
+                    >
                         {busy
                             ? "Envoi…"
                             : room.solo
@@ -399,6 +393,7 @@ function HostControls({
     offset,
     run,
     busy,
+    myTurn,
 }: {
     room: BoardRoom;
     players: BoardPlayer[];
@@ -406,6 +401,7 @@ function HostControls({
     offset: number;
     run: Run;
     busy: boolean;
+    myTurn: boolean;
 }) {
     const space = activeSpace(room);
     const everyoneAnswered = answers.length >= room.positions.length;
@@ -426,6 +422,21 @@ function HostControls({
         );
         return () => clearTimeout(timer);
     }, [room, everyoneAnswered, offset]);
+
+    // Questions and Cite 5 start on their own: the host has nothing to decide there.
+    // A mime waits for the host, so the team can read its scene first.
+    useEffect(() => {
+        if (room.status !== "landed") return;
+        const start =
+            space === "quiz" || space === "common"
+                ? () => startQuestion(room, space)
+                : space === "list"
+                  ? () => startChallenge(room, space)
+                  : null;
+        if (!start) return;
+        const timer = setTimeout(() => void run(start), QUESTION_DELAY_MS);
+        return () => clearTimeout(timer);
+    }, [room, space, run]);
 
     const moves = room.status === "reveal" ? roundMoves(room, answers) : [];
     const anyMove = moves.some((steps) => steps > 0);
@@ -457,16 +468,7 @@ function HostControls({
                 </>
             )}
             {room.status === "landed" &&
-                (space === "quiz" || space === "common" ? (
-                    <Button
-                        pending={busy}
-                        onClick={() =>
-                            void run(() => startQuestion(room, space))
-                        }
-                    >
-                        Poser la question
-                    </Button>
-                ) : space === "mime" || space === "list" ? (
+                (space === "mime" ? (
                     <Button
                         pending={busy}
                         onClick={() =>
@@ -476,20 +478,25 @@ function HostControls({
                         Lancer le chrono
                     </Button>
                 ) : space === "fate" ? (
-                    <Button
-                        pending={busy}
-                        onClick={() => void run(() => drawFateCard(room))}
-                    >
-                        Tirer une carte Coup du sort
-                    </Button>
-                ) : (
+                    // The team draws its own card; the host can do it for them.
+                    !myTurn && (
+                        <Button
+                            variant="secondary"
+                            pending={busy}
+                            onClick={() => void run(() => drawFateCard(room))}
+                        >
+                            Tirer la carte pour{" "}
+                            <TeamName team={room.active_team ?? 1} />
+                        </Button>
+                    )
+                ) : space === "start" ? (
                     <Button
                         pending={busy}
                         onClick={() => void run(() => nextTurn(room))}
                     >
                         Tour suivant
                     </Button>
-                ))}
+                ) : null)}
             {room.status === "answering" && (
                 <Button
                     variant="secondary"
@@ -498,6 +505,23 @@ function HostControls({
                 >
                     Arrêter et voir les réponses
                 </Button>
+            )}
+            {room.status === "grouping" && (
+                <>
+                    <ReviewPanel
+                        review={room}
+                        onChange={(review) => updateBoardReview(room, review)}
+                        answers={teamAnswers(answers)}
+                        run={run}
+                        busy={busy}
+                    />
+                    <Button
+                        pending={busy}
+                        onClick={() => void run(() => showBoardScores(room))}
+                    >
+                        Afficher les scores
+                    </Button>
+                </>
             )}
             {room.status === "reveal" && (
                 <Button
@@ -661,6 +685,14 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         <strong>{space ? SPACE_LABELS[space] : ""}</strong>.
                     </p>
                 )}
+                {room.status === "landed" && space === "fate" && myTurn && (
+                    <Button
+                        pending={busy}
+                        onClick={() => void run(() => drawFateCard(room))}
+                    >
+                        Tirer une carte Coup du sort
+                    </Button>
+                )}
 
                 {room.status === "mime" && (
                     <>
@@ -737,6 +769,12 @@ export function BoardPlayScreen({ code }: { code: string }) {
                     </>
                 )}
 
+                {room.status === "grouping" && !isHost && (
+                    <p className="text-xl">
+                        L&apos;hôte·sse vérifie les réponses…
+                    </p>
+                )}
+
                 {room.status === "reveal" && me.team && (
                     <p className="rounded-2xl surface p-5 text-xl">
                         <MyMoves
@@ -799,6 +837,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         offset={offset}
                         run={run}
                         busy={busy}
+                        myTurn={myTurn}
                     />
                 )}
             </main>

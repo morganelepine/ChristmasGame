@@ -438,17 +438,8 @@ const fate: Omit<FateCard, "id">[] = [
     },
 ];
 
-// A pawn moved by a card does not play its new space: moving back stays a penalty.
-const MOVE_EFFECTS = new Set<FateEffect["kind"]>([
-    "move",
-    "moveOther",
-    "swapPositions",
-]);
-
+// A pawn moved by a card does not play its new space (explained in the rules and the FAQ).
 export const FATE_CARDS: FateCard[] = fate.map((card, i) => ({
     ...card,
     id: `fate-${i + 1}`,
-    text: MOVE_EFFECTS.has(card.effect.kind)
-        ? `${card.text} La case d'arrivée ne se joue pas.`
-        : card.text,
 }));

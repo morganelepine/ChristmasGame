@@ -147,6 +147,13 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                     "Pour une partie plus courte, d'environ 30 minutes : 6 tours à 3, 3 tours à 5, 2 tours à 8, et 4 tours à 8 en équipes de 2.",
                 ],
             },
+            {
+                question:
+                    "Quand un Coup du sort déplace un pion, joue-t-on la case d'arrivée ?",
+                answer: [
+                    "Non : le pion s'arrête là et on passe au tour suivant. Sinon, reculer pourrait faire tomber sur une question et rapporter des cases, un Coup du sort pourrait en déclencher un autre, et une équipe déplacée jouerait hors de son tour.",
+                ],
+            },
         ],
     },
     {

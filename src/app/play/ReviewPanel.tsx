@@ -3,17 +3,19 @@
 import { useId, useState } from "react";
 import { Button, PENDING_CLASS } from "@/components/Button";
 import { COLUMN_LABELS } from "@/data/cards";
-import { updateReview } from "@/lib/room";
 import {
     listReviewItems,
     mergeKeys,
     toggleRejected,
     type Column,
+    type Review,
 } from "@/lib/scoring";
-import type { Answer, Room } from "@/lib/types";
+import type { Answer } from "@/lib/types";
 
+// Shared by the card game and the board game: each saves the review in its own table.
 type Props = {
-    room: Room;
+    review: Review;
+    onChange: (review: Partial<Review>) => Promise<unknown>;
     answers: Answer[];
     run: (action: () => Promise<unknown>) => Promise<boolean>;
     busy: boolean;
@@ -21,14 +23,15 @@ type Props = {
 
 function ColumnReview({
     column,
-    room,
+    review,
+    onChange,
     answers,
     run,
     busy,
 }: Props & { column: Column }) {
     const [selected, setSelected] = useState<string[]>([]);
     const titleId = useId();
-    const items = listReviewItems(answers, room, column);
+    const items = listReviewItems(answers, review, column);
     const validSelection = selected.filter((key) =>
         items.some((item) => item.key === key),
     );
@@ -41,8 +44,8 @@ function ColumnReview({
         );
 
     const merge = async () => {
-        const merges = mergeKeys(room.merges, validSelection);
-        if (await run(() => updateReview(room, { merges }))) setSelected([]);
+        const merges = mergeKeys(review.merges, validSelection);
+        if (await run(() => onChange({ merges }))) setSelected([]);
     };
 
     if (items.length === 0) return null;
@@ -82,9 +85,9 @@ function ColumnReview({
                             onClick={() =>
                                 busy ||
                                 void run(() =>
-                                    updateReview(room, {
+                                    onChange({
                                         rejected: toggleRejected(
-                                            room,
+                                            review,
                                             item.key,
                                         ),
                                     }),
@@ -114,10 +117,10 @@ function ColumnReview({
 }
 
 export function ReviewPanel(props: Props) {
-    const { room, run, busy } = props;
+    const { review, onChange, run, busy } = props;
     const titleId = useId();
     const hasChanges =
-        Object.keys(room.merges).length > 0 || room.rejected.length > 0;
+        Object.keys(review.merges).length > 0 || review.rejected.length > 0;
 
     if (props.answers.length === 0) return null;
 
@@ -141,9 +144,7 @@ export function ReviewPanel(props: Props) {
                     variant="secondary"
                     pending={busy}
                     onClick={() =>
-                        void run(() =>
-                            updateReview(room, { merges: {}, rejected: [] }),
-                        )
+                        void run(() => onChange({ merges: {}, rejected: [] }))
                     }
                 >
                     Tout réinitialiser

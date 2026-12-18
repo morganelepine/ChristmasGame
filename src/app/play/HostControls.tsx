@@ -17,6 +17,7 @@ import {
     setTimer,
     showScores,
     startNextRound,
+    updateReview,
 } from "@/lib/room";
 import type { Answer, Player, Room } from "@/lib/types";
 import { CardPicker } from "./CardPicker";
@@ -104,7 +105,8 @@ export function HostControls({ room, players, answers }: Props) {
             {room.status === "grouping" && (
                 <>
                     <ReviewPanel
-                        room={room}
+                        review={room}
+                        onChange={(review) => updateReview(room, review)}
                         answers={answers}
                         run={run}
                         busy={busy}

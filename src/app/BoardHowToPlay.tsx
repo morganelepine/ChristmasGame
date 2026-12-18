@@ -40,7 +40,7 @@ const STEPS: Step[] = [
     },
     {
         title: "Gare aux Coups du sort",
-        text: "Échanger son cadeau avec un·e voisin·e, en voler un, le geler, reculer… Les cartes Coup du sort font circuler les vrais cadeaux.",
+        text: "Échanger son cadeau avec un·e voisin·e, en voler un, le geler, reculer… Les cartes Coup du sort font circuler les vrais cadeaux. Un pion déplacé par une carte ne joue pas sa case d'arrivée.",
         image: boardFate,
         alt: "Sur la TV : la carte Coup du sort « Vent de face : reculez de 2 cases », au centre du plateau.",
     },

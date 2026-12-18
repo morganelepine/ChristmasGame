@@ -32,6 +32,7 @@ const room = (changes: Partial<BoardRoom> = {}): BoardRoom => ({
     die: null,
     question_id: null,
     fate_card: null,
+    challenge_result: null,
     round: 1,
     timer_seconds: 30,
     round_ends_at: null,
