@@ -6,14 +6,7 @@ import { ErrorMessage } from "@/components/ErrorMessage";
 import { NameField } from "@/components/NameField";
 import { SelectField } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
-import {
-    chooseTeam,
-    joinBoardRoom,
-    setBoardGifts,
-    setBoardMode,
-    setBoardRounds,
-    setBoardTimer,
-} from "@/lib/board";
+import { chooseTeam, joinBoardRoom, setBoardSettings } from "@/lib/board";
 import type { BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { randomNickname } from "@/lib/nicknames";
 
@@ -99,17 +92,15 @@ export function BoardSettingsFields({
     );
 }
 
-export function saveBoardSettings(
+// One update for all the changed fields.
+export const saveBoardSettings = (
     room: BoardRoom,
-    change: Partial<BoardSettingsValue>,
-) {
-    return Promise.all([
-        change.solo !== undefined && setBoardMode(room, change.solo),
-        change.gifts !== undefined && setBoardGifts(room, change.gifts),
-        change.rounds !== undefined && setBoardRounds(room, change.rounds),
-        change.seconds !== undefined && setBoardTimer(room, change.seconds),
-    ]);
-}
+    { seconds, ...change }: Partial<BoardSettingsValue>,
+) =>
+    setBoardSettings(
+        room,
+        seconds === undefined ? change : { ...change, timer_seconds: seconds },
+    );
 
 // Each group of fields in its own box: name and game settings (also in the lobby).
 export const PANEL_CLASS = "rounded-2xl surface p-5 text-left";

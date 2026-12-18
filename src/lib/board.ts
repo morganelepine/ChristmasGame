@@ -49,21 +49,14 @@ export const joinBoardRoom = (roomId: string, name: string) =>
 export const chooseTeam = (room: BoardRoom, team: number) =>
     rpc("board_choose_team", { p_room_id: room.id, p_team: team });
 
-export async function setBoardTimer(room: BoardRoom, seconds: number) {
-    await update(room, "lobby", { timer_seconds: seconds });
-}
+export type BoardSettingsChange = Partial<
+    Pick<BoardRoom, "solo" | "gifts" | "rounds" | "timer_seconds">
+>;
 
-export async function setBoardMode(room: BoardRoom, solo: boolean) {
-    await update(room, "lobby", { solo });
-}
-
-export async function setBoardGifts(room: BoardRoom, gifts: boolean) {
-    await update(room, "lobby", { gifts });
-}
-
-export async function setBoardRounds(room: BoardRoom, rounds: number) {
-    await update(room, "lobby", { rounds });
-}
+export const setBoardSettings = (
+    room: BoardRoom,
+    change: BoardSettingsChange,
+) => update(room, "lobby", change);
 
 export const startBoardGame = (room: BoardRoom) =>
     rpc("board_start_game", { p_room_id: room.id, p_rounds: room.rounds });
