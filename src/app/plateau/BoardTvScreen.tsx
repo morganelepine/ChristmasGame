@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { AnswerChip } from "@/components/AnswerChip";
 import { Button } from "@/components/Button";
 import { Confetti } from "@/components/Confetti";
@@ -25,7 +25,11 @@ import {
     choiceOrder,
     commonColumnPoints,
     currentCommonCard,
+    commonMoves,
     currentChallenge,
+    currentImpostorCard,
+    impostorOf,
+    quizMoves,
     currentFateCard,
     currentQuiz,
     isFrozen,
@@ -232,7 +236,7 @@ function QuizPanel({
     const question = currentQuiz(room);
     if (!question) return null;
     const reveal = room.status === "reveal";
-    const moves = reveal ? roundMoves(room, answers) : [];
+    const moves = reveal ? quizMoves(room, question, answers) : [];
     return (
         <>
             <div className="flex items-center justify-center gap-6">
@@ -298,7 +302,7 @@ function CommonResults({
     answers: BoardAnswer[];
 }) {
     const columnPoints = commonColumnPoints(room, answers);
-    const moves = roundMoves(room, answers);
+    const moves = commonMoves(room, answers);
     return (
         <table className="border-separate border-spacing-x-10 border-spacing-y-3 text-2xl">
             <thead>
@@ -389,37 +393,57 @@ function CommonPanel({
 function ChallengeResult({
     room,
     answers,
+    players,
 }: {
     room: BoardRoom;
     answers: BoardAnswer[];
+    players: BoardPlayer[];
 }) {
+    const label = useTeamLabel();
     const space = activeSpace(room);
     const team = room.active_team ?? 1;
     const result = room.challenge_result ?? 0;
-    const card = currentChallenge(room, space === "list" ? "list" : "mime");
-    const moves = roundMoves(room, answers);
+    const moves = roundMoves(room, answers, players);
     const winners = moves
         .map((steps, i) => ({ team: i + 1, steps }))
         .filter(({ steps }) => steps > 0);
+    let title: string | undefined;
+    let outcome: ReactNode;
+    if (space === "impostor") {
+        const card = currentImpostorCard(room);
+        const impostor = impostorOf(room, players);
+        title = card && `${card.text} vs. ${card.decoy}`;
+        outcome = (
+            <>
+                L&apos;imposteur était <strong>{impostor?.name}</strong>
+                {!room.solo && impostor?.team && <> ({label(impostor.team)})</>}
+                {result ? ", démasqué !" : ", et s'en sort !"}
+            </>
+        );
+    } else if (space === "list") {
+        title = currentChallenge(room, "list")?.text;
+        outcome = (
+            <>
+                <TeamName team={team} /> : {result} bonne
+                {result > 1 ? "s" : ""} réponse{result > 1 ? "s" : ""}
+            </>
+        );
+    } else {
+        title = currentChallenge(room, "mime")?.text;
+        outcome = result ? (
+            <>
+                Trouvé par <TeamName team={result} /> !
+            </>
+        ) : (
+            "Personne n'a trouvé."
+        );
+    }
     return (
         <div className="m-auto flex flex-col items-center gap-8 text-center">
-            {card && (
-                <h2 className="text-6xl font-bold text-balance">{card.text}</h2>
+            {title && (
+                <h2 className="text-6xl font-bold text-balance">{title}</h2>
             )}
-            <p className="text-5xl">
-                {space === "list" ? (
-                    <>
-                        <TeamName team={team} /> : {result} bonne
-                        {result > 1 ? "s" : ""} réponse{result > 1 ? "s" : ""}
-                    </>
-                ) : result ? (
-                    <>
-                        Trouvé par <TeamName team={result} /> !
-                    </>
-                ) : (
-                    "Personne n'a trouvé."
-                )}
-            </p>
+            <p className="text-5xl text-balance">{outcome}</p>
             {winners.length > 0 ? (
                 <ul className="flex flex-wrap justify-center gap-x-10 text-4xl">
                     {winners.map(({ team, steps }) => (
@@ -440,10 +464,12 @@ function ChallengeResult({
 
 function CenterPanel({
     room,
+    players,
     answers,
     offset,
 }: {
     room: BoardRoom;
+    players: BoardPlayer[];
     answers: BoardAnswer[];
     offset: number;
 }) {
@@ -475,8 +501,14 @@ function CenterPanel({
         case "answering":
         case "grouping":
         case "reveal":
-            if (space === "mime" || space === "list")
-                return <ChallengeResult room={room} answers={answers} />;
+            if (space === "mime" || space === "list" || space === "impostor")
+                return (
+                    <ChallengeResult
+                        room={room}
+                        answers={answers}
+                        players={players}
+                    />
+                );
             return space === "common" ? (
                 <CommonPanel room={room} answers={answers} offset={offset} />
             ) : (
@@ -499,6 +531,25 @@ function CenterPanel({
                     size="tv"
                 />
             );
+            if (space === "impostor")
+                return (
+                    <div className="m-auto flex flex-col items-center gap-8 text-center">
+                        <div className="flex items-center gap-8">
+                            <h2 className="text-8xl font-bold">Imposteur !</h2>
+                        </div>
+                        <p className="max-w-4xl text-4xl text-balance">
+                            Chacun·e a un mot sur son téléphone, sauf
+                            l&apos;imposteur qui en a un autre sans le savoir. À
+                            tour de rôle, dites un mot qui évoque le vôtre, puis
+                            votez pour démasquer l&apos;imposteur.
+                        </p>
+                        <p className="text-3xl text-ink-muted">
+                            Démasqué : +{REWARDS.correct} case pour les autres
+                            équipes ; sinon +{REWARDS.best} cases pour son
+                            équipe.
+                        </p>
+                    </div>
+                );
             if (list)
                 return (
                     <div className="m-auto flex flex-col items-center gap-8 text-center">
@@ -587,7 +638,7 @@ export function BoardTvScreen({ code }: { code: string }) {
                 ) : room.status === "ended" ? (
                     <Ranking room={room} />
                 ) : (
-                    <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-3">
+                    <div className="mx-auto flex w-full max-w-8xl min-w-0 flex-col gap-3">
                         <div className="relative flex items-center justify-between gap-4">
                             <p className="text-xl text-ink-muted">
                                 Partie {room.code} ~ lancer {room.turn}/
@@ -602,6 +653,7 @@ export function BoardTvScreen({ code }: { code: string }) {
                             >
                                 <CenterPanel
                                     room={room}
+                                    players={players}
                                     answers={answers}
                                     offset={offset}
                                 />

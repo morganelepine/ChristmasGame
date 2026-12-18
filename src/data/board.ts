@@ -1,6 +1,7 @@
 import { CARDS } from "./cards";
 
-export type SpaceKind = "start" | "quiz" | "common" | "fate" | "mime" | "list";
+export type SpaceKind =
+    "start" | "quiz" | "common" | "fate" | "mime" | "list" | "impostor";
 
 export const SPACE_LABELS: Record<SpaceKind, string> = {
     start: "Départ",
@@ -9,6 +10,7 @@ export const SPACE_LABELS: Record<SpaceKind, string> = {
     fate: "Coup du sort",
     mime: "Mime",
     list: "Cite 5",
+    impostor: "Imposteur",
 };
 
 const SPACE_LETTERS: Record<string, SpaceKind> = {
@@ -17,12 +19,13 @@ const SPACE_LETTERS: Record<string, SpaceKind> = {
     f: "fate",
     m: "mime",
     l: "list",
+    i: "impostor",
 };
 
-// Spread so that two spaces of the same kind are at least 4 apart, the loop included.
+// Spread so that two spaces of the same kind are at least 5 apart, the loop included.
 export const BOARD: SpaceKind[] = [
     "start",
-    ..."lqmcfqlcmqfclqmcfqlcmqfclqmfc"
+    ..."fclqmicfqmlcfqmicfqlmcfqilcmq"
         .split("")
         .map((letter) => SPACE_LETTERS[letter]),
 ];
@@ -64,22 +67,41 @@ export const LISTS: ChallengeCard[] = [
     "Cite 5 films de Noël",
     "Cite 5 choses qu'on trouve sur la table du réveillon",
     "Cite 5 choses qu'on accroche au sapin",
-    "Cite 5 mots qui riment avec « sapin »",
-    "Cite 5 desserts de Noël",
+    "Cite 5 mots qui riment avec SAPIN",
+    "Cite 5 gourmandises de Noël",
     "Cite 5 choses qu'on emporte au ski",
-    "Cite 5 cadeaux qu'on n'a pas envie de recevoir",
 ].map((text, i) => ({ id: `list-${i + 1}`, text }));
+
+// No timer is shown: the table takes the time it needs. The server still wants a duration,
+// so this is its maximum.
+export const IMPOSTOR_SECONDS = 300;
+
+// Everyone gets the word, except the impostor who gets the decoy and does not know it.
+export type ImpostorCard = ChallengeCard & { decoy: string };
+
+export const IMPOSTORS: ImpostorCard[] = [
+    ["Raclette", "Fondue"],
+    ["Moufles", "Gants"],
+    ["Grinch", "Scrooge"],
+    ["Père Noël", "Saint Nicolas"],
+    ["Guirlande", "Boule"],
+    ["Chalet", "Igloo"],
+    ["Traîneau", "Luge"],
+    ["Lutin", "Elfe"],
+    ["Patins", "Skis"],
+    ["Dinde", "Chapon"],
+].map(([text, decoy], i) => ({ id: `impostor-${i + 1}`, text, decoy }));
 
 // Colours of the illustrations, used as the pawn's ring; the name always goes with the colour.
 export const TEAMS = [
     { name: "Lait de poule", color: "#f24106" },
-    { name: "Vin chaud", color: "#f1ab24" },
-    { name: "Pain d'épices", color: "#4588e6" },
-    { name: "Marrons glacés", color: "#5e2a18" },
-    { name: "Sucres d'orge", color: "#de7a1b" },
+    { name: "Sucre d'orge", color: "#de7a1b" },
+    { name: "Pain d'épices", color: "#947dc9" },
     { name: "Casse-Noisette", color: "#a39901" },
-    { name: "Étoile filante", color: "#947dc9" },
+    { name: "Étoile filante", color: "#4588e6" },
     { name: "Papier cadeau", color: "#f582aa" },
+    { name: "Marrons glacés", color: "#5e2a18" },
+    { name: "Vin chaud", color: "#f1ab24" },
 ] as const;
 
 export type QuizQuestion = {
@@ -102,7 +124,7 @@ const quiz: Omit<QuizQuestion, "id">[] = [
     },
     {
         prompt: "En quelle année est sorti « Maman, j'ai raté l'avion » ?",
-        choices: ["1987", "1990", "1993", "1996"],
+        choices: ["1987", "1990", "1995", "2001"],
         answer: 1,
     },
     {
@@ -176,16 +198,6 @@ const quiz: Omit<QuizQuestion, "id">[] = [
         answer: 1,
     },
     {
-        prompt: "De quelle ville Jack est-il le roi dans « L'Étrange Noël de monsieur Jack » ?",
-        choices: [
-            "La ville de Noël",
-            "La ville d'Halloween",
-            "La ville de Pâques",
-            "La ville des Cauchemars",
-        ],
-        answer: 1,
-    },
-    {
         prompt: "Qui a écrit « Un chant de Noël », l'histoire de Scrooge ?",
         choices: [
             "Victor Hugo",
@@ -236,11 +248,6 @@ const quiz: Omit<QuizQuestion, "id">[] = [
         answer: 1,
     },
     {
-        prompt: "Que cache-t-on dans une galette des rois ?",
-        choices: ["Une pièce", "Une amande", "Une fève", "Une bague"],
-        answer: 2,
-    },
-    {
         prompt: "Où se déroule « Le père Noël est une ordure » ?",
         choices: [
             "Dans un grand magasin",
@@ -259,11 +266,6 @@ const quiz: Omit<QuizQuestion, "id">[] = [
             "Un libraire",
         ],
         answer: 2,
-    },
-    {
-        prompt: "Quelle ville se dit le plus ancien marché de Noël de France ?",
-        choices: ["Colmar", "Strasbourg", "Lille", "Metz"],
-        answer: 1,
     },
     {
         prompt: "Quel est le sapin de Noël le plus vendu en France ?",

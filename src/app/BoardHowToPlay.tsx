@@ -24,7 +24,7 @@ const STEPS: Step[] = [
         title: "Lancez le dé",
         text: "À tour de rôle, chaque personne/équipe lance le dé sur son téléphone et avance. La case où elle tombe décide du mini-jeu.",
         image: boardLanded,
-        alt: "Sur la TV : le plateau illustré et, au centre, le dé tombé sur 5 : Lait de poule tombe sur Esprit commun.",
+        alt: "Sur la TV : le plateau illustré et, au centre, le dé : Lait de poule tombe sur Esprit commun.",
     },
     {
         title: "Toutes les équipes répondent",
@@ -33,22 +33,22 @@ const STEPS: Step[] = [
         alt: "Sur la TV : le plateau illustré et, au centre, les réponses des trois équipes à « Le nez d'un bonhomme de neige » avec les cases gagnées.",
     },
     {
-        title: "Mimez ou citez",
-        text: `Sur une case Mime, l'équipe qui a lancé le dé mime une scène de Noël. Si une autre équipe trouve en moins de ${MIME_SECONDS} secondes, l'équipe qui mime avance de ${REWARDS.best} cases et celle qui trouve de ${REWARDS.correct} case.\nSur une case Cite ${LIST_TARGET}, elle a ${LIST_SECONDS} secondes pour donner ${LIST_TARGET} réponses : ${REWARDS.best} cases si elle y arrive, ${REWARDS.correct} dès ${LIST_PARTIAL} bonnes réponses.`,
+        title: "Mimez, citez, démasquez",
+        text: `Sur une case Mime, l'équipe qui a lancé le dé mime une scène de Noël. Si une autre équipe trouve en moins de ${MIME_SECONDS} secondes, l'équipe qui mime avance de ${REWARDS.best} cases et celle qui trouve de ${REWARDS.correct} case.\nSur une case Cite ${LIST_TARGET}, elle a ${LIST_SECONDS} secondes pour donner ${LIST_TARGET} réponses : ${REWARDS.best} cases si elle y arrive, ${REWARDS.correct} dès ${LIST_PARTIAL} bonnes réponses.\nSur une case Imposteur, chacun·e reçoit un mot, sauf l'imposteur qui en a un autre sans le savoir. Démasqué, il fait avancer les autres équipes de ${REWARDS.correct} case ; sinon, son équipe avance de ${REWARDS.best} cases.`,
         image: boardMime,
-        alt: "Sur la TV : « Mime ! » et le compte à rebours au centre du plateau : Lait de poule mime, les autres devinent à voix haute.",
+        alt: "Sur la TV : « Mime ! » et le compte à rebours au centre du plateau : Sucre d'orge mime.",
     },
     {
         title: "Gare aux Coups du sort",
         text: "Échanger son cadeau avec un·e voisin·e, en voler un, le geler, reculer… Les cartes Coup du sort font circuler les vrais cadeaux. Un pion déplacé par une carte ne joue pas sa case d'arrivée.",
         image: boardFate,
-        alt: "Sur la TV : la carte Coup du sort « Vent de face : reculez de 2 cases », au centre du plateau.",
+        alt: "Sur la TV : la carte Coup du sort « Bon voisinage : échangez votre cadeau avec celui de votre voisin·e de gauche », au centre du plateau.",
     },
     {
         title: "Qui gagne ?",
         text: "L'équipe qui a parcouru le plus de chemin à la fin des tours. Et chacun·e repart avec le cadeau qu'il ou elle a en main !",
         image: boardPodium,
-        alt: "Sur la TV : le podium final, Lait de poule premier avec 17 cases, devant Pain d'épices et Vin chaud.",
+        alt: "Sur la TV : le podium final, Pain d'épices premier avec 21 cases, devant Lait de poule et Sucre d'orge.",
     },
 ];
 

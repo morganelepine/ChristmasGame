@@ -7,18 +7,18 @@ import boardTv from "./screenshots/board-tv-common-board.webp";
 
 export default function Home() {
     return (
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20">
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20">
             <div className="flex flex-col gap-6 lg:gap-14">
                 <h1 className="text-6xl font-bold text-balance lg:text-center lg:text-8xl">
                     Les Esprits de Noël
                 </h1>
-                <div className="grid items-center gap-12 lg:grid-cols-[2fr_3fr] lg:gap-16">
+                <div className="grid items-center gap-12 lg:grid-cols-[1fr_1fr] lg:gap-12">
                     <div className="flex flex-col items-start gap-6">
                         <p className="font-display text-4xl text-balance">
                             Un jeu de fêtes pour échanger des cadeaux
                         </p>
                         <div className="text-lg">
-                            <p>Quatre types de jeu sur le plateau&nbsp;:</p>
+                            <p>Cinq types de jeu sur le plateau&nbsp;:</p>
                             <ul className="list-disc pl-5 marker:text-accent">
                                 <li>
                                     <strong>Culture G</strong>, un quiz où la
@@ -36,6 +36,10 @@ export default function Home() {
                                     <strong>Cite 5</strong>, où il faut trouver
                                     cinq réponses en 30 secondes
                                 </li>
+                                <li>
+                                    <strong>Imposteur</strong>, où il faut
+                                    démasquer qui n&apos;a pas le même mot
+                                </li>
                             </ul>
                         </div>
                         <PlayLink href="/plateau" />
@@ -44,7 +48,7 @@ export default function Home() {
                         tv={boardTv}
                         tvAlt="Sur la TV : le plateau illustré avec les pions des équipes et, au centre, les réponses Esprit commun à « Le nez d'un bonhomme de neige » : la plus citée, la moins citée et les cases gagnées par chaque équipe."
                         phone={boardPhone}
-                        phoneAlt="Sur un téléphone : le dé tombé sur 6 et la case Culture G où arrive l'équipe."
+                        phoneAlt="Sur un téléphone : la question « Le nez d'un bonhomme de neige », le temps restant et les réponses Carotte et Bouton saisies pour l'équipe."
                         eager
                     />
                 </div>

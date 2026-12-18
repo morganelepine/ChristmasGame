@@ -38,6 +38,8 @@ import {
     currentCommonCard,
     currentFateCard,
     currentChallenge,
+    currentImpostorCard,
+    impostorOf,
     currentQuiz,
     nextChallenge,
     teamAnswers,
@@ -84,10 +86,10 @@ type Run = (action: () => Promise<unknown>) => Promise<boolean>;
 function MimeCard({ text, solo }: { text: string; solo: boolean }) {
     return (
         <div className="flex flex-col gap-2 rounded-2xl bg-olive p-5 text-ink">
-            <p>{solo ? "À vous de mimer :" : "À votre équipe de mimer :"}</p>
+            <p>{solo ? "À toi de mimer :" : "À votre équipe de mimer :"}</p>
             <h1 className="text-2xl font-bold text-balance">{text}</h1>
             <p>
-                Sans parler et sans utiliser ce qu&apos;il y a autour de vous.
+                Sans parler et sans utiliser ce qu&apos;il y a autour de toi.
                 {!solo && " Une seule personne de l'équipe mime."}
             </p>
         </div>
@@ -123,6 +125,64 @@ function ListResult({
                     </Button>
                 ))}
             </div>
+        </fieldset>
+    );
+}
+
+// Same screen for everyone: the impostor only differs by the word, and does not know it.
+function ImpostorWord({
+    room,
+    me,
+    players,
+}: {
+    room: BoardRoom;
+    me: BoardPlayer;
+    players: BoardPlayer[];
+}) {
+    const card = currentImpostorCard(room);
+    if (!card) return null;
+    const word =
+        impostorOf(room, players)?.id === me.id ? card.decoy : card.text;
+    return (
+        <div className="flex flex-col gap-2 rounded-2xl bg-red p-5 text-white">
+            <p>Votre mot :</p>
+            <h1 className="text-3xl font-bold text-balance">{word}</h1>
+            <p>
+                Ne le montrez à personne. L&apos;un·e d&apos;entre vous a un
+                autre mot sans le savoir&nbsp;: c&apos;est l&apos;imposteur·ice.
+            </p>
+        </div>
+    );
+}
+
+function ImpostorResult({
+    room,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    run: Run;
+    busy: boolean;
+}) {
+    return (
+        <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-semibold">
+                L&apos;imposteur a-t-il été démasqué&nbsp;?
+            </legend>
+            <Button
+                variant="secondary"
+                pending={busy}
+                onClick={() => void run(() => showChallengeResult(room, 1))}
+            >
+                Oui, démasqué
+            </Button>
+            <Button
+                variant="secondary"
+                pending={busy}
+                onClick={() => void run(() => showChallengeResult(room, 0))}
+            >
+                Non, il ou elle s&apos;en sort
+            </Button>
         </fieldset>
     );
 }
@@ -423,14 +483,14 @@ function HostControls({
         return () => clearTimeout(timer);
     }, [room, everyoneAnswered, offset]);
 
-    // Questions and Cite 5 start on their own: the host has nothing to decide there.
+    // Questions, Cite 5 and Imposteur start on their own: the host has nothing to decide there.
     // A mime waits for the host, so the team can read its scene first.
     useEffect(() => {
         if (room.status !== "landed") return;
         const start =
             space === "quiz" || space === "common"
                 ? () => startQuestion(room, space)
-                : space === "list"
+                : space === "list" || space === "impostor"
                   ? () => startChallenge(room, space)
                   : null;
         if (!start) return;
@@ -438,7 +498,8 @@ function HostControls({
         return () => clearTimeout(timer);
     }, [room, space, run]);
 
-    const moves = room.status === "reveal" ? roundMoves(room, answers) : [];
+    const moves =
+        room.status === "reveal" ? roundMoves(room, answers, players) : [];
     const anyMove = moves.some((steps) => steps > 0);
 
     return (
@@ -545,6 +606,8 @@ function HostControls({
             {room.status === "mime" &&
                 (space === "list" ? (
                     <ListResult room={room} run={run} busy={busy} />
+                ) : space === "impostor" ? (
+                    <ImpostorResult room={room} run={run} busy={busy} />
                 ) : (
                     <MimeResult room={room} run={run} busy={busy} />
                 ))}
@@ -696,13 +759,15 @@ export function BoardPlayScreen({ code }: { code: string }) {
 
                 {room.status === "mime" && (
                     <>
-                        <div className="flex justify-center">
-                            <Countdown
-                                endsAt={room.round_ends_at}
-                                offset={offset}
-                                size="phone"
-                            />
-                        </div>
+                        {space !== "impostor" && (
+                            <div className="flex justify-center">
+                                <Countdown
+                                    endsAt={room.round_ends_at}
+                                    offset={offset}
+                                    size="phone"
+                                />
+                            </div>
+                        )}
                         {list ? (
                             <div className="flex flex-col gap-2 rounded-2xl bg-lavender p-5 text-ink">
                                 <h1 className="text-2xl font-bold text-balance">
@@ -723,6 +788,12 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                     )}
                                 </p>
                             </div>
+                        ) : space === "impostor" ? (
+                            <ImpostorWord
+                                room={room}
+                                me={me}
+                                players={players}
+                            />
                         ) : (
                             !myTurn && (
                                 <p className="text-xl">
@@ -778,7 +849,11 @@ export function BoardPlayScreen({ code }: { code: string }) {
                 {room.status === "reveal" && me.team && (
                     <p className="rounded-2xl surface p-5 text-xl">
                         <MyMoves
-                            steps={roundMoves(room, answers)[me.team - 1] ?? 0}
+                            steps={
+                                roundMoves(room, answers, players)[
+                                    me.team - 1
+                                ] ?? 0
+                            }
                             solo={room.solo}
                         />
                         <br />

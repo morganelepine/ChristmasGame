@@ -1,6 +1,7 @@
 import {
     COMMON_CARDS,
     FATE_CARDS,
+    IMPOSTORS,
     LIST_PARTIAL,
     LIST_TARGET,
     LISTS,
@@ -8,6 +9,7 @@ import {
     QUIZ,
     REWARDS,
     spaceAt,
+    type ChallengeCard,
     type QuizQuestion,
 } from "@/data/board";
 import { computeRound, type Column } from "./scoring";
@@ -65,9 +67,13 @@ export const currentCommonCard = (room: BoardRoom) =>
 export const nextFateCard = (room: BoardRoom) =>
     nth(FATE_CARDS, `${room.id}:fate`, room.turn);
 
-export type ChallengeKind = "mime" | "list";
+export type ChallengeKind = "mime" | "list" | "impostor";
 
-const CHALLENGES = { mime: MIMES, list: LISTS };
+const CHALLENGES: Record<ChallengeKind, readonly ChallengeCard[]> = {
+    mime: MIMES,
+    list: LISTS,
+    impostor: IMPOSTORS,
+};
 
 // Drawn before the timer starts, so a mime can be read while the host gets ready.
 export const nextChallenge = (room: BoardRoom, kind: ChallengeKind) =>
@@ -75,6 +81,15 @@ export const nextChallenge = (room: BoardRoom, kind: ChallengeKind) =>
 
 export const currentChallenge = (room: BoardRoom, kind: ChallengeKind) =>
     CHALLENGES[kind].find((card) => card.id === room.question_id);
+
+export const currentImpostorCard = (room: BoardRoom) =>
+    IMPOSTORS.find((card) => card.id === room.question_id);
+
+// Drawn among everyone, whatever their team; same pick on every screen.
+export const impostorOf = (room: BoardRoom, players: BoardPlayer[]) =>
+    players.length
+        ? nth(seatingOrder(players), `${room.id}:impostor`, room.round)
+        : undefined;
 
 export const currentFateCard = (room: BoardRoom) =>
     FATE_CARDS.find((card) => card.id === room.fate_card);
@@ -173,6 +188,19 @@ export function listMoves(room: BoardRoom, found: number): number[] {
               ? REWARDS.correct
               : 0;
     return moves;
+}
+
+// Unmasked: every other team moves a little. Not unmasked: the impostor's team moves more.
+export function impostorMoves(
+    room: BoardRoom,
+    impostorTeam: number | null,
+    unmasked: boolean,
+): number[] {
+    const moves = noMoves(room);
+    if (!impostorTeam) return moves;
+    return unmasked
+        ? moves.map((_, i) => (i + 1 === impostorTeam ? 0 : REWARDS.correct))
+        : moves.map((_, i) => (i + 1 === impostorTeam ? REWARDS.best : 0));
 }
 
 export const addMoves = (positions: number[], moves: number[]) =>

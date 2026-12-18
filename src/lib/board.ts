@@ -1,4 +1,9 @@
-import { BOARD, LIST_SECONDS, MIME_SECONDS } from "@/data/board";
+import {
+    BOARD,
+    IMPOSTOR_SECONDS,
+    LIST_SECONDS,
+    MIME_SECONDS,
+} from "@/data/board";
 import type { Review } from "./scoring";
 import {
     activeSpace,
@@ -92,7 +97,13 @@ export const startQuestion = (room: BoardRoom, kind: QuestionKind) =>
         p_question_id: nextQuestionId(room, kind),
     });
 
-// Both challenges share the server's "mime" status: a timer, then the host gives the result.
+const CHALLENGE_SECONDS: Record<ChallengeKind, number> = {
+    mime: MIME_SECONDS,
+    list: LIST_SECONDS,
+    impostor: IMPOSTOR_SECONDS,
+};
+
+// The challenges share the server's "mime" status: a timer, then the host gives the result.
 export const showChallengeResult = (room: BoardRoom, result: number) =>
     update(room, "mime", { status: "reveal", challenge_result: result });
 
@@ -101,7 +112,7 @@ export const startChallenge = (room: BoardRoom, kind: ChallengeKind) =>
         p_room_id: room.id,
         p_expected_round: room.round,
         p_question_id: nextChallenge(room, kind).id,
-        p_seconds: kind === "mime" ? MIME_SECONDS : LIST_SECONDS,
+        p_seconds: CHALLENGE_SECONDS[kind],
     });
 
 export async function submitBoardAnswer(

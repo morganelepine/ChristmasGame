@@ -5,6 +5,8 @@ import {
     commonColumnPoints,
     commonMoves,
     frozenUntil,
+    impostorMoves,
+    impostorOf,
     listMoves,
     mimeMoves,
     moveTeam,
@@ -224,9 +226,9 @@ describe("mimeMoves", () => {
     });
 });
 
-test("two spaces of the same kind are at least 4 apart, the loop included", () => {
+test("two spaces of the same kind are at least 5 apart, the loop included", () => {
     BOARD.forEach((kind, i) => {
-        for (let gap = 1; gap < 4; gap++) {
+        for (let gap = 1; gap < 5; gap++) {
             expect(BOARD[(i + gap) % BOARD.length]).not.toBe(kind);
         }
     });
@@ -238,4 +240,25 @@ describe("listMoves", () => {
         expect(listMoves(room(), 3)).toEqual([REWARDS.correct, 0, 0]);
         expect(listMoves(room(), 2)).toEqual([0, 0, 0]);
     });
+});
+
+describe("impostorMoves", () => {
+    test("unmasked: every other team moves", () => {
+        expect(impostorMoves(room(), 2, true)).toEqual([
+            REWARDS.correct,
+            0,
+            REWARDS.correct,
+        ]);
+    });
+
+    test("not unmasked: only the impostor's team moves", () => {
+        expect(impostorMoves(room(), 2, false)).toEqual([0, REWARDS.best, 0]);
+    });
+});
+
+test("every screen picks the same impostor, whatever the order of the players", () => {
+    const players = [player("Ana", 1), player("Bo", 2), player("Cy", 3)];
+    const picked = impostorOf(room(), players);
+    expect(picked).toBeDefined();
+    expect(impostorOf(room(), [...players].reverse())).toEqual(picked);
 });

@@ -5,6 +5,8 @@ import { TEAMS } from "@/data/board";
 import {
     activeSpace,
     commonMoves,
+    impostorMoves,
+    impostorOf,
     currentQuiz,
     listMoves,
     mimeMoves,
@@ -47,9 +49,19 @@ export function TeamName({ team }: { team: number }) {
 }
 
 // Cases won by each team on the question being revealed.
-export function roundMoves(room: BoardRoom, answers: BoardAnswer[]): number[] {
+export function roundMoves(
+    room: BoardRoom,
+    answers: BoardAnswer[],
+    players: BoardPlayer[],
+): number[] {
     const space = activeSpace(room);
     const result = room.challenge_result ?? 0;
+    if (space === "impostor")
+        return impostorMoves(
+            room,
+            impostorOf(room, players)?.team ?? null,
+            result === 1,
+        );
     if (space === "mime") return mimeMoves(room, result || null);
     if (space === "list") return listMoves(room, result);
     if (space === "common") return commonMoves(room, answers);

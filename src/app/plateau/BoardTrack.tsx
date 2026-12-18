@@ -18,19 +18,20 @@ function cellOf(index: number): { row: number; column: number } {
 }
 
 const SPACE_STYLES: Record<SpaceKind, string> = {
-    start: "bg-paper",
-    quiz: "bg-sky",
-    common: "bg-yellow",
-    fate: "bg-pink",
-    mime: "bg-olive",
-    list: "bg-lavender",
+    start: "bg-paper text-ink",
+    quiz: "bg-sky text-ink",
+    common: "bg-yellow text-ink",
+    fate: "bg-pink text-ink",
+    mime: "bg-olive text-ink",
+    list: "bg-lavender text-white",
+    impostor: "bg-red text-white",
 };
 
 // One illustration per space, by index (files in public/illustrations, already resized to 256 px).
 // Ordered so that none sits on a background of its own main colour.
 const ILLUSTRATIONS = [
-    56, 44, 54, 34, 12, 28, 33, 48, 27, 13, 24, 6, 22, 1, 23, 35, 2, 5, 17, 45,
-    31, 20, 10, 40, 41, 11, 39, 29, 9, 47,
+    56, 44, 54, 13, 33, 5, 45, 48, 39, 34, 24, 6, 22, 1, 23, 35, 2, 28, 17, 12,
+    31, 20, 10, 40, 41, 27, 11, 29, 9, 47,
 ];
 
 const PAWN_MAX = "2.5rem";
@@ -121,10 +122,10 @@ export function BoardTrack({ positions, activeTeam, children }: Props) {
                     return (
                         <li
                             key={index}
-                            className={`relative flex flex-col items-center rounded-xl p-1.5 text-ink ${SPACE_STYLES[kind]} ${teams.includes(activeTeam ?? 0) ? "ring-4 ring-accent" : ""}`}
+                            className={`relative flex flex-col items-center rounded-xl p-1.5 ${SPACE_STYLES[kind]} ${teams.includes(activeTeam ?? 0) ? "ring-4 ring-accent" : ""}`}
                             style={{ gridRow: row, gridColumn: column }}
                         >
-                            <span className="text-center font-display text-lg leading-tight">
+                            <span className="text-center font-display text-lg">
                                 {SPACE_LABELS[kind]}
                             </span>
                             {/* Pawns take the illustration's place so they stay visible. */}
@@ -135,7 +136,8 @@ export function BoardTrack({ positions, activeTeam, children }: Props) {
                                     width={256}
                                     height={256}
                                     unoptimized
-                                    className="min-h-0 w-auto flex-1 object-contain"
+                                    draggable={false}
+                                    className="min-h-0 w-auto flex-1 object-contain pointer-events-none select-none"
                                 />
                             ) : (
                                 <Pawns teams={teams} />
