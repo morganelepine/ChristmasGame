@@ -20,6 +20,18 @@ export const SPACE_LABELS: Record<SpaceKind, string> = {
     impostor: "Imposteur",
 };
 
+// Text colours meet WCAG AA on each background (see globals.css).
+export const SPACE_STYLES: Record<SpaceKind, string> = {
+    start: "bg-paper text-ink",
+    quiz: "bg-sky text-ink",
+    common: "bg-yellow text-ink",
+    who: "bg-pine text-white",
+    fate: "bg-pink text-ink",
+    mime: "bg-olive text-ink",
+    list: "bg-lavender text-white",
+    impostor: "bg-red text-white",
+};
+
 const SPACE_LETTERS: Record<string, SpaceKind> = {
     q: "quiz",
     c: "common",
@@ -83,6 +95,17 @@ export const LISTS: ChallengeCard[] = [
     id: `list-${i + 1}`,
     text: `Cite ${LIST_TARGET} ${theme}`,
 }));
+
+export type GameKind = Exclude<SpaceKind, "start" | "fate">;
+
+export const GAME_DESCRIPTIONS: Record<GameKind, string> = {
+    quiz: "trouver la bonne réponse la plus rapidement",
+    common: "deviner ce que les autres vont répondre",
+    who: "désigner qui serait le·a plus susceptible de faire ça",
+    mime: "faire deviner une scène de Noël sans parler",
+    list: `trouver ${LIST_TARGET} réponses en ${LIST_SECONDS} secondes`,
+    impostor: "démasquer qui n'a pas le même mot",
+};
 
 // No timer is shown: the table takes the time it needs. The server still wants a duration,
 // so this is its maximum.

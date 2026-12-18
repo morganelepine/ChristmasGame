@@ -1,10 +1,10 @@
 # Les Esprits de Noël
 
-Deux jeux d'ambiance de Noël qui se jouent à plusieurs : la TV (ou un ordinateur) affiche le jeu, chacun·e joue sur son téléphone. Le jeu de plateau peut, en option, faire circuler de vrais cadeaux ; le jeu de cartes Esprit commun se joue sans plateau ni cadeaux.
+Des jeux d'ambiance de Noël qui se jouent à plusieurs : la TV (ou un ordinateur) affiche le jeu, chacun·e joue sur son téléphone. Le jeu de plateau peut, en option, faire circuler de vrais cadeaux ; les jeux de cartes Esprit commun et Qui de nous ? se jouent seuls, sans plateau ni cadeaux.
 
-## Le jeu de cartes (Esprit commun)
+## Les jeux de cartes (Esprit commun, Qui de nous ?)
 
-Deux types de cartes, mélangées dans la même partie.
+Deux jeux distincts qui partagent le même moteur (`rooms`, `/tv`, `/play`) : chaque partie n'utilise que les cartes de son jeu (colonne `rooms.game`). Règles sur `/esprit-commun` et `/qui-de-nous`, création et reprise d'une partie sur `/esprit-commun/jouer` et `/qui-de-nous/jouer`.
 
 ### Esprit commun
 
@@ -24,7 +24,7 @@ Pour chaque carte (« Ouvrir ses cadeaux en avance »), chaque joueur·euse choi
 1. **Sur la TV**, « Créer une partie » affiche d'abord un QR code **réservé à l'hôte·sse**, sans le code de la partie.
 2. **L'hôte·sse** le scanne et arrive sur l'écran « Vous êtes l'hôte·sse » : son prénom, le temps par carte et les cartes (à la main, « Toutes », « Aucune », « Non jouées » ou 5 / 10 / 15 au hasard). Au plateau : son prénom, son équipe, le mode (en équipes ou chacun pour soi), la durée et le temps par question. Rien n'est enregistré avant « Créer la partie ».
 3. La TV affiche alors le QR code et le code à 4 lettres pour **les autres joueur·euse·s**, qui s'inscrivent avec leur prénom ou un surnom tiré au hasard. L'hôte·sse peut encore modifier les réglages, puis lance la partie.
-4. Pour chaque carte : tout le monde répond, l'hôte·sse vérifie les réponses des cartes Esprit commun (fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet), puis la TV affiche les réponses, les points et le classement. L'hôte·sse passe à la carte suivante ou termine la partie.
+4. Pour chaque carte : tout le monde répond, à Esprit commun, l'hôte·sse vérifie les réponses (fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet), puis la TV affiche les réponses, les points et le classement. L'hôte·sse passe à la carte suivante ou termine la partie.
 5. Au classement final, l'hôte·sse peut **rejouer** avec les mêmes joueur·euse·s : scores à zéro, nouvelles cartes.
 
 L'hôte·sse peut **donner son rôle** à un·e autre joueur·euse à tout moment. S'il ou elle est déconnecté·e depuis plus de 30 secondes, la TV le signale et permet de choisir un·e remplaçant·e parmi les joueur·euse·s connecté·e·s. Les joueur·euse·s absent·e·s sont grisé·e·s sur la TV et ne bloquent pas la fin d'une question. Le téléphone de l'hôte·sse retient les cartes déjà jouées (avec leur date) pour éviter de reposer les mêmes questions lors d'une autre soirée.

@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { CardPrompt } from "@/components/CardPrompt";
 import { ClaimRequests } from "@/components/ClaimRequests";
-import { currentCardType, HOST_REVIEWING } from "@/data/cards";
+import {
+    CARD_TYPE_LABELS,
+    currentCardType,
+    HOST_REVIEWING,
+} from "@/data/cards";
 import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
 import { AnswerChipList } from "@/components/AnswerChip";
@@ -77,10 +81,15 @@ export function TvScreen({ code }: { code: string }) {
     const canControl =
         state.status === "ready" && state.room.tv_user_id === state.userId;
     useAutoReveal(state, offset, canControl, presence);
-    useRememberGame("card", "tv", code, state.status === "ready");
+    useRememberGame(
+        state.status === "ready" ? state.room.game : "common",
+        "tv",
+        code,
+        state.status === "ready",
+    );
 
     if (state.status !== "ready")
-        return <RoomStatusScreen state={state} game="card" />;
+        return <RoomStatusScreen state={state} game={null} />;
     const { room, players, answers } = state;
     const progress =
         room.status === "ended" ? 1 : room.round / room.deck.length;
@@ -104,9 +113,9 @@ export function TvScreen({ code }: { code: string }) {
             <SnowBank progress={progress} />
             {room.status === "lobby" && (
                 <TvLobby
-                    game="card"
+                    game={room.game}
                     code={room.code}
-                    title="Les Esprits de Noël"
+                    title={CARD_TYPE_LABELS[room.game]}
                     hostJoined={!!room.host_player_id}
                 >
                     {room.host_player_id && (

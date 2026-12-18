@@ -93,6 +93,13 @@ const who = [
     "Se resservir trois fois de bûche",
     "Manger les chocolats du calendrier de l'Avent d'un coup",
     "Offrir une carte cadeau",
+    "Chanter à tue-tête les chants de Noël",
+    "Arriver en retard au réveillon",
+    "Cacher des chocolats pour ne pas les partager",
+    "Garder son sapin jusqu'en février",
+    "Lancer une bataille de boules de neige",
+    "Prendre la dernière part de bûche",
+    "Emballer ses cadeaux avec du papier journal",
 ];
 
 export const CARDS: Card[] = [
@@ -107,6 +114,9 @@ export const CARDS: Card[] = [
         prompt,
     })),
 ];
+
+export const cardsOf = (type: CardType) =>
+    CARDS.filter((card) => card.type === type);
 
 export function currentCard(room: Pick<Room, "deck" | "round">) {
     return CARDS.find((card) => card.id === room.deck[room.round - 1]);

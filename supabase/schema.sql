@@ -6,6 +6,7 @@
 create table rooms (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
+  game text not null default 'common' check (game in ('common', 'who')),
   status text not null default 'lobby' check (status in ('lobby', 'answering', 'grouping', 'reveal', 'ended')),
   deck text[] not null,
   round int not null default 0,
@@ -95,7 +96,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- La base tire le code : impossible de choisir celui d'une autre partie.
-create or replace function create_room(p_deck text[]) returns rooms
+create or replace function create_room(p_game text, p_deck text[]) returns rooms
 language plpgsql security definer set search_path = public as $$
 declare
   letters constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -114,7 +115,7 @@ begin
   for attempt in 1..20 loop
     select string_agg(substr(letters, 1 + floor(random() * length(letters))::int, 1), '')
     into new_code from generate_series(1, 4);
-    insert into rooms (code, deck, tv_user_id) values (new_code, p_deck, auth.uid())
+    insert into rooms (code, game, deck, tv_user_id) values (new_code, p_game, p_deck, auth.uid())
     on conflict (code) do nothing
     returning * into new_room;
     if new_room.id is not null then
@@ -289,11 +290,11 @@ grant update (score) on players to authenticated;
 grant insert (room_id, round, player_id, most, least) on answers to authenticated;
 
 revoke execute on function
-  is_member(uuid), can_control(uuid), create_room(text[]), enter_room(text), join_room(uuid, text),
+  is_member(uuid), can_control(uuid), create_room(text, text[]), enter_room(text), join_room(uuid, text),
   request_claim(uuid), answer_claim(uuid, boolean), start_round(uuid, int), restart_game(uuid, text[])
 from public, anon;
 grant execute on function
-  is_member(uuid), can_control(uuid), create_room(text[]), enter_room(text), join_room(uuid, text),
+  is_member(uuid), can_control(uuid), create_room(text, text[]), enter_room(text), join_room(uuid, text),
   request_claim(uuid), answer_claim(uuid, boolean), start_round(uuid, int), restart_game(uuid, text[])
 to authenticated;
 grant execute on function server_now() to anon, authenticated;

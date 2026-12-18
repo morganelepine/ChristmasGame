@@ -1,10 +1,30 @@
+import Image from "next/image";
+import Link from "next/link";
 import { TextLink } from "@/components/TextLink";
-import { LIST_SECONDS, LIST_TARGET, SPACE_LABELS } from "@/data/board";
+import {
+    GAME_DESCRIPTIONS,
+    SPACE_LABELS,
+    SPACE_STYLES,
+    type GameKind,
+} from "@/data/board";
+import { CARD_TYPE_LABELS, type CardType } from "@/data/cards";
+import { GAME_PATHS } from "@/lib/games";
 import { BoardHowToPlay } from "./BoardHowToPlay";
 import { PlayLink } from "./PlayLink";
 import { ScreenPair } from "./ScreenPair";
 import boardPhone from "./screenshots/board-phone-landed.webp";
 import boardTv from "./screenshots/board-tv-common-board.webp";
+
+const BOARD_GAMES = Object.keys(GAME_DESCRIPTIONS) as GameKind[];
+const SINGLE_GAMES: CardType[] = ["common", "who"];
+
+// Board illustrations (public/illustrations), none on a background of its own main colour.
+const ILLUSTRATIONS: Record<CardType, number> = {
+    // The letter to Santa: answers are written down.
+    common: 5,
+    // Santa himself: someone gets picked.
+    who: 10,
+};
 
 export default function Home() {
     return (
@@ -23,31 +43,12 @@ export default function Home() {
                         <div className="text-lg max-lg:order-last">
                             <p>Six types de jeu sur le plateau&nbsp;:</p>
                             <ul className="list-disc pl-5 marker:text-accent">
-                                <li>
-                                    <strong>Culture G</strong> : trouver la
-                                    bonne réponse la plus rapidement
-                                </li>
-                                <li>
-                                    <strong>Esprit commun</strong> : deviner ce
-                                    que les autres vont répondre
-                                </li>
-                                <li>
-                                    <strong>Qui de nous ?</strong> : désigner
-                                    qui serait le·a plus susceptible de faire ça
-                                </li>
-                                <li>
-                                    <strong>Mime</strong> : faire deviner une
-                                    scène de Noël sans parler
-                                </li>
-                                <li>
-                                    <strong>{SPACE_LABELS.list}</strong> :
-                                    trouver {LIST_TARGET} réponses en{" "}
-                                    {LIST_SECONDS} secondes
-                                </li>
-                                <li>
-                                    <strong>Imposteur</strong> : démasquer qui
-                                    n&apos;a pas le même mot
-                                </li>
+                                {BOARD_GAMES.map((kind) => (
+                                    <li key={kind}>
+                                        <strong>{SPACE_LABELS[kind]}</strong> :{" "}
+                                        {GAME_DESCRIPTIONS[kind]}
+                                    </li>
+                                ))}
                             </ul>
                         </div>
                     </div>
@@ -64,20 +65,41 @@ export default function Home() {
             </div>
             <BoardHowToPlay />
             <section
-                aria-labelledby="esprit-commun-title"
+                aria-labelledby="single-game-title"
                 className="surface flex flex-col items-start gap-4 rounded-2xl p-8 text-lg"
             >
-                <h2 id="esprit-commun-title" className="text-2xl lg:text-4xl">
-                    Envie de jouer uniquement à Esprit commun&nbsp;?
+                <h2 id="single-game-title" className="text-2xl lg:text-4xl">
+                    Envie de jouer à un seul jeu&nbsp;?
                 </h2>
                 <p>
-                    Sans plateau ni cadeaux&nbsp;: un jeu de cartes où chacun·e
-                    devine ce que les autres vont répondre, pour quatre
-                    personnes ou plus.
+                    Sans plateau ni cadeaux, chacun·e pour soi, à quatre
+                    personnes ou plus&nbsp;:
                 </p>
-                <TextLink href="/esprit-commun">
-                    Découvrir Esprit commun
-                </TextLink>
+                <ul className="grid w-full gap-4 sm:grid-cols-2">
+                    {SINGLE_GAMES.map((game) => (
+                        <li key={game} className="flex">
+                            <Link
+                                href={GAME_PATHS[game].rules}
+                                className={`flex flex-1 items-center gap-5 rounded-2xl p-6 shadow-md transition motion-safe:hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-accent ${SPACE_STYLES[game]}`}
+                            >
+                                <Image
+                                    src={`/illustrations/${ILLUSTRATIONS[game]}.webp`}
+                                    alt=""
+                                    width={256}
+                                    height={256}
+                                    unoptimized
+                                    className="size-24 shrink-0 object-contain"
+                                />
+                                <span className="flex flex-col gap-1">
+                                    <span className="font-display text-3xl">
+                                        {CARD_TYPE_LABELS[game]}
+                                    </span>
+                                    <span>{GAME_DESCRIPTIONS[game]}</span>
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
             </section>
             <div className="flex flex-col items-center">
                 <TextLink href="/faq">Questions fréquentes</TextLink>

@@ -6,7 +6,10 @@ import { normalizeRoomCode } from "@/lib/room";
 type Props = { params: Promise<{ code: string }> };
 
 // Page of a [code] route (TV or phone, both games): the screen gets the cleaned-up code.
-export function roomPage(game: Game, Screen: ComponentType<{ code: string }>) {
+export function roomPage(
+    game: Game | null,
+    Screen: ComponentType<{ code: string }>,
+) {
     async function RoomRoute({ params }: Props) {
         const { code } = await params;
         return <Screen code={normalizeRoomCode(code)} />;

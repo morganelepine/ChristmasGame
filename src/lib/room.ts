@@ -1,4 +1,4 @@
-import { CARDS, currentCardType } from "@/data/cards";
+import { cardsOf, currentCardType, type CardType } from "@/data/cards";
 import { execute, rpc } from "./db";
 import { shuffle } from "./random";
 import { computeRound, type Review, type RoundResult } from "./scoring";
@@ -15,12 +15,13 @@ export function normalizeRoomCode(code: string): string {
         .slice(0, ROOM_CODE_LENGTH);
 }
 
-// Random deck that uses cards not played yet first, then the others.
+// Random deck of a game's cards that uses cards not played yet first, then the others.
 export function drawDeck(
+    game: CardType,
     size: number,
     playedIds: ReadonlySet<string> = new Set(),
 ): string[] {
-    const ids = CARDS.map((card) => card.id);
+    const ids = cardsOf(game).map((card) => card.id);
     const fresh = shuffle(ids.filter((id) => !playedIds.has(id)));
     const played = shuffle(ids.filter((id) => playedIds.has(id)));
     return [...fresh, ...played].slice(0, size);
@@ -28,9 +29,12 @@ export function drawDeck(
 
 const rooms = () => getSupabase().from("rooms");
 
-export async function createRoom(): Promise<Room> {
+export async function createRoom(game: CardType): Promise<Room> {
     await ensureUserId();
-    return rpc<Room>("create_room", { p_deck: drawDeck(CARDS.length) });
+    return rpc<Room>("create_room", {
+        p_game: game,
+        p_deck: drawDeck(game, cardsOf(game).length),
+    });
 }
 
 export const joinRoom = (roomId: string, name: string) =>
@@ -173,7 +177,7 @@ export const pendingPoints = (
 export const restartGame = (room: Room, playedIds: ReadonlySet<string>) =>
     rpc("restart_game", {
         p_room_id: room.id,
-        p_deck: drawDeck(room.deck.length, playedIds),
+        p_deck: drawDeck(room.game, room.deck.length, playedIds),
     });
 
 export const transferHost = (room: Room, playerId: string) =>

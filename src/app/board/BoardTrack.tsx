@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-import { BOARD, SPACE_LABELS, TEAMS, type SpaceKind } from "@/data/board";
+import { BOARD, SPACE_LABELS, SPACE_STYLES, TEAMS } from "@/data/board";
 import { useTeamLabel } from "./shared";
 
 const COLUMNS = 10;
@@ -16,17 +16,6 @@ function cellOf(index: number): { row: number; column: number } {
         return { row: ROWS, column: COLUMNS - (index - right) };
     return { row: ROWS - (index - bottom), column: 1 };
 }
-
-const SPACE_STYLES: Record<SpaceKind, string> = {
-    start: "bg-paper text-ink",
-    quiz: "bg-sky text-ink",
-    common: "bg-yellow text-ink",
-    who: "bg-pine text-white",
-    fate: "bg-pink text-ink",
-    mime: "bg-olive text-ink",
-    list: "bg-lavender text-white",
-    impostor: "bg-red text-white",
-};
 
 // One illustration per space, by index (files in public/illustrations, already resized to 256 px).
 // Ordered so that none sits on a background of its own main colour.

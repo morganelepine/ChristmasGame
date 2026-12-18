@@ -1,3 +1,5 @@
+import type { CardType } from "@/data/cards";
+
 export type RoomStatus =
     "lobby" | "answering" | "grouping" | "reveal" | "ended";
 
@@ -6,6 +8,8 @@ export type Merges = Record<string, string>;
 export type Room = {
     id: string;
     code: string;
+    // Each room plays the cards of a single game.
+    game: CardType;
     status: RoomStatus;
     deck: string[];
     round: number;

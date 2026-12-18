@@ -58,6 +58,7 @@ export function HostControls({ room, players, answers }: Props) {
             {room.status === "lobby" && (
                 <>
                     <CardPicker
+                        game={room.game}
                         deck={room.deck}
                         onChange={(cardIds) =>
                             void run(() => setDeck(room, cardIds))

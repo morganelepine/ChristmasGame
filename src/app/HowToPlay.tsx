@@ -1,6 +1,6 @@
 import type { StaticImageData } from "next/image";
 import type { ReactNode } from "react";
-import { CARD_TYPE_LABELS, COLUMN_LABELS } from "@/data/cards";
+import { COLUMN_LABELS, type CardType } from "@/data/cards";
 import { countOf } from "@/lib/format";
 import phoneWho from "./screenshots/phone-who.webp";
 import tvLobby from "./screenshots/tv-lobby.webp";
@@ -121,94 +121,91 @@ function Points({ value }: { value: number }) {
     );
 }
 
-export function HowToPlay() {
+function CommonPoints() {
+    return (
+        <Section title="Les points">
+            <p>
+                Donnez deux réponses&nbsp;: celle que tout le monde va écrire,
+                et une à laquelle personne d&apos;autre ne pensera. Par exemple,
+                à six, avec la carte «&nbsp;Un dessert de Noël&nbsp;»&nbsp;:
+            </p>
+            <table className="w-full">
+                <caption className="sr-only">
+                    Points selon le nombre de personnes qui ont donné la même
+                    réponse
+                </caption>
+                <thead className="text-base text-ink-muted">
+                    <tr className="border-b border-ink-muted align-bottom">
+                        <th scope="col" className="pb-2 text-left">
+                            Réponse
+                        </th>
+                        <th scope="col" className="pb-2 pl-3 text-right">
+                            {COLUMN_LABELS.common.most.title}
+                        </th>
+                        <th scope="col" className="pb-2 pl-3 text-right">
+                            {COLUMN_LABELS.common.least.title}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {EXAMPLE.map(({ answer, count, most, least }) => (
+                        <tr key={answer} className="border-b border-ink/15">
+                            <th
+                                scope="row"
+                                className="py-3 text-left font-semibold"
+                            >
+                                {answer}
+                                <span className="block text-base font-normal text-ink-muted">
+                                    {countOf(count, "personne")}
+                                </span>
+                            </th>
+                            <Points value={most} />
+                            <Points value={least} />
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </Section>
+    );
+}
+
+function WhoPoints() {
+    return (
+        <Section title="Les points">
+            <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
+                <div className="flex flex-1 flex-col gap-4">
+                    <p>
+                        «&nbsp;Pleurer devant un film de Noël&nbsp;»&nbsp;: qui,
+                        parmi vous, en est le ou la plus susceptible&nbsp;? Et
+                        le ou la moins susceptible&nbsp;? Vous pouvez voter pour
+                        vous.
+                    </p>
+                    <p>
+                        Il faut voter comme le groupe&nbsp;: 2 points pour le
+                        prénom le plus choisi, 1 point pour un autre prénom
+                        choisi à plusieurs, 0 si personne d&apos;autre ne
+                        l&apos;a choisi.
+                    </p>
+                </div>
+                <ZoomableImage
+                    src={phoneWho}
+                    alt="Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible."
+                    sizes="192px"
+                    className="w-48 shrink-0 self-center sm:self-start"
+                    imageClassName="aspect-[5/8] object-cover object-top"
+                />
+            </div>
+        </Section>
+    );
+}
+
+export function HowToPlay({ game }: { game: CardType }) {
     return (
         <GameRules id="regles" title="Comment jouer ?">
             <Steps steps={STEPS} />
-
-            <p className="text-xl">
-                Les cartes posent deux types de questions&nbsp;:
-            </p>
-            <div className="-mt-6 grid gap-16 lg:grid-cols-2">
-                <Section title={CARD_TYPE_LABELS.common}>
-                    <p>
-                        Donnez deux réponses&nbsp;: celle que tout le monde va
-                        écrire, et une à laquelle personne d&apos;autre ne
-                        pensera. Par exemple, à six, avec la carte «&nbsp;Un
-                        dessert de Noël&nbsp;»&nbsp;:
-                    </p>
-                    <table className="w-full">
-                        <caption className="sr-only">
-                            Points selon le nombre de personnes qui ont donné la
-                            même réponse
-                        </caption>
-                        <thead className="text-base text-ink-muted">
-                            <tr className="border-b border-ink-muted align-bottom">
-                                <th scope="col" className="pb-2 text-left">
-                                    Réponse
-                                </th>
-                                <th
-                                    scope="col"
-                                    className="pb-2 pl-3 text-right"
-                                >
-                                    {COLUMN_LABELS.common.most.title}
-                                </th>
-                                <th
-                                    scope="col"
-                                    className="pb-2 pl-3 text-right"
-                                >
-                                    {COLUMN_LABELS.common.least.title}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {EXAMPLE.map(({ answer, count, most, least }) => (
-                                <tr
-                                    key={answer}
-                                    className="border-b border-ink/15"
-                                >
-                                    <th
-                                        scope="row"
-                                        className="py-3 text-left font-semibold"
-                                    >
-                                        {answer}
-                                        <span className="block text-base font-normal text-ink-muted">
-                                            {countOf(count, "personne")}
-                                        </span>
-                                    </th>
-                                    <Points value={most} />
-                                    <Points value={least} />
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </Section>
-
-                <Section title={CARD_TYPE_LABELS.who}>
-                    <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
-                        <div className="flex flex-1 flex-col gap-4">
-                            <p>
-                                «&nbsp;Pleurer devant un film de
-                                Noël&nbsp;»&nbsp;: qui, parmi vous, en est le ou
-                                la plus susceptible&nbsp;? Et le ou la moins
-                                susceptible&nbsp;? Vous pouvez voter pour vous.
-                            </p>
-                            <p>
-                                Il faut voter comme le groupe&nbsp;: 2 points
-                                pour le prénom le plus choisi, 1 point pour un
-                                autre prénom choisi à plusieurs, 0 si personne
-                                d&apos;autre ne l&apos;a choisi.
-                            </p>
-                        </div>
-                        <ZoomableImage
-                            src={phoneWho}
-                            alt="Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible."
-                            sizes="192px"
-                            className="w-48 shrink-0 self-center sm:self-start"
-                            imageClassName="aspect-[5/8] object-cover object-top"
-                        />
-                    </div>
-                </Section>
+            {/* Full width, the table would spread too far apart. */}
+            <div className="max-w-3xl">
+                {game === "common" ? <CommonPoints /> : <WhoPoints />}
             </div>
         </GameRules>
     );

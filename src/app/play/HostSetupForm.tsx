@@ -42,6 +42,7 @@ export function HostSetupForm({
                 onChange={setSeconds}
             />
             <CardPicker
+                game={room.game}
                 deck={deck}
                 onChange={setDeckIds}
                 played={played}

@@ -116,10 +116,15 @@ export function PlayScreen({ code }: { code: string }) {
         me?.id ?? null,
     );
     useAutoReveal(state, offset, isHost, presence);
-    useRememberGame("card", "play", code, !!me);
+    useRememberGame(
+        state.status === "ready" ? state.room.game : "common",
+        "play",
+        code,
+        !!me,
+    );
 
     if (state.status !== "ready")
-        return <RoomStatusScreen state={state} game="card" />;
+        return <RoomStatusScreen state={state} game={null} />;
     const { room, players, answers } = state;
     const iWon =
         room.status === "ended" &&

@@ -6,7 +6,8 @@ import { useStoredValue } from "./useStoredValue";
 
 // One per game, so each home page offers its own game back.
 const KEYS: Record<Game, string> = {
-    card: "christmas-game:last-game",
+    common: "christmas-game:last-game",
+    who: "christmas-game:last-who-game",
     board: "christmas-game:last-board-game",
 };
 
