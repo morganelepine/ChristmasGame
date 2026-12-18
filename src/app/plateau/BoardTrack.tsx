@@ -23,13 +23,14 @@ const SPACE_STYLES: Record<SpaceKind, string> = {
     common: "bg-yellow",
     fate: "bg-pink",
     mime: "bg-olive",
+    list: "bg-lavender",
 };
 
 // One illustration per space, by index (files in public/illustrations, already resized to 256 px).
 // Ordered so that none sits on a background of its own main colour.
 const ILLUSTRATIONS = [
-    56, 54, 44, 34, 12, 2, 33, 48, 27, 45, 24, 20, 22, 29, 23, 35, 28, 5, 17,
-    13, 31, 6, 10, 40, 41, 11, 39, 1, 9, 47,
+    56, 44, 54, 34, 12, 28, 33, 48, 27, 13, 24, 6, 22, 1, 23, 35, 2, 5, 17, 45,
+    31, 20, 10, 40, 41, 11, 39, 29, 9, 47,
 ];
 
 const PAWN_MAX = "2.5rem";

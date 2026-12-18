@@ -61,16 +61,16 @@ export function Steps({ steps }: { steps: Step[] }) {
     return (
         <ol className="grid gap-10 md:grid-cols-3 md:gap-8">
             {steps.map(({ title, text, image, alt }, index) => (
-                <li key={title} className="flex flex-col gap-3">
+                <li key={title} className="flex flex-col gap-6">
+                    <h4 className="font-display text-2xl font-bold">
+                        <span className="text-accent">{index + 1}.</span>{" "}
+                        {title}
+                    </h4>
                     <ZoomableImage
                         src={image}
                         alt={alt}
                         sizes="(min-width: 768px) 33vw, 100vw"
                     />
-                    <h4 className="font-display text-2xl font-bold">
-                        <span className="text-accent">{index + 1}.</span>{" "}
-                        {title}
-                    </h4>
                     <p className="whitespace-pre-line">{text}</p>
                 </li>
             ))}

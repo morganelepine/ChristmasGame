@@ -8,7 +8,7 @@ import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { NameField } from "@/components/NameField";
 import { TextField } from "@/components/TextField";
 import { TextLink } from "@/components/TextLink";
-import { SPACE_LABELS, TEAMS } from "@/data/board";
+import { LIST_TARGET, SPACE_LABELS, TEAMS } from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useAction } from "@/hooks/useAction";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
@@ -24,7 +24,7 @@ import {
     restartBoardGame,
     rollDie,
     startBoardGame,
-    startMime,
+    startChallenge,
     startQuestion,
     submitBoardAnswer,
 } from "@/lib/board";
@@ -34,10 +34,11 @@ import {
     choiceOrder,
     currentCommonCard,
     currentFateCard,
-    currentMime,
+    currentChallenge,
     currentQuiz,
+    listMoves,
     mimeMoves,
-    nextMime,
+    nextChallenge,
     teamRanking,
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
@@ -85,6 +86,47 @@ function MimeCard({ text, solo }: { text: string; solo: boolean }) {
                 {!solo && " Une seule personne de l'équipe mime."}
             </p>
         </div>
+    );
+}
+
+function ListResult({
+    room,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    run: Run;
+    busy: boolean;
+}) {
+    const counts = Array.from({ length: LIST_TARGET + 1 }, (_, i) => i);
+    return (
+        <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-semibold">
+                Combien de bonnes réponses&nbsp;?
+            </legend>
+            <div className="grid grid-cols-3 gap-2">
+                {counts.map((found) => (
+                    <Button
+                        key={found}
+                        variant="secondary"
+                        pending={busy}
+                        onClick={() =>
+                            void run(() =>
+                                nextTurn(
+                                    room,
+                                    addMoves(
+                                        room.positions,
+                                        listMoves(room, found),
+                                    ),
+                                ),
+                            )
+                        }
+                    >
+                        {found}
+                    </Button>
+                ))}
+            </div>
+        </fieldset>
     );
 }
 
@@ -424,12 +466,14 @@ function HostControls({
                     >
                         Poser la question
                     </Button>
-                ) : space === "mime" ? (
+                ) : space === "mime" || space === "list" ? (
                     <Button
                         pending={busy}
-                        onClick={() => void run(() => startMime(room))}
+                        onClick={() =>
+                            void run(() => startChallenge(room, space))
+                        }
                     >
-                        Lancer le chrono du mime
+                        Lancer le chrono
                     </Button>
                 ) : space === "fate" ? (
                     <Button
@@ -474,9 +518,12 @@ function HostControls({
                         : "Tour suivant"}
                 </Button>
             )}
-            {room.status === "mime" && (
-                <MimeResult room={room} run={run} busy={busy} />
-            )}
+            {room.status === "mime" &&
+                (space === "list" ? (
+                    <ListResult room={room} run={run} busy={busy} />
+                ) : (
+                    <MimeResult room={room} run={run} busy={busy} />
+                ))}
             {room.status === "fate" && (
                 <FateControls
                     key={room.turn}
@@ -528,8 +575,12 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const fate = currentFateCard(room);
     const mime =
         room.status === "landed" && space === "mime"
-            ? nextMime(room)
-            : currentMime(room);
+            ? nextChallenge(room, "mime")
+            : currentChallenge(room, "mime");
+    const list =
+        room.status === "mime" && space === "list"
+            ? currentChallenge(room, "list")
+            : undefined;
 
     return (
         <BoardLabels room={room} players={players}>
@@ -620,11 +671,33 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 size="phone"
                             />
                         </div>
-                        {!myTurn && (
-                            <p className="text-xl">
-                                Devinez à voix haute ce que mime{" "}
-                                <TeamName team={activeTeam} />.
-                            </p>
+                        {list ? (
+                            <div className="flex flex-col gap-2 rounded-2xl bg-lavender p-5 text-ink">
+                                <h1 className="text-2xl font-bold text-balance">
+                                    {list.text}
+                                </h1>
+                                <p>
+                                    {myTurn ? (
+                                        room.solo ? (
+                                            "À vous : répondez à voix haute !"
+                                        ) : (
+                                            "À votre équipe : répondez à voix haute !"
+                                        )
+                                    ) : (
+                                        <>
+                                            <TeamName team={activeTeam} />{" "}
+                                            répond à voix haute.
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+                        ) : (
+                            !myTurn && (
+                                <p className="text-xl">
+                                    Devinez à voix haute ce que mime{" "}
+                                    <TeamName team={activeTeam} />.
+                                </p>
+                            )
                         )}
                     </>
                 )}

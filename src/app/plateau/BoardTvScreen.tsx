@@ -10,7 +10,13 @@ import { Podium, PODIUM_CONFETTI_DELAY_MS } from "@/components/Podium";
 import { RoomQrCode } from "@/components/RoomQrCode";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { TextLink } from "@/components/TextLink";
-import { REWARDS, SPACE_LABELS, TEAMS } from "@/data/board";
+import {
+    LIST_PARTIAL,
+    LIST_TARGET,
+    REWARDS,
+    SPACE_LABELS,
+    TEAMS,
+} from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
@@ -19,6 +25,7 @@ import {
     choiceOrder,
     commonColumnPoints,
     currentCommonCard,
+    currentChallenge,
     currentFateCard,
     currentQuiz,
     isFrozen,
@@ -306,14 +313,14 @@ function CommonResults({
     const columnPoints = commonColumnPoints(room, answers);
     const moves = roundMoves(room, answers);
     return (
-        <table className="text-2xl">
+        <table className="border-separate border-spacing-x-10 border-spacing-y-3 text-2xl">
             <thead>
                 <tr className="text-ink-muted">
-                    <th className="pr-6 font-normal">Équipe</th>
-                    <th className="pr-6 font-normal">
+                    <th className="font-normal">Équipe</th>
+                    <th className="font-normal">
                         {COLUMN_LABELS.common.most.title}
                     </th>
-                    <th className="pr-6 font-normal">
+                    <th className="font-normal">
                         {COLUMN_LABELS.common.least.title}
                     </th>
                     <th className="font-normal">Total</th>
@@ -325,14 +332,14 @@ function CommonResults({
                     const steps = moves[answer.team - 1] ?? 0;
                     return (
                         <tr key={answer.id}>
-                            <td className="pr-6">
+                            <td>
                                 <TeamName team={answer.team} />
                             </td>
-                            <td className="pr-6">
+                            <td>
                                 {answer.most || "—"}{" "}
                                 <Points value={points?.most ?? 0} />
                             </td>
-                            <td className="pr-6">
+                            <td>
                                 {answer.least || "—"}{" "}
                                 <Points value={points?.least ?? 0} />
                             </td>
@@ -438,16 +445,40 @@ function CenterPanel({
                     <p className="text-4xl">{fate.text}</p>
                 </div>
             ) : null;
-        case "mime":
+        case "mime": {
+            const list =
+                space === "list" ? currentChallenge(room, "list") : undefined;
+            const countdown = (
+                <Countdown
+                    endsAt={room.round_ends_at}
+                    offset={offset}
+                    size="tv"
+                />
+            );
+            if (list)
+                return (
+                    <div className="m-auto flex flex-col items-center gap-8 text-center">
+                        <div className="flex items-center gap-8">
+                            <h2 className="text-7xl font-bold text-balance">
+                                {list.text}
+                            </h2>
+                            {countdown}
+                        </div>
+                        <p className="text-5xl">
+                            <TeamName team={team} /> répond à voix haute.
+                        </p>
+                        <p className="text-3xl text-ink-muted">
+                            {LIST_TARGET} bonnes réponses : +{REWARDS.best}{" "}
+                            cases ; {LIST_PARTIAL} ou {LIST_TARGET - 1} : +
+                            {REWARDS.correct} case.
+                        </p>
+                    </div>
+                );
             return (
                 <div className="m-auto flex flex-col items-center gap-8 text-center">
                     <div className="flex items-center gap-8">
                         <h2 className="text-8xl font-bold">Mime !</h2>
-                        <Countdown
-                            endsAt={room.round_ends_at}
-                            offset={offset}
-                            size="tv"
-                        />
+                        {countdown}
                     </div>
                     <p className="text-5xl">
                         <TeamName team={team} /> mime.
@@ -458,6 +489,7 @@ function CenterPanel({
                     </p>
                 </div>
             );
+        }
         default:
             return null;
     }

@@ -1,7 +1,8 @@
-import { BOARD, MIME_SECONDS } from "@/data/board";
+import { BOARD, LIST_SECONDS, MIME_SECONDS } from "@/data/board";
 import {
     nextFateCard,
-    nextMime,
+    nextChallenge,
+    type ChallengeKind,
     nextQuestionId,
     type GiftChange,
     type QuestionKind,
@@ -89,12 +90,13 @@ export const startQuestion = (room: BoardRoom, kind: QuestionKind) =>
         p_question_id: nextQuestionId(room, kind),
     });
 
-export const startMime = (room: BoardRoom) =>
+// Both challenges share the server's "mime" status: a timer, then the host gives the result.
+export const startChallenge = (room: BoardRoom, kind: ChallengeKind) =>
     rpc("board_start_mime", {
         p_room_id: room.id,
         p_expected_round: room.round,
-        p_question_id: nextMime(room).id,
-        p_seconds: MIME_SECONDS,
+        p_question_id: nextChallenge(room, kind).id,
+        p_seconds: kind === "mime" ? MIME_SECONDS : LIST_SECONDS,
     });
 
 export async function submitBoardAnswer(

@@ -5,6 +5,7 @@ import {
     commonColumnPoints,
     commonMoves,
     frozenUntil,
+    listMoves,
     mimeMoves,
     moveTeam,
     neighbor,
@@ -222,8 +223,18 @@ describe("mimeMoves", () => {
     });
 });
 
-test("no kind of space comes twice in a row, the loop included", () => {
+test("two spaces of the same kind are at least 4 apart, the loop included", () => {
     BOARD.forEach((kind, i) => {
-        expect(BOARD[(i + 1) % BOARD.length]).not.toBe(kind);
+        for (let gap = 1; gap < 4; gap++) {
+            expect(BOARD[(i + gap) % BOARD.length]).not.toBe(kind);
+        }
+    });
+});
+
+describe("listMoves", () => {
+    test("only the team whose turn it is moves, by how many it found", () => {
+        expect(listMoves(room(), 5)).toEqual([REWARDS.best, 0, 0]);
+        expect(listMoves(room(), 3)).toEqual([REWARDS.correct, 0, 0]);
+        expect(listMoves(room(), 2)).toEqual([0, 0, 0]);
     });
 });

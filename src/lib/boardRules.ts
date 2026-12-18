@@ -1,6 +1,9 @@
 import {
     COMMON_CARDS,
     FATE_CARDS,
+    LIST_PARTIAL,
+    LIST_TARGET,
+    LISTS,
     MIMES,
     QUIZ,
     REWARDS,
@@ -61,12 +64,16 @@ export const currentCommonCard = (room: BoardRoom) =>
 export const nextFateCard = (room: BoardRoom) =>
     nth(FATE_CARDS, `${room.id}:fate`, room.turn);
 
-// Drawn before the timer starts, so the team can read it while the host gets ready.
-export const nextMime = (room: BoardRoom) =>
-    nth(MIMES, `${room.id}:mime`, room.round + 1);
+export type ChallengeKind = "mime" | "list";
 
-export const currentMime = (room: BoardRoom) =>
-    MIMES.find((card) => card.id === room.question_id);
+const CHALLENGES = { mime: MIMES, list: LISTS };
+
+// Drawn before the timer starts, so a mime can be read while the host gets ready.
+export const nextChallenge = (room: BoardRoom, kind: ChallengeKind) =>
+    nth(CHALLENGES[kind], `${room.id}:${kind}`, room.round + 1);
+
+export const currentChallenge = (room: BoardRoom, kind: ChallengeKind) =>
+    CHALLENGES[kind].find((card) => card.id === room.question_id);
 
 export const currentFateCard = (room: BoardRoom) =>
     FATE_CARDS.find((card) => card.id === room.fate_card);
@@ -152,6 +159,19 @@ export function mimeMoves(room: BoardRoom, finder: number | null): number[] {
     }
     moves[room.active_team - 1] = REWARDS.best;
     moves[finder - 1] = REWARDS.correct;
+    return moves;
+}
+
+// Only the team whose turn it is moves: all the answers for the best reward, a few for the smaller one.
+export function listMoves(room: BoardRoom, found: number): number[] {
+    const moves = noMoves(room);
+    if (!room.active_team) return moves;
+    moves[room.active_team - 1] =
+        found >= LIST_TARGET
+            ? REWARDS.best
+            : found >= LIST_PARTIAL
+              ? REWARDS.correct
+              : 0;
     return moves;
 }
 

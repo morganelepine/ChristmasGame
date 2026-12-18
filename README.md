@@ -1,8 +1,8 @@
 # Les Esprits de Noël
 
-Jeu d'ambiance de Noël qui se joue à plusieurs : la TV (ou un ordinateur) affiche les questions, chacun·e répond sur son téléphone.
+Deux jeux d'ambiance de Noël qui se jouent à plusieurs : la TV (ou un ordinateur) affiche le jeu, chacun·e joue sur son téléphone. Le jeu de plateau fait circuler de vrais cadeaux ; le jeu de cartes Esprit commun se joue sans plateau ni cadeaux.
 
-## Le jeu
+## Le jeu de cartes (Esprit commun)
 
 Deux types de cartes, mélangées dans la même partie.
 
@@ -19,7 +19,7 @@ Pour chaque carte (« Un dessert de Noël »), chaque joueur·euse écrit deux r
 
 Pour chaque carte (« Ouvrir ses cadeaux en avance »), chaque joueur·euse choisit parmi les prénoms de la partie (le sien compris) **le ou la plus susceptible** et **le ou la moins susceptible**. Dans chaque colonne, on marque en votant comme la majorité : 2 points pour la personne la plus désignée, 1 point si d'autres ont fait le même choix, 0 point si on est seul·e. Les réponses étant des prénoms, il n'y a pas d'étape de vérification : les scores s'affichent directement.
 
-## Déroulé d'une partie
+### Déroulé d'une partie
 
 1. **Sur la TV**, « Créer une partie » affiche d'abord un QR code **réservé à l'hôte·sse**, sans le code de la partie.
 2. **L'hôte·sse** le scanne et arrive sur l'écran « Vous êtes l'hôte·sse » : son prénom, le temps par carte et les cartes (à la main, « Toutes », « Aucune », « Non jouées » ou 5 / 10 / 15 au hasard). Au plateau : son prénom, son équipe, le mode (en équipes ou chacun pour soi), la durée et le temps par question. Rien n'est enregistré avant « Créer la partie ».
@@ -38,14 +38,15 @@ Les parties de plus de 7 jours sont supprimées automatiquement chaque lundi (t�
 Un second jeu, indépendant du jeu de cartes, pour 16 personnes au plus, en équipes (8 au plus, de 2 en général). Chaque personne apporte un vrai cadeau emballé ; à l'inscription, elle reçoit un numéro à coller dessus.
 
 - **Mode de jeu**, choisi par l'hôte·sse : en équipes, ou chacun pour soi (8 personnes au plus, un pion chacun·e). Dans les règles ci-dessous, une personne seule compte comme une équipe.
-- **Le plateau** est une boucle de cases, affichée sur la TV. Chaque équipe a son pion.
+- **Le plateau** est une boucle de 30 cases, affichée sur la TV : le départ, 7 Culture G, 7 Esprit commun, 5 Mime, 5 Cite 5 et 5 Coups du sort, réparties pour que deux cases du même type soient séparées d'au moins 4 cases. Chaque équipe a son pion.
 - **À tour de rôle**, une équipe lance le dé sur son téléphone (le tirage est fait par le serveur) et avance. La case où elle tombe décide du mini-jeu.
 - **Cases collectives** (Culture G, Esprit commun) : toutes les équipes jouent, avec une réponse par équipe. Le classement est relatif : la ou les meilleures équipes avancent de 2 cases, celles qui ont bon d'1 case, les autres restent sur place.
 - **Mime** : l'équipe qui a lancé le dé découvre une scène de Noël sur ses téléphones (la TV ne l'affiche pas) et l'un·e de ses membres la mime. Les autres équipes devinent à voix haute pendant 60 secondes et l'hôte·sse désigne celle qui a trouvé : l'équipe qui mime avance alors de 2 cases et celle qui trouve d'1 case. Si personne ne trouve, personne n'avance.
+- **Cite 5** : le thème (« Cite 5 desserts de Noël ») s'affiche sur la TV et l'équipe qui a lancé le dé répond à voix haute en 30 secondes. L'hôte·sse compte les bonnes réponses : 5 font avancer de 2 cases, 3 ou 4 d'1 case.
 - **Coup du sort** : l'équipe qui tombe dessus tire une carte qui vise l'un·e de ses membres. Elle peut échanger des cadeaux (avec un·e voisin·e, tous d'un cran, en voler un), geler un cadeau (il ne bouge plus du tout pendant quelques tours, même lors d'une rotation) ou faire avancer ou reculer une équipe. Un pion déplacé par une carte ne joue pas sa case d'arrivée : reculer reste une pénalité.
 - **Fin** : après le nombre de lancers par équipe choisi par l'hôte·sse (de 2 à 10), ou plus tôt si l'hôte·sse termine la partie, l'équipe qui a parcouru le plus de chemin gagne, boucles comprises. Chacun·e repart avec le cadeau qu'il ou elle a en main. L'hôte·sse peut ensuite relancer une partie avec les mêmes joueur·euse·s et équipes (modifiables) : les pions repartent de zéro, les cadeaux restent où ils sont.
 
-Types de cases : Culture G, Esprit commun, Mime et Coup du sort. Idées pour la suite : imposteur, Qui de nous ?, duels de mime, « cite 5… ».
+Idées de cases pour la suite : imposteur, Qui de nous ?.
 
 ## Stack
 

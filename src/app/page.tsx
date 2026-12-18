@@ -2,9 +2,8 @@ import { TextLink } from "@/components/TextLink";
 import { BoardHowToPlay } from "./BoardHowToPlay";
 import { PlayLink } from "./PlayLink";
 import { ScreenPair } from "./ScreenPair";
-import { SetupList } from "./SetupList";
 import boardPhone from "./screenshots/board-phone-landed.webp";
-import boardTv from "./screenshots/board-tv-quiz.webp";
+import boardTv from "./screenshots/board-tv-common-board.webp";
 
 export default function Home() {
     return (
@@ -19,7 +18,7 @@ export default function Home() {
                             Un jeu de fêtes pour échanger des cadeaux
                         </p>
                         <div className="text-lg">
-                            <p>Trois types de jeu sur le plateau&nbsp;:</p>
+                            <p>Quatre types de jeu sur le plateau&nbsp;:</p>
                             <ul className="list-disc pl-5 marker:text-accent">
                                 <li>
                                     <strong>Culture G</strong>, un quiz où la
@@ -33,14 +32,17 @@ export default function Home() {
                                     <strong>Mime</strong>, où il faut faire
                                     deviner une scène de Noël sans parler
                                 </li>
+                                <li>
+                                    <strong>Cite 5</strong>, où il faut trouver
+                                    cinq réponses en 30 secondes
+                                </li>
                             </ul>
                         </div>
                         <PlayLink href="/plateau" />
-                        <SetupList players="En solo ou en équipes" />
                     </div>
                     <ScreenPair
                         tv={boardTv}
-                        tvAlt="Sur la TV : le plateau illustré avec les pions des équipes et, au centre, une question Culture G à quatre choix."
+                        tvAlt="Sur la TV : le plateau illustré avec les pions des équipes et, au centre, les réponses Esprit commun à « Le nez d'un bonhomme de neige » : la plus citée, la moins citée et les cases gagnées par chaque équipe."
                         phone={boardPhone}
                         phoneAlt="Sur un téléphone : le dé tombé sur 6 et la case Culture G où arrive l'équipe."
                         eager

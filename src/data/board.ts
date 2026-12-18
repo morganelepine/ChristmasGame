@@ -1,6 +1,6 @@
 import { CARDS } from "./cards";
 
-export type SpaceKind = "start" | "quiz" | "common" | "fate" | "mime";
+export type SpaceKind = "start" | "quiz" | "common" | "fate" | "mime" | "list";
 
 export const SPACE_LABELS: Record<SpaceKind, string> = {
     start: "Départ",
@@ -8,6 +8,7 @@ export const SPACE_LABELS: Record<SpaceKind, string> = {
     common: "Esprit commun",
     fate: "Coup du sort",
     mime: "Mime",
+    list: "Cite 5",
 };
 
 const SPACE_LETTERS: Record<string, SpaceKind> = {
@@ -15,12 +16,13 @@ const SPACE_LETTERS: Record<string, SpaceKind> = {
     c: "common",
     f: "fate",
     m: "mime",
+    l: "list",
 };
 
-// Spread so that no kind comes twice in a row, the loop included.
+// Spread so that two spaces of the same kind are at least 4 apart, the loop included.
 export const BOARD: SpaceKind[] = [
     "start",
-    ..."qcfqmqfcqcfqmqfcqcfmcqfcqcfmc"
+    ..."lqmcfqlcmqfclqmcfqlcmqfclqmfc"
         .split("")
         .map((letter) => SPACE_LETTERS[letter]),
 ];
@@ -34,9 +36,10 @@ export const REWARDS = { best: 2, correct: 1 } as const;
 // A minute: the scenes below take longer to act out than a single word.
 export const MIME_SECONDS = 60;
 
-export type MimeCard = { id: string; text: string };
+// Mimes and "Cite 5" lists: the team whose turn it is plays against the clock.
+export type ChallengeCard = { id: string; text: string };
 
-export const MIMES: MimeCard[] = [
+export const MIMES: ChallengeCard[] = [
     "Ouvrir un cadeau décevant en faisant semblant d'être ravi·e",
     "Le Père Noël coincé dans la cheminée",
     "Décorer un sapin qui tombe (sans utiliser le vrai sapin)",
@@ -50,6 +53,22 @@ export const MIMES: MimeCard[] = [
     "Un lutin à la chaîne de fabrication des jouets",
     "Ouvrir une huître pour la première fois",
 ].map((text, i) => ({ id: `mime-${i + 1}`, text }));
+
+export const LIST_SECONDS = 30;
+export const LIST_TARGET = 5;
+// Right answers needed for the smaller reward.
+export const LIST_PARTIAL = 3;
+
+export const LISTS: ChallengeCard[] = [
+    "Cite 5 chants de Noël",
+    "Cite 5 films de Noël",
+    "Cite 5 choses qu'on trouve sur la table du réveillon",
+    "Cite 5 choses qu'on accroche au sapin",
+    "Cite 5 mots qui riment avec « sapin »",
+    "Cite 5 desserts de Noël",
+    "Cite 5 choses qu'on emporte au ski",
+    "Cite 5 cadeaux qu'on n'a pas envie de recevoir",
+].map((text, i) => ({ id: `list-${i + 1}`, text }));
 
 // Colours of the illustrations, used as the pawn's ring; the name always goes with the colour.
 export const TEAMS = [
