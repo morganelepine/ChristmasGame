@@ -11,8 +11,8 @@ export type Screen = "tv" | "play";
 export const SINGLE_GAMES: SingleGame[] = [
     "quiz",
     "common",
-    "who",
     "mime",
+    "who",
     "list",
     "impostor",
 ];

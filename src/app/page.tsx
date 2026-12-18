@@ -84,10 +84,10 @@ export default function Home() {
                                 <Image
                                     src={`/illustrations/${ILLUSTRATIONS[game]}.webp`}
                                     alt=""
-                                    width={256}
-                                    height={256}
+                                    width={248}
+                                    height={248}
                                     unoptimized
-                                    className="size-16 shrink-0 object-contain sm:size-24"
+                                    className="size-16 shrink-0 object-contain sm:size-22"
                                 />
                                 <span className="flex min-w-0 flex-col gap-1">
                                     <span className="font-display text-2xl sm:text-3xl">

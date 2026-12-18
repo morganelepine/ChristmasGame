@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { SingleGamePage } from "../SingleGamePage";
+import impostorPhone from "../screenshots/impostor-phone.webp";
+import impostorTvReveal from "../screenshots/impostor-tv-reveal.webp";
 
 const TAGLINE =
     "Tout le monde a le même mot, sauf une personne : à vous de la démasquer.";
@@ -10,5 +12,17 @@ export const metadata: Metadata = {
 };
 
 export default function ImpostorPage() {
-    return <SingleGamePage game="impostor" tagline={TAGLINE} />;
+    return (
+        <SingleGamePage
+            game="impostor"
+            tagline={TAGLINE}
+            screens={{
+                tv: impostorTvReveal,
+                tvAlt: "Sur la TV : « Guirlande » contre « Boule », Kiwi était l'imposteur et s'en sort avec 2 points de plus ; Kiwi mène le classement.",
+                phone: impostorPhone,
+                phoneAlt:
+                    "Sur le téléphone de Roxane : son mot secret, « Guirlande ».",
+            }}
+        />
+    );
 }

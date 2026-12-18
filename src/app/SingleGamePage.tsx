@@ -15,8 +15,7 @@ export type Screens = {
     phoneAlt: string;
 };
 
-// Rules page of a game played alone, without the board. Games without screenshots yet
-// keep the text on its own.
+// Rules page of a game played alone, without the board.
 export function SingleGamePage({
     game,
     tagline,
@@ -24,15 +23,13 @@ export function SingleGamePage({
 }: {
     game: SingleGame;
     tagline: string;
-    screens?: Screens;
+    screens: Screens;
 }) {
     return (
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20">
             <div className="flex flex-col gap-6">
                 <TextLink href="/">Accueil</TextLink>
-                <div
-                    className={`grid items-center gap-12 ${screens ? "lg:grid-cols-[2fr_3fr] lg:gap-16" : ""}`}
-                >
+                <div className="grid items-center gap-12 lg:grid-cols-[2fr_3fr] lg:gap-16">
                     <div className="flex flex-col items-start gap-6">
                         <h1 className="text-6xl font-bold text-balance lg:text-7xl">
                             {SPACE_LABELS[game]}
@@ -47,7 +44,7 @@ export function SingleGamePage({
                             }
                         />
                     </div>
-                    {screens && <ScreenPair {...screens} eager />}
+                    <ScreenPair {...screens} eager />
                 </div>
             </div>
             {isCardGame(game) ? (

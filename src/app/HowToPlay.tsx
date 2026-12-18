@@ -5,7 +5,9 @@ import { countOf } from "@/lib/format";
 import phoneWho from "./screenshots/phone-who.webp";
 import tvLobby from "./screenshots/tv-lobby.webp";
 import tvQuestionWho from "./screenshots/tv-question-who.webp";
-import tvReveal from "./screenshots/tv-reveal-common.webp";
+import tvQuestionCommon from "./screenshots/tv-question-common.webp";
+import tvRevealCommon from "./screenshots/tv-reveal-common.webp";
+import tvRevealWho from "./screenshots/tv-reveal-who.webp";
 import { ZoomableImage } from "./ZoomableImage";
 
 // Sample round for « Un dessert de Noël », with the points given by computeRound().
@@ -15,26 +17,53 @@ const EXAMPLE = [
     { answer: "Nougat", count: 1, most: 0, least: 2 },
 ];
 
-const STEPS: Step[] = [
-    {
-        title: "Créez la partie",
-        text: "Le grand écran affiche un QR code. La première personne qui le scanne devient l'hôte·sse\u00a0: elle choisit les cartes et lance la partie.",
-        image: tvLobby,
-        alt: "Sur la TV : le QR code, le code de la partie et les prénoms des six personnes inscrites.",
-    },
-    {
-        title: "Répondez en secret",
-        text: "À chaque carte, tout le monde répond sur son téléphone avant la fin du temps. Une réponse envoyée ne se change plus.",
-        image: tvQuestionWho,
-        alt: "Sur la TV : la carte « Pleurer devant un film de Noël », le temps restant et les personnes qui ont déjà répondu.",
-    },
-    {
-        title: "Comparez vos réponses",
-        text: "Les réponses, les points et le classement s'affichent sur le grand écran. Puis on passe à la carte suivante.",
-        image: tvReveal,
-        alt: "Sur la TV : les réponses regroupées avec leurs points, et le classement.",
-    },
-];
+const CREATE_STEP: Step = {
+    title: "Créez la partie",
+    text: "Le grand écran affiche un QR code. La première personne qui le scanne devient l'hôte·sse\u00a0: elle choisit les cartes et lance la partie.",
+    image: tvLobby,
+    alt: "Sur la TV : le QR code, le code de la partie et les prénoms des six personnes inscrites, dont Morgane, l'hôte·sse.",
+};
+
+const ANSWER_TITLE = "Répondez en secret";
+const ANSWER_TEXT =
+    "À chaque carte, tout le monde répond sur son téléphone avant la fin du temps. Une réponse envoyée ne se change plus.";
+const REVEAL_TITLE = "Comparez vos réponses";
+const REVEAL_TEXT =
+    "Les réponses, les points et le classement s'affichent sur le grand écran. Puis on passe à la carte suivante.";
+
+// Each game shows its own cards.
+const STEPS: Record<CardType, Step[]> = {
+    common: [
+        CREATE_STEP,
+        {
+            title: ANSWER_TITLE,
+            text: ANSWER_TEXT,
+            image: tvQuestionCommon,
+            alt: "Sur la TV : la carte « Un dessert de Noël », le temps restant et les quatre personnes sur six qui ont déjà répondu.",
+        },
+        {
+            title: REVEAL_TITLE,
+            text: REVEAL_TEXT,
+            image: tvRevealCommon,
+            alt: "Sur la TV : les réponses regroupées avec leurs points ; Kiwi, seul à répondre « Panettone » comme la moins citée, mène le classement.",
+        },
+    ],
+    who: [
+        CREATE_STEP,
+        {
+            title: ANSWER_TITLE,
+            text: ANSWER_TEXT,
+            image: tvQuestionWho,
+            alt: "Sur la TV : la carte « Pleurer devant un film de Noël », le temps restant et les quatre personnes sur six qui ont déjà répondu.",
+        },
+        {
+            title: REVEAL_TITLE,
+            text: REVEAL_TEXT,
+            image: tvRevealWho,
+            alt: "Sur la TV : pour « Pleurer devant un film de Noël », Arthur est le plus désigné comme le plus susceptible et Kiwi comme le moins susceptible, avec les points de chaque vote ; Kiwi mène le classement.",
+        },
+    ],
+};
 
 export type Step = {
     title: string;
@@ -189,7 +218,7 @@ function WhoPoints() {
                 </div>
                 <ZoomableImage
                     src={phoneWho}
-                    alt="Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible."
+                    alt="Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible, ici Arthur et Kiwi."
                     sizes="192px"
                     className="w-48 shrink-0 self-center sm:self-start"
                     imageClassName="aspect-[5/8] object-cover object-top"
@@ -202,7 +231,7 @@ function WhoPoints() {
 export function HowToPlay({ game }: { game: CardType }) {
     return (
         <GameRules id="regles" title="Comment jouer ?">
-            <Steps steps={STEPS} />
+            <Steps steps={STEPS[game]} />
             {/* Full width, the table would spread too far apart. */}
             <div className="max-w-3xl">
                 {game === "common" ? <CommonPoints /> : <WhoPoints />}

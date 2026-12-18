@@ -16,10 +16,10 @@ export default function WhoGamePage() {
             tagline="Le jeu de cartes où il faut désigner qui, parmi vous, serait le ou la plus susceptible de faire ça."
             screens={{
                 tv: tvQuestionWho,
-                tvAlt: "Sur la TV : la carte « Pleurer devant un film de Noël », le temps restant et les personnes qui ont déjà répondu.",
+                tvAlt: "Sur la TV : la carte « Pleurer devant un film de Noël », le temps restant et les quatre personnes sur six qui ont déjà répondu.",
                 phone: phoneWho,
                 phoneAlt:
-                    "Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible.",
+                    "Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible, ici Arthur et Kiwi.",
             }}
         />
     );
