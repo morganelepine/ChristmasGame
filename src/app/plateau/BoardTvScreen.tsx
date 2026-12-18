@@ -19,6 +19,7 @@ import {
 } from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
+import { usePresence } from "@/hooks/usePresence";
 import { useServerOffset } from "@/hooks/useServerClock";
 import {
     activeSpace,
@@ -35,7 +36,9 @@ import {
     isFrozen,
     teamRanking,
 } from "@/lib/boardRules";
+import { transferBoardHost } from "@/lib/board";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
+import { HostRescue } from "../tv/HostRescue";
 import { BoardTrack, TeamPawn } from "./BoardTrack";
 import {
     BoardLabels,
@@ -78,7 +81,7 @@ function GiftList({
                                 <GiftLine
                                     key={player.id}
                                     player={player}
-                                    turn={room.turn}
+                                    room={room}
                                 />
                             ))}
                     </ul>
@@ -94,7 +97,7 @@ function GiftList({
                             <GiftLine
                                 key={player.id}
                                 player={player}
-                                turn={room.turn}
+                                room={room}
                             />
                         ))}
                     </ul>
@@ -104,12 +107,13 @@ function GiftList({
     );
 }
 
-function GiftLine({ player, turn }: { player: BoardPlayer; turn: number }) {
+function GiftLine({ player, room }: { player: BoardPlayer; room: BoardRoom }) {
+    if (!room.gifts) return <li>{player.name}</li>;
     return (
         <li>
             {player.name} ~ cadeau{" "}
             <strong className="text-accent">n° {player.gift}</strong>
-            {isFrozen(player, turn) && turn > 0 && (
+            {isFrozen(player, room.turn) && room.turn > 0 && (
                 <span className="text-ink-muted"> (gelé)</span>
             )}
         </li>
@@ -143,13 +147,21 @@ function GiftsDrawer({
             <aside
                 id={panelId}
                 hidden={!open}
-                aria-label="Cadeaux"
+                aria-label="Avancement"
                 className="surface absolute top-full right-0 z-10 mt-3 max-h-[calc(100dvh-9rem)] w-96 overflow-y-auto rounded-xl p-6 shadow-xl"
             >
                 <GiftList room={room} players={players} />
             </aside>
         </>
     );
+}
+
+function lobbyHint(room: BoardRoom) {
+    if (!room.solo)
+        return `Choisissez votre équipe sur votre téléphone${room.gifts ? "\net prenez le cadeau indiqué" : ""}.`;
+    return room.gifts
+        ? "Chacun pour soi : prenez le cadeau indiqué sur votre téléphone."
+        : "Chacun pour soi : chaque personne a son propre pion.";
 }
 
 function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
@@ -173,20 +185,20 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
                             sur la page Plateau.
                         </p>
                         <p className="text-2xl text-ink-muted">
-                            {room.solo
-                                ? "Chacun pour soi : prenez le cadeau indiqué sur votre téléphone."
-                                : "Choisissez votre équipe sur votre téléphone et prenez le cadeau indiqué."}
+                            {lobbyHint(room)}
                         </p>
                     </>
                 ) : (
                     <p className="text-4xl">
                         <strong className="text-accent">Hôte·sse</strong>,
-                        scannez ce QR code pour régler et créer la partie.
+                        scanne ce QR code pour régler et créer la partie.
                     </p>
                 )}
                 {players.length > 0 && (
                     <section className="flex flex-col gap-4">
-                        <h2 className="text-3xl font-bold">Cadeaux</h2>
+                        <h2 className="text-3xl font-bold">
+                            {room.gifts ? "Cadeaux" : "Joueur·euse·s"}
+                        </h2>
                         <GiftList room={room} players={players} />
                     </section>
                 )}
@@ -606,10 +618,12 @@ function Ranking({ room }: { room: BoardRoom }) {
                         Classement final
                     </h1>
                     <Podium entries={entries} />
-                    <p className="text-3xl">
-                        Chacun·e repart avec le cadeau qu&apos;il ou elle a en
-                        main !
-                    </p>
+                    {room.gifts && (
+                        <p className="text-3xl">
+                            Chacun·e repart avec le cadeau qu&apos;il ou elle a
+                            en main !
+                        </p>
+                    )}
                     <p className="text-2xl text-ink-muted">
                         L&apos;hôte·sse peut relancer une partie depuis son
                         téléphone.
@@ -625,6 +639,10 @@ function Ranking({ room }: { room: BoardRoom }) {
 export function BoardTvScreen({ code }: { code: string }) {
     const state = useBoardRoom(code);
     const offset = useServerOffset();
+    const presence = usePresence(
+        state.status === "ready" ? state.room.id : undefined,
+        null,
+    );
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
@@ -633,6 +651,18 @@ export function BoardTvScreen({ code }: { code: string }) {
     return (
         <BoardLabels room={room} players={players}>
             <main className="flex h-dvh gap-8 overflow-hidden p-8">
+                {room.tv_user_id === state.userId && (
+                    <div className="fixed bottom-6 left-6 z-20 max-w-xl">
+                        <HostRescue
+                            hostId={room.host_player_id}
+                            players={players}
+                            presence={presence}
+                            transfer={(playerId) =>
+                                transferBoardHost(room, playerId)
+                            }
+                        />
+                    </div>
+                )}
                 {room.status === "lobby" ? (
                     <Lobby room={room} players={players} />
                 ) : room.status === "ended" ? (

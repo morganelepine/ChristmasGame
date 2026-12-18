@@ -7,38 +7,39 @@ import boardTv from "./screenshots/board-tv-common-board.webp";
 
 export default function Home() {
     return (
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20">
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-6 py-12 md:gap-24 md:px-10 md:py-16">
             <div className="flex flex-col gap-6 lg:gap-14">
-                <h1 className="text-6xl font-bold text-balance lg:text-center lg:text-8xl">
+                <h1 className="text-6xl font-bold text-balance pb-6 lg:text-center lg:text-8xl">
                     Les Esprits de Noël
                 </h1>
-                <div className="grid items-center gap-12 lg:grid-cols-[1fr_1fr] lg:gap-12">
+                <div className="grid items-start gap-12 lg:grid-cols-[2fr_3fr] lg:gap-12">
                     <div className="flex flex-col items-start gap-6">
                         <p className="font-display text-4xl text-balance">
-                            Un jeu de fêtes pour échanger des cadeaux
+                            Un jeu de fêtes, pour échanger des cadeaux de façon
+                            ludique
                         </p>
                         <div className="text-lg">
                             <p>Cinq types de jeu sur le plateau&nbsp;:</p>
                             <ul className="list-disc pl-5 marker:text-accent">
                                 <li>
-                                    <strong>Culture G</strong>, un quiz où la
-                                    réponse la plus rapide gagne
+                                    <strong>Culture G</strong> : trouver la
+                                    bonne réponse la plus rapidement
                                 </li>
                                 <li>
-                                    <strong>Esprit commun</strong>, où il faut
-                                    deviner ce que les autres vont répondre
+                                    <strong>Esprit commun</strong> : deviner ce
+                                    que les autres vont répondre
                                 </li>
                                 <li>
-                                    <strong>Mime</strong>, où il faut faire
-                                    deviner une scène de Noël sans parler
+                                    <strong>Mime</strong> : faire deviner une
+                                    scène de Noël sans parler
                                 </li>
                                 <li>
-                                    <strong>Cite 5</strong>, où il faut trouver
-                                    cinq réponses en 30 secondes
+                                    <strong>Cite 5</strong> : trouver cinq
+                                    réponses en 30 secondes
                                 </li>
                                 <li>
-                                    <strong>Imposteur</strong>, où il faut
-                                    démasquer qui n&apos;a pas le même mot
+                                    <strong>Imposteur</strong> : démasquer qui
+                                    n&apos;a pas le même mot
                                 </li>
                             </ul>
                         </div>

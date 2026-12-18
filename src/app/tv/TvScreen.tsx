@@ -25,7 +25,7 @@ import { useRememberGame } from "@/hooks/useLastGame";
 import { usePresence, type Presence } from "@/hooks/usePresence";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
-import { pendingPoints } from "@/lib/room";
+import { pendingPoints, transferHost } from "@/lib/room";
 import { computeRound } from "@/lib/scoring";
 import { HostRescue } from "./HostRescue";
 import type { Answer, Player, Room } from "@/lib/types";
@@ -92,9 +92,10 @@ export function TvScreen({ code }: { code: string }) {
                 <div className="fixed bottom-6 left-6 z-10 flex max-w-xl flex-col gap-4">
                     <ClaimRequests players={players} />
                     <HostRescue
-                        room={room}
+                        hostId={room.host_player_id}
                         players={players}
                         presence={presence}
+                        transfer={(playerId) => transferHost(room, playerId)}
                     />
                 </div>
             )}
@@ -109,7 +110,7 @@ export function TvScreen({ code }: { code: string }) {
                         </h1>
                         <p className="text-4xl">
                             <strong className="text-accent">Hôte·sse</strong>,
-                            scannez ce QR code pour régler et créer la partie.
+                            scanne ce QR code pour régler et créer la partie.
                         </p>
                         <p className="text-2xl text-ink-muted">
                             Les autres joueur·euse·s pourront rejoindre juste

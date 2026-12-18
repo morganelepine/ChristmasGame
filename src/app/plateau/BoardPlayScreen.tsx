@@ -12,6 +12,8 @@ import { LIST_TARGET, SPACE_LABELS, TEAMS } from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useAction } from "@/hooks/useAction";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
+import { usePresence } from "@/hooks/usePresence";
+import { GiveHostRole } from "../play/HostCandidates";
 import { DieFace, RollingDie } from "./Die";
 import { useServerOffset } from "@/hooks/useServerClock";
 import {
@@ -30,6 +32,7 @@ import {
     startQuestion,
     submitBoardAnswer,
     updateBoardReview,
+    transferBoardHost,
 } from "@/lib/board";
 import {
     activeSpace,
@@ -50,8 +53,8 @@ import { randomNickname } from "@/lib/nicknames";
 import {
     BoardHostSetupForm,
     BoardSettingsFields,
+    PANEL_CLASS,
     saveBoardSettings,
-    TEAM_CHOICES,
 } from "./BoardSettings";
 import { ReviewPanel } from "../play/ReviewPanel";
 import { FateControls } from "./FateControls";
@@ -263,6 +266,15 @@ function JoinForm({
     );
 }
 
+// Teams already chosen, plus the first free one to start a new team.
+function shownTeams(players: BoardPlayer[]): number[] {
+    const used = new Set(
+        players.flatMap((player) => (player.team ? [player.team] : [])),
+    );
+    const free = TEAMS.map((_, i) => i + 1).find((team) => !used.has(team));
+    return [...used, ...(free ? [free] : [])].sort((a, b) => a - b);
+}
+
 function TeamPicker({
     room,
     me,
@@ -276,18 +288,12 @@ function TeamPicker({
     run: Run;
     busy: boolean;
 }) {
-    // Teams in use plus one new team (2 at least): no gap, so names don't change
-    // when the server renumbers the teams at the start.
-    const highest = Math.max(0, ...players.map((player) => player.team ?? 0));
-    const shown = Math.min(
-        Math.max(TEAM_CHOICES, highest),
-        Math.max(2, highest + 1),
-    );
+    const shown = shownTeams(players);
     return (
         <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-xl font-semibold">Votre équipe</legend>
-            {TEAMS.slice(0, shown).map(({ name }, i) => {
-                const team = i + 1;
+            {shown.map((team) => {
+                const { name } = TEAMS[team - 1];
                 const members = players
                     .filter((player) => player.team === team)
                     .map((player) => player.name);
@@ -509,17 +515,20 @@ function HostControls({
             </h2>
             {room.status === "lobby" && (
                 <>
-                    <BoardSettingsFields
-                        value={{
-                            solo: room.solo,
-                            rounds: room.rounds,
-                            seconds: room.timer_seconds,
-                        }}
-                        onChange={(change) =>
-                            void run(() => saveBoardSettings(room, change))
-                        }
-                        busy={busy}
-                    />
+                    <div className={PANEL_CLASS}>
+                        <BoardSettingsFields
+                            value={{
+                                solo: room.solo,
+                                gifts: room.gifts,
+                                rounds: room.rounds,
+                                seconds: room.timer_seconds,
+                            }}
+                            onChange={(change) =>
+                                void run(() => saveBoardSettings(room, change))
+                            }
+                            busy={busy}
+                        />
+                    </div>
                     <Button
                         pending={busy}
                         onClick={() => void run(() => startBoardGame(room))}
@@ -636,6 +645,15 @@ function HostControls({
                     Terminer la partie
                 </Button>
             )}
+            <GiveHostRole
+                players={players.filter(
+                    (player) => player.id !== room.host_player_id,
+                )}
+                busy={busy}
+                onGive={(playerId) =>
+                    void run(() => transferBoardHost(room, playerId))
+                }
+            />
         </section>
     );
 }
@@ -644,6 +662,15 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const state = useBoardRoom(code);
     const offset = useServerOffset();
     const { run, busy, error } = useAction();
+    const ready = state.status === "ready";
+    // Announced so the TV can offer the host role to someone else if the host leaves.
+    usePresence(
+        ready ? state.room.id : undefined,
+        (ready &&
+            state.players.find((player) => player.user_id === state.userId)
+                ?.id) ||
+            null,
+    );
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
@@ -679,17 +706,29 @@ export function BoardPlayScreen({ code }: { code: string }) {
                             {" "}
                             ~ équipe <TeamName team={me.team} />
                         </>
-                    )}{" "}
-                    ~ cadeau{" "}
-                    <strong className="text-accent">n° {me.gift}</strong>
+                    )}
+                    {room.gifts && (
+                        <>
+                            {" "}
+                            ~ cadeau{" "}
+                            <strong className="text-accent">
+                                n° {me.gift}
+                            </strong>
+                        </>
+                    )}
                 </p>
 
                 {room.status === "lobby" && (
                     <>
-                        <p className="rounded-2xl surface p-5 text-lg">
-                            Prenez le cadeau{" "}
-                            <strong className="text-accent">{me.gift}</strong>.
-                        </p>
+                        {room.gifts && (
+                            <p className="rounded-2xl surface p-5 text-lg">
+                                Prenez le cadeau{" "}
+                                <strong className="text-accent">
+                                    {me.gift}
+                                </strong>
+                                .
+                            </p>
+                        )}
                         {room.solo ? (
                             !isHost && (
                                 <p className="text-lg">

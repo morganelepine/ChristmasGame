@@ -80,6 +80,10 @@ export async function setBoardMode(room: BoardRoom, solo: boolean) {
     await update(room, "lobby", { solo });
 }
 
+export async function setBoardGifts(room: BoardRoom, gifts: boolean) {
+    await update(room, "lobby", { gifts });
+}
+
 export async function setBoardRounds(room: BoardRoom, rounds: number) {
     await update(room, "lobby", { rounds });
 }

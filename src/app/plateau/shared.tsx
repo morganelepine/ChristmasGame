@@ -41,7 +41,7 @@ export function useTeamLabel() {
 }
 
 // French singular below 2: "0 case", "1 case", "2 cases".
-export const cases = (count: number) => `${count} case${count > 1 ? "s" : ""}`;
+export { cases } from "@/data/board";
 
 export function TeamName({ team }: { team: number }) {
     const label = useTeamLabel();

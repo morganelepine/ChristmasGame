@@ -18,6 +18,8 @@ export type BoardRoom = {
     board_size: number;
     // Everyone plays alone: each player becomes a team when the game starts.
     solo: boolean;
+    // Real gifts are swapped by some Coup du sort cards; without them, those cards are left out.
+    gifts: boolean;
     rounds: number;
     // Distance covered by each team (index = team - 1), laps included.
     positions: number[];

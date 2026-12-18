@@ -37,10 +37,15 @@ const STEPS: Step[] = [
 
 export type Step = {
     title: string;
-    text: string;
+    text: ReactNode;
     image: StaticImageData;
     alt: string;
 };
+
+// A game term highlighted in the rules (space names, the gifts option).
+export function Term({ children }: { children: ReactNode }) {
+    return <strong className="text-accent">{children}</strong>;
+}
 
 export function Section({
     title,

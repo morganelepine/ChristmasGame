@@ -21,6 +21,7 @@ import {
 } from "@/lib/room";
 import type { Answer, Player, Room } from "@/lib/types";
 import { CardPicker } from "./CardPicker";
+import { GiveHostRole } from "./HostCandidates";
 import { ReviewPanel } from "./ReviewPanel";
 
 export const TIMER_OPTIONS = [20, 30, 45, 60, 90].map((seconds) => ({
@@ -43,10 +44,6 @@ export function HostControls({ room, players, answers }: Props) {
     const otherPlayers = players.filter(
         (player) => player.id !== room.host_player_id,
     );
-    const giveHost = (player: Player) => {
-        if (window.confirm(`Donner le rôle d'hôte·sse à ${player.name} ?`))
-            void run(() => transferHost(room, player.id));
-    };
     const confirmEnd = () => {
         if (window.confirm("Terminer la partie et afficher le classement ?"))
             void run(() => endGame(room, players, answers));
@@ -154,26 +151,13 @@ export function HostControls({ room, players, answers }: Props) {
                 </Button>
             )}
 
-            {otherPlayers.length > 0 && (
-                <details className="surface rounded-2xl p-4">
-                    <summary className="min-h-11 cursor-pointer content-center font-semibold">
-                        Donner le rôle d&apos;hôte·sse
-                    </summary>
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                        {otherPlayers.map((player) => (
-                            <li key={player.id}>
-                                <Button
-                                    variant="secondary"
-                                    pending={busy}
-                                    onClick={() => giveHost(player)}
-                                >
-                                    {player.name}
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
-                </details>
-            )}
+            <GiveHostRole
+                players={otherPlayers}
+                busy={busy}
+                onGive={(playerId) =>
+                    void run(() => transferHost(room, playerId))
+                }
+            />
 
             <ErrorMessage message={error} />
         </section>

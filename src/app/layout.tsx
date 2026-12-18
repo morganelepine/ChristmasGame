@@ -16,7 +16,7 @@ const londrinaSolid = Londrina_Solid({
 export const metadata: Metadata = {
     title: "Les Esprits de Noël",
     description:
-        "Un jeu de plateau pour les fêtes, à jouer sur la TV avec son téléphone et de vrais cadeaux.",
+        "Un jeu de plateau pour les fêtes, à jouer sur la TV avec son téléphone, et en option des cadeaux à échanger.",
 };
 
 export const viewport: Viewport = {

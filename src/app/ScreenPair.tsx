@@ -21,13 +21,13 @@ export function ScreenPair({
             <ZoomableImage
                 src={tv}
                 alt={tvAlt}
-                sizes="(min-width: 1024px) 560px, 100vw"
+                sizes="(min-width: 1024px) 680px, 100vw"
                 loading={loading}
             />
             <ZoomableImage
                 src={phone}
                 alt={phoneAlt}
-                sizes="(min-width: 1024px) 140px, 25vw"
+                sizes="(min-width: 1024px) 170px, 25vw"
                 loading={loading}
                 className="absolute right-0 bottom-0 w-1/4"
                 imageClassName="aspect-[5/8] object-cover object-top"

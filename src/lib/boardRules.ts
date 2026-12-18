@@ -1,6 +1,7 @@
 import {
     COMMON_CARDS,
     FATE_CARDS,
+    PAWN_FATE_CARDS,
     IMPOSTORS,
     LIST_PARTIAL,
     LIST_TARGET,
@@ -65,7 +66,11 @@ export const currentCommonCard = (room: BoardRoom) =>
     COMMON_CARDS.find((card) => card.id === room.question_id);
 
 export const nextFateCard = (room: BoardRoom) =>
-    nth(FATE_CARDS, `${room.id}:fate`, room.turn);
+    nth(
+        room.gifts ? FATE_CARDS : PAWN_FATE_CARDS,
+        `${room.id}:fate`,
+        room.turn,
+    );
 
 export type ChallengeKind = "mime" | "list" | "impostor";
 

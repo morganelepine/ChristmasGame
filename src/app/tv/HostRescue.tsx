@@ -1,27 +1,25 @@
 "use client";
 
-import { Button } from "@/components/Button";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { useAction } from "@/hooks/useAction";
 import type { Presence } from "@/hooks/usePresence";
-import { transferHost } from "@/lib/room";
-import type { Player, Room } from "@/lib/types";
+import { HostCandidates } from "../play/HostCandidates";
 
-type Props = { room: Room; players: Player[]; presence: Presence };
+type Props = {
+    hostId: string | null;
+    players: { id: string; name: string }[];
+    presence: Presence;
+    transfer: (playerId: string) => Promise<void>;
+};
 
 // When the host's phone is gone, the TV lets someone else take over the controls.
-export function HostRescue({ room, players, presence }: Props) {
+export function HostRescue({ hostId, players, presence, transfer }: Props) {
     const { run, busy, error } = useAction();
-    const hostId = room.host_player_id;
     if (!hostId || !presence.isAbsent(hostId)) return null;
 
     const candidates = players.filter(
         (player) => player.id !== hostId && presence.isOnline(player.id),
     );
-    const giveHost = (player: Player) => {
-        if (window.confirm(`Donner le rôle d'hôte·sse à ${player.name} ?`))
-            void run(() => transferHost(room, player.id));
-    };
 
     return (
         <section
@@ -36,19 +34,13 @@ export function HostRescue({ room, players, presence }: Props) {
                     <p className="text-ink-muted">
                         Donner le rôle d&apos;hôte·sse à :
                     </p>
-                    <ul className="flex flex-wrap gap-2">
-                        {candidates.map((player) => (
-                            <li key={player.id}>
-                                <Button
-                                    variant="secondary"
-                                    pending={busy}
-                                    onClick={() => giveHost(player)}
-                                >
-                                    {player.name}
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
+                    <HostCandidates
+                        players={candidates}
+                        busy={busy}
+                        onGive={(playerId) =>
+                            void run(() => transfer(playerId))
+                        }
+                    />
                 </>
             ) : (
                 <p className="text-ink-muted">

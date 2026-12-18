@@ -1,60 +1,41 @@
-const NOUNS = [
-    "Biscuit",
-    "Sapin",
-    "Cadeau",
-    "Igloo",
-    "Plaid",
-    "Festin",
-    "Givre",
-    "Flocon",
-    "Hiver",
-    "Vent",
-    "Houx",
-    "Jouet",
-    "Lutin",
-    "Elfe",
-    "Ruban",
-    "Santon",
-    "Renne",
+const CHARACTERS = [
+    "Krampus",
+    "Cindy Lou",
+    "Buddy",
+    "Scrooge",
+    "Klaus",
+    "Jesper",
+    "Mariah",
+    "Olaf",
+    "Frosty",
+    "Noëlle",
+    "Saint Nicolas",
+    "Rudolph",
+    "Tornade",
+    "Danseur",
+    "Comète",
+    "Cupidon",
+    "Tonnerre",
+    "Éclair",
+    "Fringant",
+    "Furie",
+    "Jack Frost",
+    "Casse-Noisette",
 ];
 
-const ADJECTIVES = [
-    "Givré",
-    "Enneigé",
-    "Scintillant",
-    "Doré",
-    "Frileux",
-    "Joyeux",
-    "Glacé",
-    "Étoilé",
-    "Festif",
-    "Malicieux",
-    "Gourmand",
-    "Polaire",
-    "Argenté",
-    "Féerique",
-    "Rêveur",
-];
+const shuffled = <T>(list: readonly T[]) =>
+    list
+        .map((item) => ({ item, key: Math.random() }))
+        .sort((a, b) => a.key - b.key)
+        .map(({ item }) => item);
 
-const stem = (word: string) =>
-    word
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/\p{Diacritic}/gu, "")
-        .slice(0, 4);
-
-const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
-
-// Avoids pairs like "Givre Givré" or "Hiver Hivernal".
+// A free character name; once all are taken (up to 50 players), a number keeps it unique.
 export function randomNickname(taken: string[] = []): string {
     const used = new Set(taken.map((name) => name.toLowerCase()));
-    let candidate = "";
-    for (let attempt = 0; attempt < 100; attempt++) {
-        const noun = pick(NOUNS);
-        const adjective = pick(ADJECTIVES);
-        if (stem(noun) === stem(adjective)) continue;
-        candidate = `${noun} ${adjective}`;
-        if (!used.has(candidate.toLowerCase())) return candidate;
+    for (let round = 1; ; round++) {
+        const free = shuffled(CHARACTERS)
+            .map((name) => (round === 1 ? name : `${name} ${round}`))
+            .find((name) => !used.has(name.toLowerCase()));
+        if (free) return free;
     }
-    return candidate;
 }

@@ -15,7 +15,7 @@ export function NameField({
     taken: string[];
 }) {
     return (
-        <>
+        <div className="flex flex-col gap-3">
             <TextField
                 label="Votre prénom"
                 value={value}
@@ -29,6 +29,6 @@ export function NameField({
             >
                 Proposer un surnom
             </Button>
-        </>
+        </div>
     );
 }

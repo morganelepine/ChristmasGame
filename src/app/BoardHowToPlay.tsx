@@ -1,11 +1,5 @@
-import {
-    LIST_PARTIAL,
-    LIST_SECONDS,
-    LIST_TARGET,
-    MIME_SECONDS,
-    REWARDS,
-} from "@/data/board";
-import { GameRules, Steps, type Step } from "./HowToPlay";
+import { LIST_SECONDS, LIST_TARGET } from "@/data/board";
+import { GameRules, Steps, Term, type Step } from "./HowToPlay";
 import boardCommon from "./screenshots/board-tv-common-reveal.webp";
 import boardFate from "./screenshots/board-tv-fate.webp";
 import boardLanded from "./screenshots/board-tv-landed.webp";
@@ -15,38 +9,75 @@ import boardPodium from "./screenshots/board-tv-podium.webp";
 
 const STEPS: Step[] = [
     {
-        title: "Apportez un cadeau",
-        text: "Chaque personne apporte un vrai cadeau emballé et écrit un numéro dessus.\nOn joue seul·e (jusqu'à 8) ou en équipes (jusqu'à 8 équipes).",
+        title: "Rejoignez la partie",
+        text: (
+            <>
+                Chacun·e scanne le QR code de la TV avec son téléphone. On joue
+                seul·e ou en équipes (jusqu&apos;à 8 personnes ou équipes).
+                {"\n"}Avec l&apos;<Term>option cadeaux</Term>, chaque personne
+                apporte un vrai cadeau emballé qui sera utilisé dans le jeu.
+            </>
+        ),
         image: boardLobby,
         alt: "Sur la TV : le QR code, le code de la partie et trois équipes de deux avec le numéro du cadeau de chacun·e.",
     },
     {
         title: "Lancez le dé",
-        text: "À tour de rôle, chaque personne/équipe lance le dé sur son téléphone et avance. La case où elle tombe décide du mini-jeu.",
+        text: "À tour de rôle, chaque équipe lance le dé sur son téléphone et avance. La case où elle tombe décide du mini-jeu.",
         image: boardLanded,
         alt: "Sur la TV : le plateau illustré et, au centre, le dé : Lait de poule tombe sur Esprit commun.",
     },
     {
         title: "Toutes les équipes répondent",
-        text: `Sur une case Culture G ou Esprit commun, tous·tes les joueur·euse·s répondent, pas seulement la personne ou l'équipe qui a lancé le dé. La meilleure avance de ${REWARDS.best} cases, les autres bonnes réponses de ${REWARDS.correct} case.`,
+        text: (
+            <>
+                Sur une case <Term>Culture G</Term> ou{" "}
+                <Term>Esprit commun</Term>, tous·tes les joueur·euse·s
+                répondent, pas seulement l&apos;équipe qui a lancé le dé.
+            </>
+        ),
         image: boardCommon,
         alt: "Sur la TV : le plateau illustré et, au centre, les réponses des trois équipes à « Le nez d'un bonhomme de neige » avec les cases gagnées.",
     },
     {
         title: "Mimez, citez, démasquez",
-        text: `Sur une case Mime, l'équipe qui a lancé le dé mime une scène de Noël. Si une autre équipe trouve en moins de ${MIME_SECONDS} secondes, l'équipe qui mime avance de ${REWARDS.best} cases et celle qui trouve de ${REWARDS.correct} case.\nSur une case Cite ${LIST_TARGET}, elle a ${LIST_SECONDS} secondes pour donner ${LIST_TARGET} réponses : ${REWARDS.best} cases si elle y arrive, ${REWARDS.correct} dès ${LIST_PARTIAL} bonnes réponses.\nSur une case Imposteur, chacun·e reçoit un mot, sauf l'imposteur qui en a un autre sans le savoir. Démasqué, il fait avancer les autres équipes de ${REWARDS.correct} case ; sinon, son équipe avance de ${REWARDS.best} cases.`,
+        text: (
+            <>
+                Sur une case <Term>Mime</Term>, l&apos;équipe qui a lancé le dé
+                mime une scène de Noël, les autres équipes doivent deviner.
+                {"\n"}Sur une case <Term>Cite {LIST_TARGET}</Term>, elle a{" "}
+                {LIST_SECONDS} secondes pour donner {LIST_TARGET} réponses sur
+                le thème donné.{"\n"}Sur une case <Term>Imposteur</Term>,
+                chacun·e reçoit un mot, sauf l&apos;imposteur qui en a un autre
+                sans le savoir.
+            </>
+        ),
         image: boardMime,
         alt: "Sur la TV : « Mime ! » et le compte à rebours au centre du plateau : Sucre d'orge mime.",
     },
     {
         title: "Gare aux Coups du sort",
-        text: "Échanger son cadeau avec un·e voisin·e, en voler un, le geler, reculer… Les cartes Coup du sort font circuler les vrais cadeaux. Un pion déplacé par une carte ne joue pas sa case d'arrivée.",
+        text: (
+            <>
+                Avancer, reculer, échanger sa place, relancer le dé…{"\n"}
+                Avec l&apos;<Term>option cadeaux</Term>, les cartes{" "}
+                <Term>Coup du sort</Term> font aussi circuler les cadeaux&nbsp;:
+                échanger le sien avec un·e voisin·e, en voler un, le geler…
+            </>
+        ),
         image: boardFate,
         alt: "Sur la TV : la carte Coup du sort « Bon voisinage : échangez votre cadeau avec celui de votre voisin·e de gauche », au centre du plateau.",
     },
     {
         title: "Qui gagne ?",
-        text: "L'équipe qui a parcouru le plus de chemin à la fin des tours. Et chacun·e repart avec le cadeau qu'il ou elle a en main !",
+        text: (
+            <>
+                L&apos;équipe qui a parcouru le plus de chemin à la fin des
+                tours remporte la partie.{"\n"}Avec l&apos;
+                <Term>option cadeaux</Term>, chacun·e repart avec celui
+                qu&apos;il ou elle a en main&nbsp;!
+            </>
+        ),
         image: boardPodium,
         alt: "Sur la TV : le podium final, Pain d'épices premier avec 21 cases, devant Lait de poule et Sucre d'orge.",
     },

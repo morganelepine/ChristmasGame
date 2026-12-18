@@ -1,3 +1,12 @@
+import {
+    LIST_PARTIAL,
+    LIST_SECONDS,
+    LIST_TARGET,
+    MIME_SECONDS,
+    REWARDS,
+    cases,
+} from "./board";
+
 export type FaqEntry = {
     question: string;
     // One string per paragraph.
@@ -19,7 +28,8 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "À combien peut-on jouer ?",
                 answer: [
-                    "Idéalement à quatre ou plus. À deux ou trois, les réponses se recoupent peu et les égalités sont fréquentes. Une partie accepte jusqu'à 50 personnes.",
+                    "Idéalement à quatre ou plus. À deux ou trois, les réponses se recoupent peu et les égalités sont fréquentes.",
+                    "Une partie d'Esprit commun accepte jusqu'à 20 personnes. Le plateau de Noël en accepte 16 : jusqu'à 8 équipes, ou 8 personnes en chacun pour soi.",
                 ],
             },
             {
@@ -33,6 +43,31 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 answer: [
                     "C'est la première personne inscrite. Elle choisit les cartes et le temps de réponse (de 20 à 90 secondes), lance la partie, vérifie les réponses et passe à la carte suivante. Elle joue aussi, comme tout le monde.",
                     "Elle peut donner son rôle à quelqu'un d'autre à tout moment, depuis son téléphone.",
+                ],
+            },
+        ],
+    },
+    {
+        title: "Le plateau de Noël",
+        entries: [
+            {
+                question: "Faut-il apporter des cadeaux ?",
+                answer: [
+                    "Non, c'est une option que l'hôte·sse coche en créant la partie. Chaque personne apporte alors un cadeau emballé et y écrit le numéro donné par son téléphone. Certains Coups du sort font circuler les cadeaux, et chacun·e repart avec celui qu'il ou elle a en main à la fin.",
+                ],
+            },
+            {
+                question: "Qui répond, en équipes ?",
+                answer: [
+                    "Une seule réponse par équipe : mettez-vous d'accord, puis l'un·e d'entre vous la valide sur son téléphone. En chacun pour soi, chaque personne est sa propre équipe.",
+                ],
+            },
+            {
+                question: "Combien de tours choisir ?",
+                answer: [
+                    "Comptez environ 2 minutes par lancer de dé, un peu plus pour un Coup du sort quand on échange de cadeaux. Visez 20 à 25 lancers au total : en dessous, un seul bon ou mauvais lancer peut décider du gagnant ; au-dessus, la partie dépasse l'heure.",
+                    "Pour une partie d'environ 45 minutes : 8 tours à 3 en chacun pour soi, 4 tours à 5, 3 tours à 8, et 6 tours à 8 en équipes de 2.",
+                    "Pour une partie plus courte, d'environ 30 minutes : 6 tours à 3, 3 tours à 5, 2 tours à 8, et 4 tours à 8 en équipes de 2.",
                 ],
             },
         ],
@@ -76,7 +111,8 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Comment compte-t-on les points ?",
                 answer: [
-                    "Vous choisissez le prénom le plus susceptible et le prénom le moins susceptible de faire ce que dit la carte. Dans les deux cas, il faut voter comme la majorité : 2 points pour le prénom le plus choisi, 1 point si d'autres ont fait le même choix que vous sans qu'il soit en tête, 0 si vous êtes seul·e.",
+                    "Vous choisissez le prénom le plus susceptible et le prénom le moins susceptible de faire ce que dit la carte.",
+                    "Dans les deux cas, il faut voter comme la majorité : 2 points pour le prénom le plus choisi, 1 point si d'autres ont fait le même choix que vous sans qu'il soit en tête, 0 si vous êtes seul·e.",
                     "En cas d'égalité en tête, chacun des prénoms concernés rapporte 2 points.",
                 ],
             },
@@ -95,13 +131,94 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
         ],
     },
     {
+        title: "Culture G",
+        entries: [
+            {
+                question: "Comment avance-t-on ?",
+                answer: [
+                    "Toutes les équipes répondent, pas seulement celle qui a lancé le dé.",
+                    `La bonne réponse la plus rapide avance de ${cases(REWARDS.best)}, les autres bonnes réponses de ${cases(REWARDS.correct)}.`,
+                    "Une mauvaise réponse ne fait pas reculer.",
+                ],
+            },
+        ],
+    },
+    {
+        title: "Mime",
+        entries: [
+            {
+                question: "Comment avance-t-on ?",
+                answer: [
+                    `Une personne de l'équipe qui a lancé le dé mime la scène affichée sur son téléphone, sans parler. Les autres équipes devinent à voix haute pendant ${MIME_SECONDS} secondes.`,
+                    `Si une équipe trouve à temps, l'équipe qui mime avance de ${cases(REWARDS.best)} et celle qui trouve de ${cases(REWARDS.correct)}. Sinon, personne n'avance. C'est l'hôte·sse qui indique qui a trouvé.`,
+                ],
+            },
+        ],
+    },
+    {
+        title: `Cite ${LIST_TARGET}`,
+        entries: [
+            {
+                question: "Comment avance-t-on ?",
+                answer: [
+                    `L'équipe qui a lancé le dé a ${LIST_SECONDS} secondes pour donner ${LIST_TARGET} réponses sur le thème affiché. L'hôte·sse compte les bonnes réponses.`,
+                    `${LIST_TARGET} bonnes réponses : ${cases(REWARDS.best)}. ${LIST_PARTIAL} ou plus : ${cases(REWARDS.correct)}. Moins : l'équipe n'avance pas. Les autres équipes n'avancent pas.`,
+                ],
+            },
+        ],
+    },
+    {
+        title: "Imposteur",
+        entries: [
+            {
+                question: "Comment se joue l'Imposteur ?",
+                answer: [
+                    "Chaque personne reçoit un mot sur son téléphone, sauf une, tirée au sort, qui reçoit un mot proche (« Raclette » au lieu de « Fondue », par exemple). Elle ne sait pas qu'elle est l'imposteur.",
+                    "À tour de rôle, chacun·e dit un mot qui évoque le sien, sans le donner. Puis tout le monde vote pour désigner l'imposteur.",
+                ],
+            },
+            {
+                question: "Comment avance-t-on ?",
+                answer: [
+                    `Si l'imposteur est démasqué, toutes les autres équipes avancent de ${cases(REWARDS.correct)}. Sinon, son équipe avance de ${cases(REWARDS.best)}. C'est l'hôte·sse qui indique le résultat.`,
+                ],
+            },
+            {
+                question: "Pourquoi n'y a-t-il pas de chrono ?",
+                answer: [
+                    "Le tour de table et le vote prennent un temps qui dépend du nombre de joueur·euse·s : on prend le temps qu'il faut.",
+                ],
+            },
+        ],
+    },
+    {
+        title: "Coup du sort",
+        entries: [
+            {
+                question: "Que font les cartes Coup du sort ?",
+                answer: [
+                    "L'équipe qui tombe sur la case tire une carte depuis son téléphone. Sans l'option cadeaux, les cartes font avancer ou reculer une équipe, échanger deux pions ou relancer le dé.",
+                    "Avec l'option cadeaux, d'autres cartes font aussi circuler les cadeaux : échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner, en geler un pour quelques tours…",
+                ],
+            },
+            {
+                question:
+                    "Quand un Coup du sort déplace un pion, joue-t-on la case d'arrivée ?",
+                answer: [
+                    "Non : le pion s'arrête là et on passe au tour suivant. Sinon, reculer pourrait faire tomber sur une question et rapporter des cases, un Coup du sort pourrait en déclencher un autre, et une équipe déplacée jouerait hors de son tour.",
+                ],
+            },
+        ],
+    },
+    {
         title: "Pendant la partie",
         entries: [
             {
                 question: "Que se passe-t-il à la fin du temps ?",
                 answer: [
-                    "Seules les réponses validées comptent. Un texte écrit mais pas validé est perdu, et rapporte 0 point. Vous pouvez valider en laissant une des deux réponses vide.",
-                    "Si tout le monde a répondu avant, on n'attend pas la fin du temps.",
+                    "Seules les réponses validées comptent. Un texte écrit mais pas validé est perdu : il ne rapporte rien.",
+                    "Au jeu de cartes, vous pouvez valider en laissant une des deux réponses vide. Sur le plateau, les deux réponses d'Esprit commun sont obligatoires.",
+                    "Si tout le monde a répondu avant (toutes les équipes, sur le plateau), on n'attend pas la fin du temps.",
                 ],
             },
             {
@@ -111,47 +228,29 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Peut-on arriver en cours de partie ?",
                 answer: [
-                    "Oui, tant que le classement final n'est pas affiché. Le code reste visible en haut du grand écran. On commence avec 0 point.",
+                    "Au jeu de cartes, oui, tant que le classement final n'est pas affiché. Le code reste visible en haut du grand écran. On commence avec 0 point.",
+                    "Sur le plateau, non : les équipes sont fixées au lancement. Pour accueillir quelqu'un, attendez la fin de la partie : l'hôte·sse peut alors la relancer.",
                 ],
             },
             {
                 question:
                     "J'ai fermé la page ou changé de téléphone, que faire ?",
                 answer: [
-                    "Sur le même téléphone, touchez « Jouer », puis « Reprendre la partie » : vous retrouvez votre place et vos points.",
-                    "Sur un autre téléphone, entrez le code de la partie et touchez votre prénom. La demande doit être acceptée sur le téléphone de l'hôte·sse ou sur le grand écran.",
+                    "Sur le même téléphone, rouvrez la partie avec son code : vous retrouvez votre place. Au jeu de cartes, vous pouvez aussi toucher « Jouer », puis « Reprendre la partie ».",
+                    "Au jeu de cartes, sur un autre téléphone, entrez le code de la partie et touchez votre prénom. La demande doit être acceptée sur le téléphone de l'hôte·sse ou sur le grand écran. Sur le plateau, ce n'est pas encore possible : votre équipe peut continuer à jouer depuis le téléphone d'un·e coéquipier·ère.",
                 ],
             },
             {
                 question: "Et si l'hôte·sse n'a plus de batterie ?",
                 answer: [
-                    "Après 30 secondes d'absence, le grand écran propose de donner son rôle à une autre personne connectée.",
+                    "Après 30 secondes d'absence, le grand écran propose de donner son rôle à une autre personne connectée, dans les deux jeux.",
                 ],
             },
             {
                 question: "Peut-on rejouer avec les mêmes personnes ?",
                 answer: [
-                    "Oui. Après le classement final, l'hôte·sse touche « Rejouer » : les scores repartent à zéro et les cartes pas encore jouées passent en premier.",
-                ],
-            },
-        ],
-    },
-    {
-        title: "Le plateau de Noël",
-        entries: [
-            {
-                question: "Combien de tours choisir ?",
-                answer: [
-                    "Comptez environ 2 minutes par lancer de dé, un peu plus pour un Coup du sort, le temps d'échanger les cadeaux. Visez 20 à 25 lancers au total : en dessous, un seul bon ou mauvais lancer peut décider du gagnant ; au-dessus, la partie dépasse l'heure.",
-                    "Pour une partie d'environ 45 minutes : 8 tours à 3 en chacun pour soi, 4 tours à 5, 3 tours à 8, et 6 tours à 8 en équipes de 2.",
-                    "Pour une partie plus courte, d'environ 30 minutes : 6 tours à 3, 3 tours à 5, 2 tours à 8, et 4 tours à 8 en équipes de 2.",
-                ],
-            },
-            {
-                question:
-                    "Quand un Coup du sort déplace un pion, joue-t-on la case d'arrivée ?",
-                answer: [
-                    "Non : le pion s'arrête là et on passe au tour suivant. Sinon, reculer pourrait faire tomber sur une question et rapporter des cases, un Coup du sort pourrait en déclencher un autre, et une équipe déplacée jouerait hors de son tour.",
+                    "Oui. Au jeu de cartes, après le classement final, l'hôte·sse touche « Rejouer » : les scores repartent à zéro et les cartes pas encore jouées passent en premier.",
+                    "Sur le plateau, l'hôte·sse touche « Rejouer avec les mêmes joueur·euse·s » : les pions repartent de la case Départ, et les équipes peuvent être modifiées avant de relancer. Avec l'option cadeaux, chacun·e garde le cadeau qu'il ou elle a en main.",
                 ],
             },
         ],

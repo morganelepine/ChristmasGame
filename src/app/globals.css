@@ -21,6 +21,14 @@
     --font-display: var(--font-londrina);
 }
 
+/* Tailwind 4 resets buttons to the default cursor; in the base layer so cursor-wait
+   and cursor-not-allowed utilities still win. */
+@layer base {
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
 h1,
 h2,
 h3 {

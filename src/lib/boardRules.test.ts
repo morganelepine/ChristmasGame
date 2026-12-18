@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { BOARD, QUIZ, REWARDS } from "@/data/board";
+import {
+    BOARD,
+    FATE_CARDS,
+    PAWN_FATE_CARDS,
+    QUIZ,
+    REWARDS,
+} from "@/data/board";
 import {
     choiceOrder,
     commonColumnPoints,
@@ -11,6 +17,7 @@ import {
     mimeMoves,
     moveTeam,
     neighbor,
+    nextFateCard,
     nextQuestionId,
     quizMoves,
     randomOther,
@@ -27,6 +34,7 @@ const room = (changes: Partial<BoardRoom> = {}): BoardRoom => ({
     status: "reveal",
     board_size: 30,
     solo: false,
+    gifts: false,
     rounds: 8,
     positions: [0, 0, 0],
     turn: 5,
@@ -89,6 +97,23 @@ describe("questions", () => {
 
     test("choices are shown in a shuffled but complete order", () => {
         expect([...choiceOrder(room())].sort()).toEqual([0, 1, 2, 3]);
+    });
+});
+
+describe("nextFateCard", () => {
+    const drawn = (gifts: boolean) =>
+        FATE_CARDS.map((_, i) => nextFateCard(room({ gifts, turn: i + 1 })).id);
+
+    test("without gifts, only cards that move pawns are drawn", () => {
+        const pawnIds = PAWN_FATE_CARDS.map((card) => card.id);
+        expect(drawn(false).every((id) => pawnIds.includes(id))).toBe(true);
+        expect(PAWN_FATE_CARDS.every((card) => !/cadeau/.test(card.text))).toBe(
+            true,
+        );
+    });
+
+    test("with gifts, every card can be drawn", () => {
+        expect(new Set(drawn(true)).size).toBe(FATE_CARDS.length);
     });
 });
 

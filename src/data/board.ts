@@ -34,6 +34,8 @@ export const spaceAt = (position: number): SpaceKind =>
     BOARD[position % BOARD.length];
 
 // Cases gained after a game: relative ranking makes the teams play against each other.
+export const cases = (count: number) => `${count} case${count > 1 ? "s" : ""}`;
+
 export const REWARDS = { best: 2, correct: 1 } as const;
 
 // A minute: the scenes below take longer to act out than a single word.
@@ -94,14 +96,13 @@ export const IMPOSTORS: ImpostorCard[] = [
 
 // Colours of the illustrations, used as the pawn's ring; the name always goes with the colour.
 export const TEAMS = [
-    { name: "Lait de poule", color: "#f24106" },
     { name: "Sucre d'orge", color: "#de7a1b" },
     { name: "Pain d'épices", color: "#947dc9" },
-    { name: "Casse-Noisette", color: "#a39901" },
+    { name: "Lait de poule", color: "#f24106" },
+    { name: "Vin chaud", color: "#a39901" },
     { name: "Étoile filante", color: "#4588e6" },
     { name: "Papier cadeau", color: "#f582aa" },
     { name: "Marrons glacés", color: "#5e2a18" },
-    { name: "Vin chaud", color: "#f1ab24" },
 ] as const;
 
 export type QuizQuestion = {
@@ -445,3 +446,15 @@ export const FATE_CARDS: FateCard[] = fate.map((card, i) => ({
     ...card,
     id: `fate-${i + 1}`,
 }));
+
+const PAWN_EFFECTS: FateEffect["kind"][] = [
+    "move",
+    "moveOther",
+    "swapPositions",
+    "rollAgain",
+];
+
+// Without real gifts, only the cards that move pawns are drawn.
+export const PAWN_FATE_CARDS = FATE_CARDS.filter((card) =>
+    PAWN_EFFECTS.includes(card.effect.kind),
+);
