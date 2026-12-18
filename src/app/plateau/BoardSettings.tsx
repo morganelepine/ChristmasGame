@@ -1,14 +1,12 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
-import { Button, PENDING_CLASS } from "@/components/Button";
-import { ErrorMessage } from "@/components/ErrorMessage";
-import { NameField } from "@/components/NameField";
+import { useId, useState } from "react";
+import { PENDING_CLASS } from "@/components/Button";
+import { HostSetupFrame } from "@/components/HostSetupFrame";
 import { SelectField } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
 import { chooseTeam, joinBoardRoom, setBoardSettings } from "@/lib/board";
 import type { BoardPlayer, BoardRoom } from "@/lib/boardTypes";
-import { chosenName } from "@/lib/nicknames";
 
 const MODE_OPTIONS = [
     { value: "teams", label: "En équipes" },
@@ -105,8 +103,6 @@ export const saveBoardSettings = (
 // Each group of fields in its own box: name and game settings (also in the lobby).
 export const PANEL_CLASS = "rounded-2xl surface p-5 text-left";
 
-// First phone to scan the TV's QR code: settings are kept here until "Créer la partie",
-// then the TV shows the QR code for the other players.
 export function BoardHostSetupForm({
     room,
     players,
@@ -114,41 +110,29 @@ export function BoardHostSetupForm({
     room: BoardRoom;
     players: BoardPlayer[];
 }) {
-    const [name, setName] = useState("");
     const [settings, setSettings] = useState<BoardSettingsValue>({
         solo: room.solo,
         gifts: room.gifts,
         rounds: room.rounds,
         seconds: room.timer_seconds,
     });
-    const { run, busy, error } = useAction();
-    const taken = players.map((player) => player.name);
-
-    // Joining first makes this phone the host, allowed to save the settings.
-    const onSubmit = (event: FormEvent) => {
-        event.preventDefault();
-        if (busy) return;
-        void run(async () => {
-            await joinBoardRoom(room.id, chosenName(name, taken));
-            await Promise.all([
-                saveBoardSettings(room, settings),
-                // Always the first team: the server renumbers teams 1..n at the
-                // start, so any other choice could rename the host's team.
-                !settings.solo && chooseTeam(room, 1),
-            ]);
-        });
-    };
+    const action = useAction();
 
     return (
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            <h1 className="text-3xl font-bold">Vous êtes l&apos;hôte·sse</h1>
-            <p className="text-ink-muted">
-                Réglez la partie, puis créez-la : l&apos;écran principal
-                affichera ensuite le QR code pour les autres joueur·euse·s.
-            </p>
-            <div className={PANEL_CLASS}>
-                <NameField value={name} onChange={setName} taken={taken} />
-            </div>
+        <HostSetupFrame
+            taken={players.map((player) => player.name)}
+            create={async (name) => {
+                await joinBoardRoom(room.id, name);
+                await Promise.all([
+                    saveBoardSettings(room, settings),
+                    // Always the first team: the server renumbers teams 1..n at the
+                    // start, so any other choice could rename the host's team.
+                    !settings.solo && chooseTeam(room, 1),
+                ]);
+            }}
+            action={action}
+            nameClassName={PANEL_CLASS}
+        >
             <div className={PANEL_CLASS}>
                 <BoardSettingsFields
                     value={settings}
@@ -157,10 +141,6 @@ export function BoardHostSetupForm({
                     }
                 />
             </div>
-            <Button type="submit" pending={busy} className="mt-2">
-                {busy ? "Création…" : "Créer la partie"}
-            </Button>
-            <ErrorMessage message={error} />
-        </form>
+        </HostSetupFrame>
     );
 }
