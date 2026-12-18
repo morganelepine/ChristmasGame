@@ -7,6 +7,7 @@ import { Confetti } from "@/components/Confetti";
 import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
 import { Podium, PODIUM_CONFETTI_DELAY_MS } from "@/components/Podium";
+import { ColorStrip } from "@/components/ColorStrip";
 import { RoomQrCode } from "@/components/RoomQrCode";
 import { RejectedBadge } from "@/components/RejectedBadge";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
@@ -175,6 +176,7 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
     const hostJoined = !!room.host_player_id;
     return (
         <div className="flex flex-1 items-center justify-center gap-20">
+            <ColorStrip className="fixed inset-x-0 top-0" />
             <RoomQrCode
                 code={room.code}
                 forHost={!hostJoined}
@@ -700,7 +702,7 @@ function CenterPanel({
                             Chacun·e a un mot sur son téléphone, sauf
                             l&apos;imposteur qui en a un autre sans le savoir. À
                             tour de rôle, dites un mot qui évoque le vôtre, puis
-                            votez pour démasquer l&apos;imposteur.
+                            votez pour démasquer l&apos;imposteur·ice.
                         </p>
                         <p className="text-3xl text-ink-muted">
                             Démasqué : +{REWARDS.correct} case pour les autres

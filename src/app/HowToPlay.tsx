@@ -67,7 +67,7 @@ export function Steps({ steps }: { steps: Step[] }) {
         <ol className="grid gap-10 md:grid-cols-3 md:gap-8">
             {steps.map(({ title, text, image, alt }, index) => (
                 <li key={title} className="flex flex-col gap-6">
-                    <h4 className="font-display text-2xl font-bold">
+                    <h4 className="font-display text-xl lg:text-2xl">
                         <span className="text-accent">{index + 1}.</span>{" "}
                         {title}
                     </h4>
@@ -99,7 +99,7 @@ export function GameRules({
             aria-labelledby={`${id}-title`}
             className="flex scroll-mt-8 flex-col gap-12 text-lg"
         >
-            <h2 id={`${id}-title`} className="text-5xl font-bold">
+            <h2 id={`${id}-title`} className="text-2xl lg:text-4xl">
                 {title}
             </h2>
             {children}

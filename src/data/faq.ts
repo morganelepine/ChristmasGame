@@ -181,14 +181,14 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Comment se joue l'Imposteur ?",
                 answer: [
-                    "Chaque personne reçoit un mot sur son téléphone, sauf une, tirée au sort, qui reçoit un mot proche (« Raclette » au lieu de « Fondue », par exemple). Elle ne sait pas qu'elle est l'imposteur.",
-                    "À tour de rôle, chacun·e dit un mot qui évoque le sien, sans le donner. Puis tout le monde vote pour désigner l'imposteur.",
+                    "Chaque personne reçoit un mot sur son téléphone, sauf une, tirée au sort, qui reçoit un mot proche (« Raclette » au lieu de « Fondue », par exemple). Elle ne sait pas qu'elle est l'imposteur·ice.",
+                    "À tour de rôle, chacun·e dit un mot qui évoque le sien, sans le donner. Puis tout le monde vote pour désigner l'imposteur·ice.",
                 ],
             },
             {
                 question: "Comment avance-t-on ?",
                 answer: [
-                    `Si l'imposteur est démasqué, toutes les autres équipes avancent de ${cases(REWARDS.correct)}. Sinon, son équipe avance de ${cases(REWARDS.best)}. C'est l'hôte·sse qui indique le résultat.`,
+                    `Si l'imposteur·ice est démasqué, toutes les autres équipes avancent de ${cases(REWARDS.correct)}. Sinon, son équipe avance de ${cases(REWARDS.best)}. C'est l'hôte·sse qui indique le résultat.`,
                 ],
             },
             {
