@@ -1,7 +1,13 @@
+import { countOf } from "@/lib/format";
 import { CARDS } from "./cards";
 
 export type SpaceKind =
     "start" | "quiz" | "common" | "who" | "fate" | "mime" | "list" | "impostor";
+
+export const LIST_SECONDS = 30;
+export const LIST_TARGET = 5;
+// Right answers needed for the smaller reward.
+export const LIST_PARTIAL = 3;
 
 export const SPACE_LABELS: Record<SpaceKind, string> = {
     start: "Départ",
@@ -10,7 +16,7 @@ export const SPACE_LABELS: Record<SpaceKind, string> = {
     who: "Qui de nous ?",
     fate: "Coup du sort",
     mime: "Mime",
-    list: "Cite 5",
+    list: `Cite ${LIST_TARGET}`,
     impostor: "Imposteur",
 };
 
@@ -37,13 +43,15 @@ export const BOARD: SpaceKind[] = [
 export const spaceAt = (position: number): SpaceKind =>
     BOARD[position % BOARD.length];
 
-// Cases gained after a game: relative ranking makes the teams play against each other.
-export const cases = (count: number) => `${count} case${count > 1 ? "s" : ""}`;
+export const cases = (count: number) => countOf(count, "case");
 
 export const REWARDS = { best: 2, correct: 1 } as const;
 
 // A minute: the scenes below take longer to act out than a single word.
 export const MIME_SECONDS = 60;
+
+// Letters shown before the Culture G choices, on the TV and the phones.
+export const CHOICE_LETTERS = ["A", "B", "C", "D"];
 
 // Mimes and "Cite 5" lists: the team whose turn it is plays against the clock.
 export type ChallengeCard = { id: string; text: string };
@@ -63,20 +71,18 @@ export const MIMES: ChallengeCard[] = [
     "Ouvrir une huître pour la première fois",
 ].map((text, i) => ({ id: `mime-${i + 1}`, text }));
 
-export const LIST_SECONDS = 30;
-export const LIST_TARGET = 5;
-// Right answers needed for the smaller reward.
-export const LIST_PARTIAL = 3;
-
 export const LISTS: ChallengeCard[] = [
-    "Cite 5 chants de Noël",
-    "Cite 5 films de Noël",
-    "Cite 5 choses qu'on trouve sur la table du réveillon",
-    "Cite 5 choses qu'on accroche au sapin",
-    "Cite 5 mots qui riment avec SAPIN",
-    "Cite 5 gourmandises de Noël",
-    "Cite 5 choses qu'on emporte au ski",
-].map((text, i) => ({ id: `list-${i + 1}`, text }));
+    "chants de Noël",
+    "films de Noël",
+    "choses qu'on trouve sur la table du réveillon",
+    "choses qu'on accroche au sapin",
+    "mots qui riment avec SAPIN",
+    "gourmandises de Noël",
+    "choses qu'on emporte au ski",
+].map((theme, i) => ({
+    id: `list-${i + 1}`,
+    text: `Cite ${LIST_TARGET} ${theme}`,
+}));
 
 // No timer is shown: the table takes the time it needs. The server still wants a duration,
 // so this is its maximum.

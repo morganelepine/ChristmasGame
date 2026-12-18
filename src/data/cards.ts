@@ -13,6 +13,9 @@ export const CARD_TYPE_LABELS: Record<CardType, string> = {
     who: "Qui de nous ?",
 };
 
+// Shown while the host merges and refuses answers, in both games.
+export const HOST_REVIEWING = "L'hôte·sse vérifie les réponses…";
+
 type ColumnLabels = { title: string; hint: string; scoring: string };
 
 export const COLUMN_LABELS: Record<

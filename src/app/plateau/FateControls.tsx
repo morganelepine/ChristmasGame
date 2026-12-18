@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/Button";
-import { SelectField } from "@/components/SelectField";
+import { PLACEHOLDER_OPTION, SelectField } from "@/components/SelectField";
+import type { Run } from "@/hooks/useAction";
 import { freezeGift, nextTurn, rollAgain, setGifts } from "@/lib/board";
 import {
     currentFateCard,
@@ -21,7 +22,7 @@ import { useTeamLabel } from "./shared";
 type Props = {
     room: BoardRoom;
     players: BoardPlayer[];
-    run: (action: () => Promise<unknown>) => Promise<boolean>;
+    run: Run;
     busy: boolean;
 };
 
@@ -86,7 +87,7 @@ export function FateControls({ room, players, run, busy }: Props) {
             label={label}
             value={value}
             options={[
-                { value: "", label: "Choisir…" },
+                PLACEHOLDER_OPTION,
                 ...others
                     .filter((player) => player.id !== exclude)
                     .map(playerOption),

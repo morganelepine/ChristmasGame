@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/Button";
+import { countOf } from "@/lib/format";
 import type { PlayedCards } from "@/hooks/usePlayedCards";
 import { CARD_TYPE_LABELS, CARDS, type CardType } from "@/data/cards";
 import { drawDeck } from "@/lib/room";
@@ -42,8 +43,7 @@ export function CardPicker({ deck, onChange, played, busy }: Props) {
     return (
         <details className="surface rounded-2xl p-4">
             <summary className="min-h-11 cursor-pointer content-center text-lg font-semibold">
-                Cartes : {deck.length} sélectionnée
-                {deck.length > 1 ? "s" : ""}
+                Cartes : {countOf(deck.length, "sélectionnée")}
             </summary>
             <div className="mt-3 flex flex-col gap-3">
                 <div className="grid grid-cols-2 gap-2">

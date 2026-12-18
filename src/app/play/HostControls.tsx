@@ -2,6 +2,7 @@
 
 import { useEffect, useId } from "react";
 import { Button } from "@/components/Button";
+import { EndGameButton } from "@/components/EndGameButton";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { SelectField } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
@@ -44,10 +45,6 @@ export function HostControls({ room, players, answers }: Props) {
     const otherPlayers = players.filter(
         (player) => player.id !== room.host_player_id,
     );
-    const confirmEnd = () => {
-        if (window.confirm("Terminer la partie et afficher le classement ?"))
-            void run(() => endGame(room, players, answers));
-    };
 
     return (
         <section
@@ -146,9 +143,12 @@ export function HostControls({ room, players, answers }: Props) {
             )}
 
             {room.status !== "lobby" && room.status !== "ended" && (
-                <Button variant="secondary" pending={busy} onClick={confirmEnd}>
-                    Terminer la partie
-                </Button>
+                <EndGameButton
+                    busy={busy}
+                    onEnd={() =>
+                        void run(() => endGame(room, players, answers))
+                    }
+                />
             )}
 
             <GiveHostRole

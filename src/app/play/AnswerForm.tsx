@@ -11,7 +11,8 @@ import { Button } from "@/components/Button";
 import { CardPrompt } from "@/components/CardPrompt";
 import { Countdown } from "@/components/Countdown";
 import { ErrorMessage } from "@/components/ErrorMessage";
-import { SelectField } from "@/components/SelectField";
+import { LockedAnswers } from "@/components/LockedAnswers";
+import { nameOptions, SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
 import { COLUMN_LABELS, currentCardType } from "@/data/cards";
 import { useAction } from "@/hooks/useAction";
@@ -38,14 +39,6 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
     const timeUp = secondsLeft === 0;
     const type = currentCardType(room);
     const labels = COLUMN_LABELS[type];
-    // "Qui de nous ?" answers are players' names, picked so they always match.
-    const nameOptions = [
-        { value: "", label: "Choisir…" },
-        ...players
-            .map((player) => player.name)
-            .sort((a, b) => a.localeCompare(b, "fr"))
-            .map((name) => ({ value: name, label: name })),
-    ];
 
     const leastRef = useRef<HTMLInputElement>(null);
     const lockedRef = useRef<HTMLDivElement>(null);
@@ -87,27 +80,17 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
             </div>
 
             {myAnswer ? (
-                <div
+                <LockedAnswers
                     ref={lockedRef}
-                    tabIndex={-1}
-                    className="flex flex-col gap-3 rounded-2xl surface p-5 focus:outline-none"
+                    title="Réponses verrouillées"
+                    labels={labels}
+                    answer={myAnswer}
                 >
-                    <p className="font-semibold text-accent">
-                        Réponses verrouillées
-                    </p>
-                    <p>
-                        {labels.most.title} :{" "}
-                        <strong>{myAnswer.most || "—"}</strong>
-                    </p>
-                    <p>
-                        {labels.least.title} :{" "}
-                        <strong>{myAnswer.least || "—"}</strong>
-                    </p>
                     <p className="text-ink-muted">
                         En attente des autres ({answers.length}/{players.length}
                         )…
                     </p>
-                </div>
+                </LockedAnswers>
             ) : timeUp ? (
                 <p className="rounded-2xl surface p-5 text-lg">
                     Temps écoulé : pas de réponse pour cette carte.
@@ -120,14 +103,14 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                                 label={labels.most.title}
                                 hint={labels.most.hint}
                                 value={most}
-                                options={nameOptions}
+                                options={nameOptions(players)}
                                 onChange={setMost}
                             />
                             <SelectField
                                 label={labels.least.title}
                                 hint={labels.least.hint}
                                 value={least}
-                                options={nameOptions}
+                                options={nameOptions(players)}
                                 onChange={setLeast}
                             />
                         </>

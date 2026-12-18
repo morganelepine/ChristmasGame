@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { CardPrompt } from "@/components/CardPrompt";
 import { ClaimRequests } from "@/components/ClaimRequests";
-import { currentCardType } from "@/data/cards";
+import { currentCardType, HOST_REVIEWING } from "@/data/cards";
 import { Countdown } from "@/components/Countdown";
 import { FitToHeight } from "@/components/FitToHeight";
-import { AnswerChip } from "@/components/AnswerChip";
+import { AnswerChipList } from "@/components/AnswerChip";
 import { Confetti } from "@/components/Confetti";
 import {
     Podium,
@@ -14,17 +14,18 @@ import {
     playerPodium,
 } from "@/components/Podium";
 import { RevealBoard, revealDurationMs } from "@/components/RevealBoard";
-import { RoomQrCode } from "@/components/RoomQrCode";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { Scoreboard } from "@/components/Scoreboard";
 import { SnowBank } from "@/components/SnowBank";
 import { SoundToggle } from "@/components/SoundToggle";
+import { TvLobby } from "@/components/TvLobby";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
 import { useRememberGame } from "@/hooks/useLastGame";
 import { usePresence, type Presence } from "@/hooks/usePresence";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
 import { pendingPoints, transferHost } from "@/lib/room";
+import { countOf, plural } from "@/lib/format";
 import { computeRound } from "@/lib/scoring";
 import { HostRescue } from "./HostRescue";
 import type { Answer, Player, Room } from "@/lib/types";
@@ -42,25 +43,26 @@ function PlayerChips({
 }) {
     const answered = new Set(answers.map((answer) => answer.player_id));
     return (
-        <ul
-            className="flex flex-wrap gap-3 text-2xl"
-            aria-label="Joueur·euse·s"
-        >
-            {players.map((player) => {
+        <AnswerChipList
+            label="Joueur·euse·s"
+            items={players.map((player) => {
                 const done =
                     room.status === "answering" && answered.has(player.id);
                 const absent = !done && presence.isAbsent(player.id);
-                return (
-                    <AnswerChip key={player.id} done={done} dimmed={absent}>
-                        {player.name}
-                        {player.id === room.host_player_id && (
-                            <span> ~ hôte·sse</span>
-                        )}
-                        {absent && <span> ~ absent·e</span>}
-                    </AnswerChip>
-                );
+                return {
+                    id: player.id,
+                    done,
+                    dimmed: absent,
+                    label: (
+                        <>
+                            {player.name}
+                            {player.id === room.host_player_id && " ~ hôte·sse"}
+                            {absent && " ~ absent·e"}
+                        </>
+                    ),
+                };
             })}
-        </ul>
+        />
     );
 }
 
@@ -82,6 +84,10 @@ export function TvScreen({ code }: { code: string }) {
     const { room, players, answers } = state;
     const progress =
         room.status === "ended" ? 1 : room.round / room.deck.length;
+    const result =
+        room.status === "reveal"
+            ? computeRound(answers, room, currentCardType(room))
+            : null;
 
     return (
         <main className="flex h-dvh flex-col gap-10 overflow-hidden px-12 pt-16 pb-[11vh]">
@@ -99,49 +105,35 @@ export function TvScreen({ code }: { code: string }) {
             )}
 
             <SnowBank progress={progress} />
-            {room.status === "lobby" && !room.host_player_id && (
-                <div className="flex flex-1 items-center justify-center gap-20">
-                    <RoomQrCode code={room.code} forHost />
-                    <div className="flex max-w-2xl flex-col gap-8">
-                        <h1 className="text-7xl font-bold">
-                            Les Esprits de Noël
-                        </h1>
-                        <p className="text-4xl">
-                            <strong className="text-accent">Hôte·sse</strong>,
-                            scanne ce QR code pour régler et créer la partie.
-                        </p>
-                        <p className="text-2xl text-ink-muted">
-                            Les autres joueur·euse·s pourront rejoindre juste
-                            après.
-                        </p>
-                    </div>
-                </div>
-            )}
-
-            {room.status === "lobby" && room.host_player_id && (
-                <div className="flex flex-1 items-center justify-center gap-20">
-                    <RoomQrCode code={room.code} />
-                    <div className="flex max-w-2xl flex-col gap-8">
-                        <h1 className="text-7xl font-bold">
-                            Les Esprits de Noël
-                        </h1>
-                        <p className="text-3xl">
-                            Scannez le QR code ou entrez le code{" "}
-                            <strong className="font-display text-7xl tracking-widest text-accent">
-                                {room.code}
-                            </strong>
-                        </p>
-                        <p className="text-2xl text-ink-muted">
-                            {`${players.length} joueur·euse${players.length > 1 ? "·s" : ""} connecté·e${players.length > 1 ? "·s" : ""}`}
-                        </p>
-                        <PlayerChips
-                            players={players}
-                            answers={answers}
-                            room={room}
-                            presence={presence}
-                        />
-                    </div>
-                </div>
+            {room.status === "lobby" && (
+                <TvLobby
+                    code={room.code}
+                    title="Les Esprits de Noël"
+                    hostJoined={!!room.host_player_id}
+                >
+                    {room.host_player_id && (
+                        <>
+                            <p className="text-2xl text-ink-muted">
+                                {countOf(
+                                    players.length,
+                                    "joueur·euse",
+                                    "joueur·euse·s",
+                                )}{" "}
+                                {plural(
+                                    players.length,
+                                    "connecté·e",
+                                    "connecté·e·s",
+                                )}
+                            </p>
+                            <PlayerChips
+                                players={players}
+                                answers={answers}
+                                room={room}
+                                presence={presence}
+                            />
+                        </>
+                    )}
+                </TvLobby>
             )}
 
             {room.status === "answering" && (
@@ -196,20 +188,20 @@ export function TvScreen({ code }: { code: string }) {
                 <div className="flex flex-col gap-8">
                     <CardPrompt room={room} size="tv" />
                     <p className="text-4xl text-ink-muted" role="status">
-                        L&apos;hôte·sse vérifie les réponses…
+                        {HOST_REVIEWING}
                     </p>
                 </div>
             )}
 
-            {room.status === "reveal" && (
+            {result && (
                 <FitToHeight className="flex-1">
                     <div className="grid grid-cols-[1fr_24rem] gap-12">
                         <div className="flex flex-col gap-6">
                             <CardPrompt room={room} size="tvCompact" />
                             <RevealBoard
+                                result={result}
                                 answers={answers}
                                 players={players}
-                                review={room}
                                 type={currentCardType(room)}
                             />
                         </div>
@@ -219,13 +211,7 @@ export function TvScreen({ code }: { code: string }) {
                                 players={players}
                                 roundPoints={pendingPoints(room, answers)}
                                 size="tv"
-                                revealDelayMs={revealDurationMs(
-                                    computeRound(
-                                        answers,
-                                        room,
-                                        currentCardType(room),
-                                    ),
-                                )}
+                                revealDelayMs={revealDurationMs(result)}
                             />
                         </aside>
                     </div>

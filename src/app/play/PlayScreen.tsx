@@ -7,6 +7,7 @@ import {
     COLUMN_LABELS,
     currentCard,
     currentCardType,
+    HOST_REVIEWING,
 } from "@/data/cards";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import { Confetti } from "@/components/Confetti";
@@ -17,6 +18,7 @@ import { useRememberGame } from "@/hooks/useLastGame";
 import { usePresence } from "@/hooks/usePresence";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
+import { countOf } from "@/lib/format";
 import { pendingPoints } from "@/lib/room";
 import { computeRound } from "@/lib/scoring";
 import type { Answer, Player, Room } from "@/lib/types";
@@ -60,7 +62,7 @@ function MyRoundResult({
                 <p>Pas de réponse pour cette carte.</p>
             )}
             <p className="text-2xl font-bold text-accent">
-                +{total} point{total > 1 ? "s" : ""}
+                +{countOf(total, "point")}
             </p>
             <p className="text-sm text-ink-muted">Le détail est sur la TV.</p>
         </div>
@@ -72,7 +74,7 @@ function MyRoundResult({
 function announcementFor(
     room: Room,
     me: Player,
-    players: Player[],
+    iWon: boolean,
     answers: Answer[],
 ): string {
     switch (room.status) {
@@ -86,14 +88,13 @@ function announcementFor(
                 : "";
         }
         case "grouping":
-            return "L'hôte·sse vérifie les réponses.";
+            return HOST_REVIEWING;
         case "reveal": {
             const points = pendingPoints(room, answers)[me.id] ?? 0;
-            return `Scores affichés : ${points} point${points > 1 ? "s" : ""} pour vous sur cette carte.`;
+            return `Scores affichés : ${countOf(points, "point")} pour vous sur cette carte.`;
         }
         case "ended":
-            return rankPlayers(players).find((player) => player.id === me.id)
-                ?.rank === 0
+            return iWon
                 ? "Partie terminée. Vous avez gagné !"
                 : "Partie terminée. Le classement final est affiché.";
         default:
@@ -119,11 +120,15 @@ export function PlayScreen({ code }: { code: string }) {
 
     if (state.status !== "ready") return <RoomStatusScreen state={state} />;
     const { room, players, answers } = state;
+    const iWon =
+        room.status === "ended" &&
+        !!me &&
+        rankPlayers(players).find((player) => player.id === me.id)?.rank === 0;
 
     return (
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
             <p aria-live="polite" className="sr-only">
-                {me ? announcementFor(room, me, players, answers) : ""}
+                {me ? announcementFor(room, me, iWon, answers) : ""}
             </p>
             {!me ? (
                 room.status === "ended" ? (
@@ -170,9 +175,7 @@ export function PlayScreen({ code }: { code: string }) {
                         <>
                             <CardPrompt room={room} size="phone" />
                             {!isHost && (
-                                <p className="text-xl">
-                                    L&apos;hôte·sse vérifie les réponses…
-                                </p>
+                                <p className="text-xl">{HOST_REVIEWING}</p>
                             )}
                         </>
                     )}
@@ -190,9 +193,7 @@ export function PlayScreen({ code }: { code: string }) {
 
                     {room.status === "ended" && (
                         <>
-                            {rankPlayers(players).find(
-                                (player) => player.id === me.id,
-                            )?.rank === 0 && (
+                            {iWon && (
                                 <div className="pop-in flex flex-col items-center gap-2">
                                     <Crown className="w-24" />
                                     <p className="font-display text-4xl text-accent">

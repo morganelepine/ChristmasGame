@@ -3,11 +3,13 @@
 import { useCallback, useState } from "react";
 import { GameError } from "@/lib/db";
 
+export type Run = (action: () => Promise<unknown>) => Promise<boolean>;
+
 export function useAction() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const run = useCallback(async (action: () => Promise<unknown>) => {
+    const run: Run = useCallback(async (action) => {
         setBusy(true);
         setError(null);
         try {

@@ -1,6 +1,7 @@
 import type { StaticImageData } from "next/image";
 import type { ReactNode } from "react";
 import { CARD_TYPE_LABELS, COLUMN_LABELS } from "@/data/cards";
+import { countOf } from "@/lib/format";
 import phoneWho from "./screenshots/phone-who.webp";
 import tvLobby from "./screenshots/tv-lobby.webp";
 import tvQuestionWho from "./screenshots/tv-question-who.webp";
@@ -115,7 +116,7 @@ function Points({ value }: { value: number }) {
         <td
             className={`py-3 text-right font-bold tabular-nums ${value ? "text-accent" : "text-ink-muted"}`}
         >
-            {value} pt{value > 1 ? "s" : ""}
+            {countOf(value, "pt")}
         </td>
     );
 }
@@ -172,8 +173,7 @@ export function HowToPlay() {
                                     >
                                         {answer}
                                         <span className="block text-base font-normal text-ink-muted">
-                                            {count} personne
-                                            {count > 1 ? "s" : ""}
+                                            {countOf(count, "personne")}
                                         </span>
                                     </th>
                                     <Points value={most} />

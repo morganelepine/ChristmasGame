@@ -1,29 +1,19 @@
 import { CARDS, currentCardType } from "@/data/cards";
 import { execute, rpc } from "./db";
+import { shuffle } from "./random";
 import { computeRound, type Review } from "./scoring";
 import { ensureUserId, getSupabase } from "./supabase";
 import type { Answer, Player, Room, RoomStatus } from "./types";
 
-const CODE_LENGTH = 4;
-
-function shuffle<T>(items: T[]): T[] {
-    const copy = [...items];
-    for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-}
+export const ROOM_CODE_LENGTH = 4;
 
 export function normalizeRoomCode(code: string): string {
     return code
         .trim()
         .toUpperCase()
         .replace(/[^A-Z]/g, "")
-        .slice(0, CODE_LENGTH);
+        .slice(0, ROOM_CODE_LENGTH);
 }
-
-export const ROOM_CODE_LENGTH = CODE_LENGTH;
 
 // Random deck that uses cards not played yet first, then the others.
 export function drawDeck(

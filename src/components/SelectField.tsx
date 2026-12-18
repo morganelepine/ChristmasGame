@@ -2,6 +2,17 @@ import { useId } from "react";
 import { PENDING_CLASS } from "./Button";
 import { FIELD_CLASS, FieldHint, hintIdOf } from "./TextField";
 
+export const PLACEHOLDER_OPTION = { value: "", label: "Choisir…" };
+
+// Players' names, alphabetically, after the placeholder: the answer to pick must match them.
+export const nameOptions = (players: { name: string }[]) => [
+    PLACEHOLDER_OPTION,
+    ...players
+        .map((player) => player.name)
+        .sort((a, b) => a.localeCompare(b, "fr"))
+        .map((name) => ({ value: name, label: name })),
+];
+
 type Props<T extends string | number> = {
     label: string;
     hint?: string;

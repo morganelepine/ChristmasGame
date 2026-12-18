@@ -16,6 +16,7 @@ import {
 } from "@/data/board";
 import { computeRound, type Column } from "./scoring";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
+import { shuffle } from "./random";
 import type { Answer } from "./types";
 
 // Same sequence for the same seed: every screen agrees without storing it.
@@ -32,15 +33,8 @@ function seededRandom(seed: string): () => number {
     };
 }
 
-export function seededShuffle<T>(items: readonly T[], seed: string): T[] {
-    const random = seededRandom(seed);
-    const copy = [...items];
-    for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-}
+export const seededShuffle = <T>(items: readonly T[], seed: string): T[] =>
+    shuffle(items, seededRandom(seed));
 
 // Each room walks through its own shuffled list: no repeat before the list runs out.
 const nth = <T>(items: readonly T[], seed: string, index: number): T =>
@@ -89,21 +83,26 @@ export const nextFateCard = (room: BoardRoom) =>
 
 export type ChallengeKind = "mime" | "list" | "impostor";
 
-const CHALLENGES: Record<ChallengeKind, readonly ChallengeCard[]> = {
+const CHALLENGES = {
     mime: MIMES,
     list: LISTS,
     impostor: IMPOSTORS,
-};
+} satisfies Record<ChallengeKind, readonly ChallengeCard[]>;
+
+// The card type of each kind: Imposteur cards also carry the decoy word.
+type ChallengeOf<K extends ChallengeKind> = (typeof CHALLENGES)[K][number];
 
 // Drawn before the timer starts, so a mime can be read while the host gets ready.
 export const nextChallenge = (room: BoardRoom, kind: ChallengeKind) =>
     nth(CHALLENGES[kind], `${room.id}:${kind}`, room.round + 1);
 
-export const currentChallenge = (room: BoardRoom, kind: ChallengeKind) =>
-    CHALLENGES[kind].find((card) => card.id === room.question_id);
-
-export const currentImpostorCard = (room: BoardRoom) =>
-    IMPOSTORS.find((card) => card.id === room.question_id);
+export const currentChallenge = <K extends ChallengeKind>(
+    room: BoardRoom,
+    kind: K,
+): ChallengeOf<K> | undefined =>
+    (CHALLENGES[kind] as readonly ChallengeOf<K>[]).find(
+        (card) => card.id === room.question_id,
+    );
 
 // Drawn among everyone, whatever their team; same pick on every screen.
 export const impostorOf = (room: BoardRoom, players: BoardPlayer[]) =>
@@ -141,16 +140,23 @@ export function quizMoves(
     return moves;
 }
 
-// Card-game answers with one "player" per team (its number as id): same scoring and review.
-export const teamAnswers = (answers: BoardAnswer[]): Answer[] =>
+// Board answers as card-game answers, to share their scoring and review.
+const asCardAnswers = (
+    answers: BoardAnswer[],
+    playerId: (answer: BoardAnswer) => string,
+): Answer[] =>
     answers.map((answer) => ({
         id: answer.id,
         room_id: answer.room_id,
         round: answer.round,
-        player_id: String(answer.team),
+        player_id: playerId(answer),
         most: answer.most,
         least: answer.least,
     }));
+
+// One "player" per team (its number as id).
+export const teamAnswers = (answers: BoardAnswer[]) =>
+    asCardAnswers(answers, (answer) => String(answer.team));
 
 const commonRound = (room: BoardRoom, answers: BoardAnswer[]) =>
     computeRound(teamAnswers(answers), room);
@@ -193,14 +199,7 @@ export function commonMoves(room: BoardRoom, answers: BoardAnswer[]): number[] {
 // Votes scored as in the card game: each person scores by voting like the majority.
 export const whoRound = (answers: BoardAnswer[]) =>
     computeRound(
-        answers.map((answer) => ({
-            id: answer.id,
-            room_id: answer.room_id,
-            round: answer.round,
-            player_id: answer.player_id,
-            most: answer.most,
-            least: answer.least,
-        })),
+        asCardAnswers(answers, (answer) => answer.player_id),
         { merges: {}, rejected: [] },
         "who",
     );

@@ -1,3 +1,5 @@
+import { shuffle } from "./random";
+
 const CHARACTERS = [
     "Krampus",
     "Cindy Lou",
@@ -23,17 +25,11 @@ const CHARACTERS = [
     "Casse-Noisette",
 ];
 
-const shuffled = <T>(list: readonly T[]) =>
-    list
-        .map((item) => ({ item, key: Math.random() }))
-        .sort((a, b) => a.key - b.key)
-        .map(({ item }) => item);
-
 // A free character name; once all are taken (up to 50 players), a number keeps it unique.
 export function randomNickname(taken: string[] = []): string {
     const used = new Set(taken.map((name) => name.toLowerCase()));
     for (let round = 1; ; round++) {
-        const free = shuffled(CHARACTERS)
+        const free = shuffle(CHARACTERS)
             .map((name) => (round === 1 ? name : `${name} ${round}`))
             .find((name) => !used.has(name.toLowerCase()));
         if (free) return free;

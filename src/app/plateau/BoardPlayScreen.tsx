@@ -1,17 +1,26 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Countdown } from "@/components/Countdown";
+import { EndGameButton } from "@/components/EndGameButton";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
-import { SelectField } from "@/components/SelectField";
+import { SelectField, nameOptions } from "@/components/SelectField";
 import { JoinNameForm } from "@/components/JoinNameForm";
+import { LockedAnswers } from "@/components/LockedAnswers";
 import { TextField } from "@/components/TextField";
 import { TextLink } from "@/components/TextLink";
-import { LIST_TARGET, SPACE_LABELS, TEAMS } from "@/data/board";
-import { COLUMN_LABELS } from "@/data/cards";
-import { useAction } from "@/hooks/useAction";
+import {
+    cases,
+    CHOICE_LETTERS,
+    LIST_TARGET,
+    REWARDS,
+    SPACE_LABELS,
+    TEAMS,
+} from "@/data/board";
+import { COLUMN_LABELS, HOST_REVIEWING } from "@/data/cards";
+import { useAction, type Run } from "@/hooks/useAction";
 import { useAutoClose } from "@/hooks/useAutoClose";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
 import { usePresence } from "@/hooks/usePresence";
@@ -44,7 +53,6 @@ import {
     currentCommonCard,
     currentFateCard,
     currentChallenge,
-    currentImpostorCard,
     impostorOf,
     currentQuiz,
     currentWhoCard,
@@ -62,9 +70,8 @@ import {
 } from "./BoardSettings";
 import { ReviewPanel } from "../play/ReviewPanel";
 import { FateControls } from "./FateControls";
-import { BoardLabels, cases, roundMoves, TeamName } from "./shared";
+import { BoardLabels, roundMoves, TeamName } from "./shared";
 
-const LETTERS = ["A", "B", "C", "D"];
 // Long enough to see the die land and the space on the TV.
 const QUESTION_DELAY_MS = 3000;
 
@@ -78,15 +85,10 @@ function MyMoves({ steps, solo }: { steps: number; solo: boolean }) {
     return (
         <>
             {solo ? "Vous avancez de" : "Votre équipe avance de"}{" "}
-            <strong className="text-accent">
-                {steps} case{steps > 1 ? "s" : ""}
-            </strong>
-            .
+            <strong className="text-accent">{cases(steps)}</strong>.
         </>
     );
 }
-
-type Run = (action: () => Promise<unknown>) => Promise<boolean>;
 
 // Only the miming team's phones show the scene to act out.
 function MimeCard({ text, solo }: { text: string; solo: boolean }) {
@@ -102,7 +104,48 @@ function MimeCard({ text, solo }: { text: string; solo: boolean }) {
     );
 }
 
-function ListResult({
+// The host gives the result of a Mime, Cite 5 or Imposteur, then the TV shows it.
+function ChallengeResultPicker({
+    room,
+    legend,
+    options,
+    grid = false,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    legend: string;
+    options: { result: number; label: ReactNode }[];
+    grid?: boolean;
+    run: Run;
+    busy: boolean;
+}) {
+    return (
+        <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-semibold">{legend}</legend>
+            <div
+                className={
+                    grid ? "grid grid-cols-3 gap-2" : "flex flex-col gap-2"
+                }
+            >
+                {options.map(({ result, label }) => (
+                    <Button
+                        key={result}
+                        variant="secondary"
+                        pending={busy}
+                        onClick={() =>
+                            void run(() => showChallengeResult(room, result))
+                        }
+                    >
+                        {label}
+                    </Button>
+                ))}
+            </div>
+        </fieldset>
+    );
+}
+
+function ChallengeResult({
     room,
     run,
     busy,
@@ -111,27 +154,52 @@ function ListResult({
     run: Run;
     busy: boolean;
 }) {
-    const counts = Array.from({ length: LIST_TARGET + 1 }, (_, i) => i);
+    const space = activeSpace(room);
+    if (space === "list")
+        return (
+            <ChallengeResultPicker
+                room={room}
+                legend="Combien de bonnes réponses\u00a0?"
+                options={Array.from({ length: LIST_TARGET + 1 }, (_, i) => ({
+                    result: i,
+                    label: i,
+                }))}
+                grid
+                run={run}
+                busy={busy}
+            />
+        );
+    if (space === "impostor")
+        return (
+            <ChallengeResultPicker
+                room={room}
+                legend="L'imposteur a-t-il été démasqué\u00a0?"
+                options={[
+                    { result: 1, label: "Oui, démasqué" },
+                    { result: 0, label: "Non, il ou elle s'en sort" },
+                ]}
+                run={run}
+                busy={busy}
+            />
+        );
+    // Mime: the team that found it, 0 for nobody.
+    const finders = room.positions
+        .map((_, i) => i + 1)
+        .filter((team) => team !== room.active_team);
     return (
-        <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">
-                Combien de bonnes réponses&nbsp;?
-            </legend>
-            <div className="grid grid-cols-3 gap-2">
-                {counts.map((found) => (
-                    <Button
-                        key={found}
-                        variant="secondary"
-                        pending={busy}
-                        onClick={() =>
-                            void run(() => showChallengeResult(room, found))
-                        }
-                    >
-                        {found}
-                    </Button>
-                ))}
-            </div>
-        </fieldset>
+        <ChallengeResultPicker
+            room={room}
+            legend="Qui a trouvé\u00a0?"
+            options={[
+                ...finders.map((team) => ({
+                    result: team,
+                    label: <TeamName team={team} />,
+                })),
+                { result: 0, label: "Personne n'a trouvé à temps" },
+            ]}
+            run={run}
+            busy={busy}
+        />
     );
 }
 
@@ -145,7 +213,7 @@ function ImpostorWord({
     me: BoardPlayer;
     players: BoardPlayer[];
 }) {
-    const card = currentImpostorCard(room);
+    const card = currentChallenge(room, "impostor");
     if (!card) return null;
     const word =
         impostorOf(room, players)?.id === me.id ? card.decoy : card.text;
@@ -158,76 +226,6 @@ function ImpostorWord({
                 autre mot sans le savoir&nbsp;: c&apos;est l&apos;imposteur·ice.
             </p>
         </div>
-    );
-}
-
-function ImpostorResult({
-    room,
-    run,
-    busy,
-}: {
-    room: BoardRoom;
-    run: Run;
-    busy: boolean;
-}) {
-    return (
-        <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">
-                L&apos;imposteur a-t-il été démasqué&nbsp;?
-            </legend>
-            <Button
-                variant="secondary"
-                pending={busy}
-                onClick={() => void run(() => showChallengeResult(room, 1))}
-            >
-                Oui, démasqué
-            </Button>
-            <Button
-                variant="secondary"
-                pending={busy}
-                onClick={() => void run(() => showChallengeResult(room, 0))}
-            >
-                Non, il ou elle s&apos;en sort
-            </Button>
-        </fieldset>
-    );
-}
-
-function MimeResult({
-    room,
-    run,
-    busy,
-}: {
-    room: BoardRoom;
-    run: Run;
-    busy: boolean;
-}) {
-    const finders = room.positions
-        .map((_, i) => i + 1)
-        .filter((team) => team !== room.active_team);
-    const finish = (finder: number | null) =>
-        void run(() => showChallengeResult(room, finder ?? 0));
-    return (
-        <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">Qui a trouvé&nbsp;?</legend>
-            {finders.map((team) => (
-                <Button
-                    key={team}
-                    variant="secondary"
-                    pending={busy}
-                    onClick={() => finish(team)}
-                >
-                    <TeamName team={team} />
-                </Button>
-            ))}
-            <Button
-                variant="secondary"
-                pending={busy}
-                onClick={() => finish(null)}
-            >
-                Personne n&apos;a trouvé à temps
-            </Button>
-        </fieldset>
     );
 }
 
@@ -342,7 +340,7 @@ function QuizForm({
                     }
                     className="text-left"
                 >
-                    {LETTERS[i]}. {question.choices[choice]}
+                    {CHOICE_LETTERS[i]}. {question.choices[choice]}
                 </Button>
             ))}
             <p className="text-sm text-ink-muted">
@@ -351,8 +349,8 @@ function QuizForm({
                         ? "Réponse verrouillée."
                         : "Réponse de l'équipe verrouillée."
                     : room.solo
-                      ? "Une seule réponse, la plus rapide gagne 2 cases."
-                      : "Une seule réponse par équipe, la plus rapide gagne 2 cases."}
+                      ? `Une seule réponse, la plus rapide gagne ${cases(REWARDS.best)}.`
+                      : `Une seule réponse par équipe, la plus rapide gagne ${cases(REWARDS.best)}.`}
             </p>
         </div>
     );
@@ -387,21 +385,15 @@ function CommonForm({
         <div className="flex flex-col gap-4">
             <h1 className="text-3xl font-bold text-balance">{card.prompt}</h1>
             {ours ? (
-                <div className="flex flex-col gap-2 rounded-2xl surface p-5">
-                    <p className="font-semibold text-accent">
-                        {room.solo
+                <LockedAnswers
+                    title={
+                        room.solo
                             ? "Réponses verrouillées"
-                            : "Réponses de l'équipe verrouillées"}
-                    </p>
-                    <p>
-                        {labels.most.title} :{" "}
-                        <strong>{ours.most || "—"}</strong>
-                    </p>
-                    <p>
-                        {labels.least.title} :{" "}
-                        <strong>{ours.least || "—"}</strong>
-                    </p>
-                </div>
+                            : "Réponses de l'équipe verrouillées"
+                    }
+                    labels={labels}
+                    answer={ours}
+                />
             ) : (
                 <form onSubmit={onSubmit} className="flex flex-col gap-4">
                     <TextField
@@ -458,13 +450,7 @@ function WhoForm({
     const mine = answers.find((answer) => answer.player_id === me.id);
     if (!card) return null;
     const labels = COLUMN_LABELS.who;
-    const options = [
-        { value: "", label: "Choisir…" },
-        ...players
-            .map((player) => player.name)
-            .sort((a, b) => a.localeCompare(b, "fr"))
-            .map((name) => ({ value: name, label: name })),
-    ];
+    const options = nameOptions(players);
 
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
@@ -475,15 +461,11 @@ function WhoForm({
         <div className="flex flex-col gap-4">
             <h1 className="text-3xl font-bold text-balance">{card.prompt}</h1>
             {mine ? (
-                <div className="flex flex-col gap-2 rounded-2xl surface p-5">
-                    <p className="font-semibold text-accent">Vote enregistré</p>
-                    <p>
-                        {labels.most.title} : <strong>{mine.most}</strong>
-                    </p>
-                    <p>
-                        {labels.least.title} : <strong>{mine.least}</strong>
-                    </p>
-                </div>
+                <LockedAnswers
+                    title="Vote enregistré"
+                    labels={labels}
+                    answer={mine}
+                />
             ) : (
                 <form
                     onSubmit={onSubmit}
@@ -665,14 +647,9 @@ function HostControls({
                         : "Tour suivant"}
                 </Button>
             )}
-            {room.status === "mime" &&
-                (space === "list" ? (
-                    <ListResult room={room} run={run} busy={busy} />
-                ) : space === "impostor" ? (
-                    <ImpostorResult room={room} run={run} busy={busy} />
-                ) : (
-                    <MimeResult room={room} run={run} busy={busy} />
-                ))}
+            {room.status === "mime" && (
+                <ChallengeResult room={room} run={run} busy={busy} />
+            )}
             {room.status === "fate" && (
                 <FateControls
                     key={room.turn}
@@ -683,20 +660,10 @@ function HostControls({
                 />
             )}
             {room.status !== "lobby" && (
-                <Button
-                    variant="secondary"
-                    pending={busy}
-                    onClick={() => {
-                        if (
-                            window.confirm(
-                                "Terminer la partie et afficher le classement ?",
-                            )
-                        )
-                            void run(() => endBoardGame(room));
-                    }}
-                >
-                    Terminer la partie
-                </Button>
+                <EndGameButton
+                    busy={busy}
+                    onEnd={() => void run(() => endBoardGame(room))}
+                />
             )}
             <GiveHostRole
                 players={players.filter(
@@ -725,7 +692,8 @@ export function BoardPlayScreen({ code }: { code: string }) {
             null,
     );
 
-    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
+    if (state.status !== "ready")
+        return <RoomStatusScreen state={state} backHref="/plateau" />;
     const { room, players, answers } = state;
     const me = players.find((player) => player.user_id === state.userId);
     if (!me)
@@ -943,9 +911,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                 )}
 
                 {room.status === "grouping" && !isHost && (
-                    <p className="text-xl">
-                        L&apos;hôte·sse vérifie les réponses…
-                    </p>
+                    <p className="text-xl">{HOST_REVIEWING}</p>
                 )}
 
                 {room.status === "reveal" && me.team && (

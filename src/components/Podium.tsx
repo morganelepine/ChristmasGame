@@ -1,3 +1,4 @@
+import { countOf } from "@/lib/format";
 import type { Player } from "@/lib/types";
 import { RankLabel, rankPlayers } from "./Scoreboard";
 
@@ -21,14 +22,12 @@ const REST_DELAY_MS = 2200;
 // Confetti is rendered by the parent: position: fixed breaks inside a scaled (transformed) ancestor.
 export const PODIUM_CONFETTI_DELAY_MS = 1700;
 
-const points = (total: number) => `${total} pt${total > 1 ? "s" : ""}`;
-
 export const playerPodium = (players: Player[]): PodiumEntry[] =>
     rankPlayers(players).map((player) => ({
         id: player.id,
         name: player.name,
         rank: player.rank,
-        score: points(player.total),
+        score: countOf(player.total, "pt"),
     }));
 
 function Step({ entry, delayMs }: { entry: PodiumEntry; delayMs: number }) {

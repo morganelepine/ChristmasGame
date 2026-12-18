@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { plural } from "@/lib/format";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { Player } from "@/lib/types";
 import { AnimatedNumber } from "./AnimatedNumber";
@@ -121,8 +122,8 @@ export function Scoreboard({
                             </span>
                         ) : null}
                         <span className="font-bold tabular-nums">
-                            <AnimatedNumber value={player.total} /> pt
-                            {player.total > 1 ? "s" : ""}
+                            <AnimatedNumber value={player.total} />{" "}
+                            {plural(player.total, "pt")}
                         </span>
                     </li>
                 );

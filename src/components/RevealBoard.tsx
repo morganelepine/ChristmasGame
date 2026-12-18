@@ -1,10 +1,5 @@
-import {
-    computeRound,
-    type Column,
-    type Group,
-    type Review,
-    type RoundResult,
-} from "@/lib/scoring";
+import { countOf } from "@/lib/format";
+import type { Column, Group, RoundResult } from "@/lib/scoring";
 import { RejectedBadge } from "./RejectedBadge";
 import { Sparkles } from "./Sparkles";
 import { COLUMN_LABELS, type CardType } from "@/data/cards";
@@ -42,7 +37,7 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
             <span className="min-w-12 rounded-full bg-ink/10 px-3 py-1 text-center text-xl font-bold tabular-nums">
                 <span aria-hidden>×{count}</span>
                 <span className="sr-only">
-                    {count} joueur·euse{count > 1 ? "·s" : ""} :
+                    {countOf(count, "joueur·euse", "joueur·euse·s")} :
                 </span>
             </span>
             <div className="flex-1">
@@ -70,15 +65,15 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
     );
 }
 
+// result: computeRound() of these answers, also needed by the caller for revealDurationMs().
 type Props = {
+    result: RoundResult;
     answers: Answer[];
     players: Player[];
-    review: Review;
     type: CardType;
 };
 
-export function RevealBoard({ answers, players, review, type }: Props) {
-    const result = computeRound(answers, review, type);
+export function RevealBoard({ result, answers, players, type }: Props) {
     const delayOf = (column: Column, index: number) =>
         (column === "most" ? index : result.most.length + index) * STAGGER_MS;
     const nameOf = (id: string) =>

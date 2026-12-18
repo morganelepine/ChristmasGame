@@ -1,4 +1,5 @@
 import { TextLink } from "@/components/TextLink";
+import { LIST_SECONDS, LIST_TARGET, SPACE_LABELS } from "@/data/board";
 import { BoardHowToPlay } from "./BoardHowToPlay";
 import { PlayLink } from "./PlayLink";
 import { ScreenPair } from "./ScreenPair";
@@ -7,9 +8,9 @@ import boardTv from "./screenshots/board-tv-common-board.webp";
 
 export default function Home() {
     return (
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-6 py-8 md:gap-24 md:px-10 md:py-16">
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-6 py-12 md:gap-24 md:px-10 md:py-16">
             <div className="flex flex-col items-center gap-6 lg:gap-14">
-                <h1 className="text-5xl font-bold text-center text-balance pb-2 lg:pb-6 lg:text-8xl">
+                <h1 className="text-5xl font-bold text-center text-balance lg:pb-6 lg:text-8xl">
                     Les Esprits de Noël
                 </h1>
                 <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr] lg:gap-12">
@@ -39,8 +40,9 @@ export default function Home() {
                                     scène de Noël sans parler
                                 </li>
                                 <li>
-                                    <strong>Cite 5</strong> : trouver cinq
-                                    réponses en 30 secondes
+                                    <strong>{SPACE_LABELS.list}</strong> :
+                                    trouver {LIST_TARGET} réponses en{" "}
+                                    {LIST_SECONDS} secondes
                                 </li>
                                 <li>
                                     <strong>Imposteur</strong> : démasquer qui

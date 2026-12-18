@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Button, PENDING_CLASS } from "@/components/Button";
 import { COLUMN_LABELS } from "@/data/cards";
+import type { Run } from "@/hooks/useAction";
 import {
     listReviewItems,
     mergeKeys,
@@ -17,7 +18,7 @@ type Props = {
     review: Review;
     onChange: (review: Partial<Review>) => Promise<unknown>;
     answers: Answer[];
-    run: (action: () => Promise<unknown>) => Promise<boolean>;
+    run: Run;
     busy: boolean;
 };
 
