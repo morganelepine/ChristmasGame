@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
+import type { Game, Screen } from "@/lib/games";
 import { useStoredValue } from "./useStoredValue";
 
-const KEY = "christmas-game:last-game";
+// One per game, so each home page offers its own game back.
+const KEYS: Record<Game, string> = {
+    card: "christmas-game:last-game",
+    board: "christmas-game:last-board-game",
+};
 
-export type Screen = "tv" | "play";
 export type LastGame = { screen: Screen; code: string };
 
-// Last game opened on this device, offered on the home page after an accidental close.
-export function useLastGame(): LastGame | null {
-    const [value] = useStoredValue(KEY);
+// Last game opened on this device, offered on the game's home page after an accidental close.
+export function useLastGame(game: Game): LastGame | null {
+    const [value] = useStoredValue(KEYS[game]);
     const [screen, code] = value?.split(":") ?? [];
     return (screen === "tv" || screen === "play") && code
         ? { screen, code }
@@ -18,11 +22,12 @@ export function useLastGame(): LastGame | null {
 }
 
 export function useRememberGame(
+    game: Game,
     screen: Screen,
     code: string,
     enabled: boolean,
 ) {
-    const [, save] = useStoredValue(KEY);
+    const [, save] = useStoredValue(KEYS[game]);
     useEffect(() => {
         if (enabled) save(`${screen}:${code}`);
     }, [screen, code, enabled, save]);

@@ -1,17 +1,18 @@
 import type { ReactNode } from "react";
+import type { Game } from "@/lib/games";
 import { RoomQrCode } from "./RoomQrCode";
 
 // Lobby of the shared screen, in both games: the QR code is first for the host, then for the others.
 export function TvLobby({
+    game,
     code,
-    path,
     title,
     hostJoined,
     joinHint,
     children,
 }: {
+    game: Game;
     code: string;
-    path?: string;
     title: string;
     hostJoined: boolean;
     // After the code, e.g. where to type it.
@@ -20,7 +21,7 @@ export function TvLobby({
 }) {
     return (
         <div className="flex flex-1 items-center justify-center gap-20">
-            <RoomQrCode code={code} forHost={!hostJoined} path={path} />
+            <RoomQrCode game={game} code={code} forHost={!hostJoined} />
             <div className="flex max-w-2xl flex-col gap-8">
                 <h1 className="text-7xl font-bold">{title}</h1>
                 {hostJoined ? (

@@ -16,11 +16,12 @@ import { rankPlayers, Scoreboard } from "@/components/Scoreboard";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
 import { useRememberGame } from "@/hooks/useLastGame";
 import { usePresence } from "@/hooks/usePresence";
+import { myPlayer } from "@/hooks/useRealtimeRoom";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
 import { countOf } from "@/lib/format";
-import { pendingPoints } from "@/lib/room";
-import { computeRound } from "@/lib/scoring";
+import { pendingPoints, roundResult } from "@/lib/room";
+import type { RoundResult } from "@/lib/scoring";
 import type { Answer, Player, Room } from "@/lib/types";
 import { AnswerForm } from "./AnswerForm";
 import { HostControls } from "./HostControls";
@@ -30,14 +31,15 @@ function MyRoundResult({
     room,
     me,
     answers,
+    result,
 }: {
     room: Room;
     me: Player;
     answers: Answer[];
+    result: RoundResult;
 }) {
     const myAnswer = answers.find((answer) => answer.player_id === me.id);
     const type = currentCardType(room);
-    const result = computeRound(answers, room, type);
     const pointsFor = (column: "most" | "least") =>
         result[column].find((group) => group.playerIds.includes(me.id))
             ?.points ?? 0;
@@ -76,6 +78,7 @@ function announcementFor(
     me: Player,
     iWon: boolean,
     answers: Answer[],
+    roundPoints: Record<string, number>,
 ): string {
     switch (room.status) {
         case "answering": {
@@ -90,7 +93,7 @@ function announcementFor(
         case "grouping":
             return HOST_REVIEWING;
         case "reveal": {
-            const points = pendingPoints(room, answers)[me.id] ?? 0;
+            const points = roundPoints[me.id] ?? 0;
             return `Scores affichés : ${countOf(points, "point")} pour vous sur cette carte.`;
         }
         case "ended":
@@ -105,10 +108,7 @@ function announcementFor(
 export function PlayScreen({ code }: { code: string }) {
     const state = useRoom(code);
     const offset = useServerOffset();
-    const me =
-        state.status === "ready"
-            ? state.players.find((player) => player.user_id === state.userId)
-            : undefined;
+    const me = myPlayer(state);
     const isHost =
         state.status === "ready" && !!me && state.room.host_player_id === me.id;
     const presence = usePresence(
@@ -116,19 +116,25 @@ export function PlayScreen({ code }: { code: string }) {
         me?.id ?? null,
     );
     useAutoReveal(state, offset, isHost, presence);
-    useRememberGame("play", code, !!me);
+    useRememberGame("card", "play", code, !!me);
 
-    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
+    if (state.status !== "ready")
+        return <RoomStatusScreen state={state} game="card" />;
     const { room, players, answers } = state;
     const iWon =
         room.status === "ended" &&
         !!me &&
         rankPlayers(players).find((player) => player.id === me.id)?.rank === 0;
+    // Computed once for the announcement, the result card and the scoreboard.
+    const result = room.status === "reveal" ? roundResult(room, answers) : null;
+    const roundPoints = pendingPoints(room, result);
 
     return (
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
             <p aria-live="polite" className="sr-only">
-                {me ? announcementFor(room, me, iWon, answers) : ""}
+                {me
+                    ? announcementFor(room, me, iWon, answers, roundPoints)
+                    : ""}
             </p>
             {!me ? (
                 room.status === "ended" ? (
@@ -180,13 +186,14 @@ export function PlayScreen({ code }: { code: string }) {
                         </>
                     )}
 
-                    {room.status === "reveal" && (
+                    {result && (
                         <>
                             <CardPrompt room={room} size="phone" />
                             <MyRoundResult
                                 room={room}
                                 me={me}
                                 answers={answers}
+                                result={result}
                             />
                         </>
                     )}
@@ -212,7 +219,7 @@ export function PlayScreen({ code }: { code: string }) {
                     {room.status === "reveal" && !isHost && (
                         <Scoreboard
                             players={players}
-                            roundPoints={pendingPoints(room, answers)}
+                            roundPoints={roundPoints}
                             highlightId={me.id}
                         />
                     )}

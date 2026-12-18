@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
 import { TextLink } from "@/components/TextLink";
+import { SITE_HOST } from "@/lib/site";
 import { PlayActions } from "./PlayActions";
 
 export const metadata: Metadata = {
     title: "Jouer à Esprit commun ~ Les Esprits de Noël",
 };
-
-// Set by Vercel at build time.
-const SITE_HOST =
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ??
-    "christmasgame-wine.vercel.app";
 
 export default function PlayPage() {
     return (

@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { roomPath, type Game } from "@/lib/games";
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from "@/lib/room";
 import { Button } from "./Button";
 import { ErrorMessage } from "./ErrorMessage";
 import { TextField } from "./TextField";
 
-// Join a game by its code. playPath: the phone page of the game ("/play" or "/plateau/play").
-export function RoomCodeForm({ playPath }: { playPath: string }) {
+// Join a game by its code, on this phone.
+export function RoomCodeForm({ game }: { game: Game }) {
     const router = useRouter();
     const [code, setCode] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -19,7 +20,7 @@ export function RoomCodeForm({ playPath }: { playPath: string }) {
             setError(`Le code fait ${ROOM_CODE_LENGTH} lettres.`);
             return;
         }
-        router.push(`${playPath}/${code}`);
+        router.push(roomPath(game, "play", code));
     };
 
     return (

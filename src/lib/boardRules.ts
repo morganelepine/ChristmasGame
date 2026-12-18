@@ -16,6 +16,7 @@ import {
 } from "@/data/board";
 import { computeRound, type Column } from "./scoring";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
+import { allAnswered, type IsAbsent } from "./answered";
 import { shuffle } from "./random";
 import type { Answer } from "./types";
 
@@ -70,9 +71,28 @@ export const currentWhoCard = (room: BoardRoom) =>
 export const isPerPlayer = (room: BoardRoom) =>
     room.question_id?.startsWith("who-") ?? false;
 
-// Answers expected before the votes close on their own.
-export const expectedAnswers = (room: BoardRoom, players: BoardPlayer[]) =>
-    isPerPlayer(room) ? players.length : room.positions.length;
+// Answers close on their own once every person (or team) has answered. Absent people are not
+// waited for, nor a team whose members are all absent.
+export function everyoneAnswered(
+    room: BoardRoom,
+    players: BoardPlayer[],
+    answers: BoardAnswer[],
+    isAbsent: IsAbsent,
+): boolean {
+    if (isPerPlayer(room)) return allAnswered(players, answers, isAbsent);
+    return (
+        answers.length > 0 &&
+        room.positions.every((_, i) => {
+            const team = i + 1;
+            return (
+                answers.some((answer) => answer.team === team) ||
+                players
+                    .filter((player) => player.team === team)
+                    .every((player) => isAbsent(player.id))
+            );
+        })
+    );
+}
 
 export const nextFateCard = (room: BoardRoom) =>
     nth(

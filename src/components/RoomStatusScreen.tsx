@@ -1,14 +1,14 @@
 import type { RoomLoadState } from "@/hooks/useRealtimeRoom";
+import { GAME_PATHS, type Game } from "@/lib/games";
 import { TextLink } from "./TextLink";
 
 // Shared fallback for every state of a room except "ready", in both games.
-// backHref: the home page of the game.
 export function RoomStatusScreen({
     state,
-    backHref = "/jouer",
+    game,
 }: {
     state: RoomLoadState;
-    backHref?: string;
+    game: Game;
 }) {
     return (
         <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
@@ -28,7 +28,7 @@ export function RoomStatusScreen({
                 </>
             )}
             {state.status !== "loading" && (
-                <TextLink href={backHref}>Retour</TextLink>
+                <TextLink href={GAME_PATHS[game].home}>Retour</TextLink>
             )}
         </main>
     );

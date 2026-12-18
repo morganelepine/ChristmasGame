@@ -27,7 +27,7 @@ export default function CommonGamePage() {
                             Le jeu de cartes où il faut deviner ce que les
                             autres vont répondre.
                         </p>
-                        <PlayLink />
+                        <PlayLink game="card" />
                         <SetupList players="Chacun·e pour soi, idéalement à quatre ou plus" />
                     </div>
                     <ScreenPair
@@ -41,7 +41,7 @@ export default function CommonGamePage() {
             </div>
             <HowToPlay />
             <div className="flex flex-col items-center border-t border-ink/15 pt-12 text-lg">
-                <PlayLink />
+                <PlayLink game="card" />
             </div>
         </main>
     );

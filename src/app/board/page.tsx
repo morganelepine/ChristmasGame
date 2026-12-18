@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_HOST } from "@/lib/site";
 import { BoardActions } from "./BoardActions";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function BoardHomePage() {
                     Seul·e ou en équipes, avec ou sans cadeaux à échanger.
                 </p>
             </div>
-            <BoardActions />
+            <BoardActions siteHost={SITE_HOST} />
         </main>
     );
 }

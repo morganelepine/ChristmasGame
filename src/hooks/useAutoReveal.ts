@@ -1,5 +1,6 @@
 "use client";
 
+import { allAnswered } from "@/lib/answered";
 import { closeAnswers } from "@/lib/room";
 import { useAutoClose } from "./useAutoClose";
 import type { Presence } from "./usePresence";
@@ -14,15 +15,8 @@ export function useAutoReveal(
     presence: Presence,
 ) {
     const ready = enabled && state.status === "ready";
-    const answered = new Set(
-        ready ? state.answers.map((answer) => answer.player_id) : [],
-    );
     const everyoneAnswered =
-        ready &&
-        state.answers.length > 0 &&
-        state.players.every(
-            (player) => answered.has(player.id) || presence.isAbsent(player.id),
-        );
+        ready && allAnswered(state.players, state.answers, presence.isAbsent);
     useAutoClose(
         ready ? state.room : null,
         everyoneAnswered,

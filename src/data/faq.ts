@@ -14,7 +14,7 @@ export type FaqEntry = {
 };
 
 // Keep in step with the rules in lib/scoring.ts, the limits in supabase/schema.sql,
-// the delays in hooks/usePresence.ts and the round options in app/plateau/BoardSettings.tsx.
+// the delays in hooks/usePresence.ts and the round options in app/board/BoardSettings.tsx.
 export const FAQ: { title: string; entries: FaqEntry[] }[] = [
     {
         title: "Avant de jouer",

@@ -10,6 +10,7 @@ import {
     choiceOrder,
     commonColumnPoints,
     commonMoves,
+    everyoneAnswered,
     frozenUntil,
     impostorMoves,
     impostorOf,
@@ -342,4 +343,74 @@ test("every screen picks the same impostor, whatever the order of the players", 
     const picked = impostorOf(room(), players);
     expect(picked).toBeDefined();
     expect(impostorOf(room(), [...players].reverse())).toEqual(picked);
+});
+
+describe("everyoneAnswered", () => {
+    const team = (name: string, number: number) => ({
+        ...player(name, 1),
+        team: number,
+    });
+    const players = [team("Léa", 1), team("Tom", 1), team("Zoé", 2)];
+    const nobodyAbsent = () => false;
+    const absent =
+        (...names: string[]) =>
+        (id: string) =>
+            names.includes(id);
+    const teamRoom = room({ positions: [0, 0], question_id: "quiz-1" });
+
+    test("waits for every team", () => {
+        const answers = [answer(1, 1, { choice: 0 })];
+        expect(everyoneAnswered(teamRoom, players, answers, nobodyAbsent)).toBe(
+            false,
+        );
+        expect(
+            everyoneAnswered(
+                teamRoom,
+                players,
+                [...answers, answer(2, 2, { choice: 1 })],
+                nobodyAbsent,
+            ),
+        ).toBe(true);
+    });
+
+    test("does not wait for a team whose members are all absent", () => {
+        const answers = [answer(1, 1, { choice: 0 })];
+        expect(
+            everyoneAnswered(teamRoom, players, answers, absent("Zoé")),
+        ).toBe(true);
+        // One member absent is not enough: the other can answer for the team.
+        expect(
+            everyoneAnswered(
+                teamRoom,
+                players,
+                [answer(2, 1, { choice: 0 })],
+                absent("Léa"),
+            ),
+        ).toBe(false);
+    });
+
+    test("Qui de nous ? waits for each person, absent people aside", () => {
+        const whoRoom = room({ positions: [0, 0], question_id: "who-1" });
+        const votes = [
+            { ...answer(1, 1, {}), player_id: "Léa" },
+            { ...answer(2, 2, {}), player_id: "Zoé" },
+        ];
+        expect(everyoneAnswered(whoRoom, players, votes, nobodyAbsent)).toBe(
+            false,
+        );
+        expect(everyoneAnswered(whoRoom, players, votes, absent("Tom"))).toBe(
+            true,
+        );
+    });
+
+    test("never closes before the first answer", () => {
+        expect(
+            everyoneAnswered(
+                teamRoom,
+                players,
+                [],
+                absent("Léa", "Tom", "Zoé"),
+            ),
+        ).toBe(false);
+    });
 });

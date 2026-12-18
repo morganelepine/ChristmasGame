@@ -1,7 +1,7 @@
 import { CARDS, currentCardType } from "@/data/cards";
 import { execute, rpc } from "./db";
 import { shuffle } from "./random";
-import { computeRound, type Review } from "./scoring";
+import { computeRound, type Review, type RoundResult } from "./scoring";
 import { ensureUserId, getSupabase } from "./supabase";
 import type { Answer, Player, Room, RoomStatus } from "./types";
 
@@ -108,6 +108,10 @@ export const submitAnswer = (
         },
     );
 
+// Points of the current card, scored by its type.
+export const roundResult = (room: Room, answers: Answer[]) =>
+    computeRound(answers, room, currentCardType(room));
+
 // scored_round acts as a lock so points are never added twice for the same round.
 async function applyScores(room: Room, players: Player[], answers: Answer[]) {
     const locked = await execute(
@@ -119,7 +123,7 @@ async function applyScores(room: Room, players: Player[], answers: Answer[]) {
     );
     if (!locked?.length) return;
 
-    const { points } = computeRound(answers, room, currentCardType(room));
+    const { points } = roundResult(room, answers);
     await Promise.all(
         players
             .filter((player) => points[player.id])
@@ -156,14 +160,15 @@ export async function endGame(
     await execute(rooms().update({ status: "ended" }).eq("id", room.id));
 }
 
-// Points of the round being revealed, as long as they are not yet added to the scores.
-export function pendingPoints(
+// Points of the round being revealed (result: its roundResult()), as long as they are
+// not yet added to the scores.
+export const pendingPoints = (
     room: Room,
-    answers: Answer[],
-): Record<string, number> {
-    if (room.status !== "reveal" || room.scored_round >= room.round) return {};
-    return computeRound(answers, room, currentCardType(room)).points;
-}
+    result: RoundResult | null,
+): Record<string, number> =>
+    result && room.status === "reveal" && room.scored_round < room.round
+        ? result.points
+        : {};
 
 export const restartGame = (room: Room, playedIds: ReadonlySet<string>) =>
     rpc("restart_game", {

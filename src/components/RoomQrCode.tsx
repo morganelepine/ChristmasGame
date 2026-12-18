@@ -2,22 +2,22 @@
 
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { roomPath, type Game } from "@/lib/games";
 
 // forHost: shown before the host has joined, without the URL so guests can't join first.
-// path: the phone page of the game ("/play" for the card game, "/plateau/play" for the board).
 export function RoomQrCode({
+    game,
     code,
     forHost = false,
-    path = "/play",
 }: {
+    game: Game;
     code: string;
     forHost?: boolean;
-    path?: string;
 }) {
     const [qr, setQr] = useState<{ url: string; image: string } | null>(null);
 
     useEffect(() => {
-        const url = `${window.location.origin}${path}/${code}`;
+        const url = `${window.location.origin}${roomPath(game, "play", code)}`;
         let cancelled = false;
         void QRCode.toDataURL(url, { width: 320, margin: 2 }).then((image) => {
             if (!cancelled) setQr({ url, image });
@@ -25,7 +25,7 @@ export function RoomQrCode({
         return () => {
             cancelled = true;
         };
-    }, [code, path]);
+    }, [game, code]);
 
     if (!qr)
         return <div className="size-80 rounded-2xl bg-ink/10" aria-hidden />;

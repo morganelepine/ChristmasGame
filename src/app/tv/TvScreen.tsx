@@ -24,9 +24,8 @@ import { useRememberGame } from "@/hooks/useLastGame";
 import { usePresence, type Presence } from "@/hooks/usePresence";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
-import { pendingPoints, transferHost } from "@/lib/room";
+import { pendingPoints, roundResult, transferHost } from "@/lib/room";
 import { countOf, plural } from "@/lib/format";
-import { computeRound } from "@/lib/scoring";
 import { HostRescue } from "./HostRescue";
 import type { Answer, Player, Room } from "@/lib/types";
 
@@ -78,16 +77,14 @@ export function TvScreen({ code }: { code: string }) {
     const canControl =
         state.status === "ready" && state.room.tv_user_id === state.userId;
     useAutoReveal(state, offset, canControl, presence);
-    useRememberGame("tv", code, state.status === "ready");
+    useRememberGame("card", "tv", code, state.status === "ready");
 
-    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
+    if (state.status !== "ready")
+        return <RoomStatusScreen state={state} game="card" />;
     const { room, players, answers } = state;
     const progress =
         room.status === "ended" ? 1 : room.round / room.deck.length;
-    const result =
-        room.status === "reveal"
-            ? computeRound(answers, room, currentCardType(room))
-            : null;
+    const result = room.status === "reveal" ? roundResult(room, answers) : null;
 
     return (
         <main className="flex h-dvh flex-col gap-10 overflow-hidden px-12 pt-16 pb-[11vh]">
@@ -107,6 +104,7 @@ export function TvScreen({ code }: { code: string }) {
             <SnowBank progress={progress} />
             {room.status === "lobby" && (
                 <TvLobby
+                    game="card"
                     code={room.code}
                     title="Les Esprits de Noël"
                     hostJoined={!!room.host_player_id}
@@ -209,7 +207,7 @@ export function TvScreen({ code }: { code: string }) {
                             <h2 className="text-3xl font-bold">Classement</h2>
                             <Scoreboard
                                 players={players}
-                                roundPoints={pendingPoints(room, answers)}
+                                roundPoints={pendingPoints(room, result)}
                                 size="tv"
                                 revealDelayMs={revealDurationMs(result)}
                             />

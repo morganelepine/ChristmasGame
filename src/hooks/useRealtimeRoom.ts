@@ -23,6 +23,14 @@ export type RoomLoadState = Exclude<
     { status: "ready" }
 >;
 
+// The player this device plays as, once it has joined.
+export const myPlayer = <Player extends { user_id: string | null }>(
+    state: RealtimeRoomState<unknown, Player, unknown>,
+): Player | undefined =>
+    state.status === "ready"
+        ? state.players.find((player) => player.user_id === state.userId)
+        : undefined;
+
 // One game's tables, and the function that lets this device read a room from its code.
 export type RoomSource = {
     enterRpc: string;

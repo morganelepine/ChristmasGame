@@ -60,7 +60,7 @@ export default function Home() {
                         tvOnlyOnMobile
                     />
                 </div>
-                <PlayLink href="/plateau" />
+                <PlayLink game="board" />
             </div>
             <BoardHowToPlay />
             <section

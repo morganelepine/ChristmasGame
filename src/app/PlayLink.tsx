@@ -1,20 +1,15 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { buttonClass } from "@/components/Button";
+import { GAME_PATHS, type Game } from "@/lib/games";
 
-export function PlayLink({
-    href = "/jouer",
-    children = "Jouer",
-}: {
-    href?: string;
-    children?: ReactNode;
-}) {
+// Button-styled link to a game's home page.
+export function PlayLink({ game }: { game: Game }) {
     return (
         <Link
-            href={href}
+            href={GAME_PATHS[game].home}
             className={`${buttonClass("primary", "md")} inline-block min-w-48 text-center`}
         >
-            {children}
+            Jouer
         </Link>
     );
 }

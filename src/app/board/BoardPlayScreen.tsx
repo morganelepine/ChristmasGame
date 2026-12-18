@@ -23,7 +23,9 @@ import { COLUMN_LABELS, HOST_REVIEWING } from "@/data/cards";
 import { useAction, type Run } from "@/hooks/useAction";
 import { useAutoClose } from "@/hooks/useAutoClose";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
-import { usePresence } from "@/hooks/usePresence";
+import { useRememberGame } from "@/hooks/useLastGame";
+import { usePresence, type Presence } from "@/hooks/usePresence";
+import { myPlayer } from "@/hooks/useRealtimeRoom";
 import { GiveHostRole } from "../play/HostCandidates";
 import { DieFace, RollingDie } from "./Die";
 import { useServerOffset } from "@/hooks/useServerClock";
@@ -56,12 +58,13 @@ import {
     impostorOf,
     currentQuiz,
     currentWhoCard,
-    expectedAnswers,
+    everyoneAnswered,
     nextChallenge,
     teamAnswers,
     teamRanking,
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
+import { GAME_PATHS } from "@/lib/games";
 import {
     BoardHostSetupForm,
     BoardSettingsFields,
@@ -506,6 +509,7 @@ function HostControls({
     players,
     answers,
     offset,
+    presence,
     run,
     busy,
     myTurn,
@@ -514,15 +518,20 @@ function HostControls({
     players: BoardPlayer[];
     answers: BoardAnswer[];
     offset: number;
+    presence: Presence;
     run: Run;
     busy: boolean;
     myTurn: boolean;
 }) {
     const space = activeSpace(room);
-    const everyoneAnswered = answers.length >= expectedAnswers(room, players);
 
     // Only the host's phone closes the answers here (the TV does not control the board).
-    useAutoClose(room, everyoneAnswered, offset, closeBoardAnswers);
+    useAutoClose(
+        room,
+        everyoneAnswered(room, players, answers, presence.isAbsent),
+        offset,
+        closeBoardAnswers,
+    );
 
     // Questions, Cite 5 and Imposteur start on their own: the host has nothing to decide there.
     // A mime waits for the host, so the team can read its scene first.
@@ -571,6 +580,16 @@ function HostControls({
                         Lancer la partie
                     </Button>
                 </>
+            )}
+            {/* Otherwise a team whose phones are all gone would block the game. */}
+            {room.status === "rolling" && !myTurn && (
+                <Button
+                    variant="secondary"
+                    pending={busy}
+                    onClick={() => void run(() => rollDie(room))}
+                >
+                    Lancer le dé pour <TeamName team={room.active_team ?? 1} />
+                </Button>
             )}
             {room.status === "landed" &&
                 (space === "mime" ? (
@@ -682,20 +701,18 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const state = useBoardRoom(code);
     const offset = useServerOffset();
     const { run, busy, error } = useAction();
-    const ready = state.status === "ready";
-    // Announced so the TV can offer the host role to someone else if the host leaves.
-    usePresence(
-        ready ? state.room.id : undefined,
-        (ready &&
-            state.players.find((player) => player.user_id === state.userId)
-                ?.id) ||
-            null,
+    const me = myPlayer(state);
+    // Announced so the TV can offer the host role to someone else if the host leaves,
+    // and read by the host's phone to stop waiting for absent people.
+    const presence = usePresence(
+        state.status === "ready" ? state.room.id : undefined,
+        me?.id ?? null,
     );
+    useRememberGame("board", "play", code, !!me);
 
     if (state.status !== "ready")
-        return <RoomStatusScreen state={state} backHref="/plateau" />;
+        return <RoomStatusScreen state={state} game="board" />;
     const { room, players, answers } = state;
-    const me = players.find((player) => player.user_id === state.userId);
     if (!me)
         return (
             <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
@@ -978,7 +995,9 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 L&apos;hôte·sse peut relancer une partie.
                             </p>
                         )}
-                        <TextLink href="/plateau">Quitter la partie</TextLink>
+                        <TextLink href={GAME_PATHS.board.home}>
+                            Quitter la partie
+                        </TextLink>
                     </>
                 )}
 
@@ -990,6 +1009,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         players={players}
                         answers={answers}
                         offset={offset}
+                        presence={presence}
                         run={run}
                         busy={busy}
                         myTurn={myTurn}

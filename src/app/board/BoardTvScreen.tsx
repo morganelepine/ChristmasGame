@@ -22,6 +22,7 @@ import {
 } from "@/data/board";
 import { COLUMN_LABELS, HOST_REVIEWING } from "@/data/cards";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
+import { useRememberGame } from "@/hooks/useLastGame";
 import { usePresence } from "@/hooks/usePresence";
 import { useServerOffset } from "@/hooks/useServerClock";
 import {
@@ -45,6 +46,7 @@ import {
 } from "@/lib/boardRules";
 import { transferBoardHost } from "@/lib/board";
 import { countOf, plural } from "@/lib/format";
+import { GAME_PATHS } from "@/lib/games";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { HostRescue } from "../tv/HostRescue";
 import { BoardTrack, TeamPawn } from "./BoardTrack";
@@ -169,8 +171,8 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
     const hostJoined = !!room.host_player_id;
     return (
         <TvLobby
+            game="board"
             code={room.code}
-            path="/plateau/play"
             title="Le plateau de Noël"
             hostJoined={hostJoined}
             joinHint=" sur la page Plateau."
@@ -767,7 +769,9 @@ function Ranking({ room }: { room: BoardRoom }) {
                         L&apos;hôte·sse peut relancer une partie depuis son
                         téléphone.
                     </p>
-                    <TextLink href="/plateau">Quitter la partie</TextLink>
+                    <TextLink href={GAME_PATHS.board.home}>
+                        Quitter la partie
+                    </TextLink>
                 </div>
             </FitToHeight>
             <Confetti delayMs={PODIUM_CONFETTI_DELAY_MS} />
@@ -782,9 +786,10 @@ export function BoardTvScreen({ code }: { code: string }) {
         state.status === "ready" ? state.room.id : undefined,
         null,
     );
+    useRememberGame("board", "tv", code, state.status === "ready");
 
     if (state.status !== "ready")
-        return <RoomStatusScreen state={state} backHref="/plateau" />;
+        return <RoomStatusScreen state={state} game="board" />;
     const { room, players, answers } = state;
     const totalTurns = room.rounds * room.positions.length;
 
