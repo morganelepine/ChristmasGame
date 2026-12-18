@@ -12,6 +12,7 @@ import { TextLink } from "@/components/TextLink";
 import { LIST_TARGET, SPACE_LABELS, TEAMS } from "@/data/board";
 import { COLUMN_LABELS } from "@/data/cards";
 import { useAction } from "@/hooks/useAction";
+import { useAutoClose } from "@/hooks/useAutoClose";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
 import { usePresence } from "@/hooks/usePresence";
 import { GiveHostRole } from "../play/HostCandidates";
@@ -65,7 +66,6 @@ import { FateControls } from "./FateControls";
 import { BoardLabels, cases, roundMoves, TeamName } from "./shared";
 
 const LETTERS = ["A", "B", "C", "D"];
-const REVEAL_DELAY_MS = 1000;
 // Long enough to see the die land and the space on the TV.
 const QUESTION_DELAY_MS = 3000;
 
@@ -555,22 +555,8 @@ function HostControls({
     const space = activeSpace(room);
     const everyoneAnswered = answers.length >= expectedAnswers(room, players);
 
-    // Answers are shown 1 s after every team has answered or after the time is up,
-    // as in the card game's useAutoReveal (the 1 s leaves room for late answers).
-    useEffect(() => {
-        if (room.status !== "answering" || !room.round_ends_at) return;
-        const delay = everyoneAnswered
-            ? REVEAL_DELAY_MS
-            : new Date(room.round_ends_at).getTime() -
-              offset -
-              Date.now() +
-              REVEAL_DELAY_MS;
-        const timer = setTimeout(
-            () => void closeBoardAnswers(room).catch(() => {}),
-            Math.max(0, delay),
-        );
-        return () => clearTimeout(timer);
-    }, [room, everyoneAnswered, offset]);
+    // Only the host's phone closes the answers here (the TV does not control the board).
+    useAutoClose(room, everyoneAnswered, offset, closeBoardAnswers);
 
     // Questions, Cite 5 and Imposteur start on their own: the host has nothing to decide there.
     // A mime waits for the host, so the team can read its scene first.
