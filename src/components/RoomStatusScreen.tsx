@@ -1,12 +1,8 @@
-import type { RoomState } from "@/hooks/useRoom";
+import type { RoomLoadState } from "@/hooks/useRealtimeRoom";
 import { TextLink } from "./TextLink";
 
-// Shared fallback for every state of useRoom except "ready".
-export function RoomStatusScreen({
-    state,
-}: {
-    state: Exclude<RoomState, { status: "ready" }>;
-}) {
+// Shared fallback for every state of a room except "ready", in both games.
+export function RoomStatusScreen({ state }: { state: RoomLoadState }) {
     return (
         <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
             {state.status === "loading" && (

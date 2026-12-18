@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { GameError } from "@/lib/room";
+import { GameError } from "@/lib/db";
 
 export function useAction() {
     const [busy, setBusy] = useState(false);

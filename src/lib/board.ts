@@ -16,59 +16,35 @@ import {
     isPerPlayer,
 } from "./boardRules";
 import type { BoardPlayer, BoardRoom, BoardStatus } from "./boardTypes";
-import { GameError } from "./room";
+import { execute, rpc } from "./db";
 import { ensureUserId, getSupabase } from "./supabase";
 
-type DbError = { code?: string; message: string };
-
-// Same convention as room.ts: GA001 carries a message written for the players.
-function fail(error: DbError, messages: Record<string, string> = {}): never {
-    if (error.code === "GA001") throw new GameError(error.message);
-    throw new GameError(
-        messages[error.code ?? ""] ?? `Erreur : ${error.message}`,
-    );
-}
-
-async function rpc(name: string, params: Record<string, unknown>) {
-    const { data, error } = await getSupabase().rpc(name, params);
-    if (error) fail(error);
-    return data;
-}
-
 // Moves the room on only if it is still where this screen saw it (double clicks).
-async function update(
+const update = (
     room: BoardRoom,
     from: BoardStatus,
     changes: Partial<BoardRoom>,
-) {
-    const { error } = await getSupabase()
-        .from("board_rooms")
-        .update(changes)
-        .eq("id", room.id)
-        .eq("status", from)
-        .eq("turn", room.turn);
-    if (error) fail(error);
-}
+) =>
+    execute(
+        getSupabase()
+            .from("board_rooms")
+            .update(changes)
+            .eq("id", room.id)
+            .eq("status", from)
+            .eq("turn", room.turn),
+    );
 
 export async function createBoardRoom(): Promise<BoardRoom> {
     await ensureUserId();
-    return (await rpc("board_create_room", {
-        p_board_size: BOARD.length,
-    })) as BoardRoom;
+    return rpc<BoardRoom>("board_create_room", { p_board_size: BOARD.length });
 }
 
-export async function joinBoardRoom(
-    roomId: string,
-    name: string,
-): Promise<BoardPlayer> {
-    const { data, error } = await getSupabase().rpc("board_join_room", {
-        p_room_id: roomId,
-        p_name: name,
-    });
-    if (error)
-        fail(error, { "23505": "Ce nom est déjà pris dans cette partie." });
-    return data as BoardPlayer;
-}
+export const joinBoardRoom = (roomId: string, name: string) =>
+    rpc<BoardPlayer>(
+        "board_join_room",
+        { p_room_id: roomId, p_name: name },
+        { "23505": "Ce nom est déjà pris dans cette partie." },
+    );
 
 export const chooseTeam = (room: BoardRoom, team: number) =>
     rpc("board_choose_team", { p_room_id: room.id, p_team: team });
@@ -120,32 +96,31 @@ export const startChallenge = (room: BoardRoom, kind: ChallengeKind) =>
         p_seconds: CHALLENGE_SECONDS[kind],
     });
 
-export async function submitBoardAnswer(
+export const submitBoardAnswer = (
     room: BoardRoom,
     player: BoardPlayer,
     answer: { choice: number } | { most: string; least: string },
-) {
-    const { error } = await getSupabase()
-        .from("board_answers")
-        .insert({
-            room_id: room.id,
-            round: room.round,
-            team: player.team,
-            player_id: player.id,
-            per_player: isPerPlayer(room),
-            ...("choice" in answer
-                ? { choice: answer.choice }
-                : { most: answer.most.trim(), least: answer.least.trim() }),
-        });
-    if (error) {
-        fail(error, {
+) =>
+    execute(
+        getSupabase()
+            .from("board_answers")
+            .insert({
+                room_id: room.id,
+                round: room.round,
+                team: player.team,
+                player_id: player.id,
+                per_player: isPerPlayer(room),
+                ...("choice" in answer
+                    ? { choice: answer.choice }
+                    : { most: answer.most.trim(), least: answer.least.trim() }),
+            }),
+        {
             "23505": isPerPlayer(room)
                 ? "Vous avez déjà voté."
                 : "Votre équipe a déjà répondu.",
             "42501": "Temps écoulé : la réponse n'a pas été enregistrée.",
-        });
-    }
-}
+        },
+    );
 
 // Esprit commun answers go through the host's review first, as in the card game.
 export const closeBoardAnswers = (room: BoardRoom) =>
@@ -175,13 +150,13 @@ export async function setGifts(room: BoardRoom, change: GiftChange) {
     });
 }
 
-export async function freezeGift(player: BoardPlayer, frozenUntil: number) {
-    const { error } = await getSupabase()
-        .from("board_players")
-        .update({ frozen_until: frozenUntil })
-        .eq("id", player.id);
-    if (error) fail(error);
-}
+export const freezeGift = (player: BoardPlayer, frozenUntil: number) =>
+    execute(
+        getSupabase()
+            .from("board_players")
+            .update({ frozen_until: frozenUntil })
+            .eq("id", player.id),
+    );
 
 // "Rennes en forme": the team rolls again at once, from its own phone or the host's.
 export const rollAgain = (room: BoardRoom) =>
@@ -198,13 +173,13 @@ export const nextTurn = (room: BoardRoom, positions: number[] | null = null) =>
         p_positions: positions,
     });
 
-export async function transferBoardHost(room: BoardRoom, playerId: string) {
-    const { error } = await getSupabase()
-        .from("board_rooms")
-        .update({ host_player_id: playerId })
-        .eq("id", room.id);
-    if (error) fail(error);
-}
+export const transferBoardHost = (room: BoardRoom, playerId: string) =>
+    execute(
+        getSupabase()
+            .from("board_rooms")
+            .update({ host_player_id: playerId })
+            .eq("id", room.id),
+    );
 
 // Back to the lobby with the same players and teams; gifts stay where they are.
 export const restartBoardGame = (room: BoardRoom) =>

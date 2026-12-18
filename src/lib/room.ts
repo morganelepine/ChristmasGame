@@ -1,23 +1,10 @@
 import { CARDS, currentCardType } from "@/data/cards";
+import { execute, rpc } from "./db";
 import { computeRound, type Review } from "./scoring";
 import { ensureUserId, getSupabase } from "./supabase";
 import type { Answer, Player, Room, RoomStatus } from "./types";
 
 const CODE_LENGTH = 4;
-
-export class GameError extends Error {}
-
-type DbError = { code?: string; message: string };
-
-// Raised by our SQL functions with a message written for the players.
-const USER_MESSAGE_CODE = "GA001";
-
-function fail(error: DbError, messages: Record<string, string> = {}): never {
-    if (error.code === USER_MESSAGE_CODE) throw new GameError(error.message);
-    throw new GameError(
-        messages[error.code ?? ""] ?? `Erreur : ${error.message}`,
-    );
-}
 
 function shuffle<T>(items: T[]): T[] {
     const copy = [...items];
@@ -49,76 +36,53 @@ export function drawDeck(
     return [...fresh, ...played].slice(0, size);
 }
 
+const rooms = () => getSupabase().from("rooms");
+
 export async function createRoom(): Promise<Room> {
     await ensureUserId();
-    const { data, error } = await getSupabase().rpc("create_room", {
-        p_deck: drawDeck(CARDS.length),
-    });
-    if (error) fail(error);
-    return data as Room;
+    return rpc<Room>("create_room", { p_deck: drawDeck(CARDS.length) });
 }
 
-export async function joinRoom(roomId: string, name: string): Promise<Player> {
-    const { data, error } = await getSupabase().rpc("join_room", {
-        p_room_id: roomId,
-        p_name: name,
-    });
-    if (error)
-        fail(error, { "23505": "Ce nom est déjà pris dans cette partie." });
-    return data as Player;
-}
+export const joinRoom = (roomId: string, name: string) =>
+    rpc<Player>(
+        "join_room",
+        { p_room_id: roomId, p_name: name },
+        { "23505": "Ce nom est déjà pris dans cette partie." },
+    );
 
 // Ask to play as an existing player from this device; the host or the TV must accept.
-export async function requestClaim(playerId: string) {
-    const { error } = await getSupabase().rpc("request_claim", {
-        p_player_id: playerId,
-    });
-    if (error) fail(error);
-}
+export const requestClaim = (playerId: string) =>
+    rpc("request_claim", { p_player_id: playerId });
 
-export async function answerClaim(playerId: string, accept: boolean) {
-    const { error } = await getSupabase().rpc("answer_claim", {
-        p_player_id: playerId,
-        p_accept: accept,
-    });
-    if (error) fail(error);
-}
+export const answerClaim = (playerId: string, accept: boolean) =>
+    rpc("answer_claim", { p_player_id: playerId, p_accept: accept });
 
-export async function setTimer(room: Room, seconds: number) {
-    const { error } = await getSupabase()
-        .from("rooms")
-        .update({ timer_seconds: seconds })
-        .eq("id", room.id);
-    if (error) fail(error);
-}
+export const setTimer = (room: Room, seconds: number) =>
+    execute(rooms().update({ timer_seconds: seconds }).eq("id", room.id));
 
 // The chosen cards, played in random order.
-export async function setDeck(room: Room, cardIds: string[]) {
-    const { error } = await getSupabase()
-        .from("rooms")
-        .update({ deck: shuffle(cardIds) })
-        .eq("id", room.id)
-        .eq("status", "lobby");
-    if (error) fail(error);
-}
+export const setDeck = (room: Room, cardIds: string[]) =>
+    execute(
+        rooms()
+            .update({ deck: shuffle(cardIds) })
+            .eq("id", room.id)
+            .eq("status", "lobby"),
+    );
 
-export async function startNextRound(room: Room) {
-    const { error } = await getSupabase().rpc("start_round", {
+export const startNextRound = (room: Room) =>
+    rpc("start_round", {
         p_room_id: room.id,
         p_expected_round: room.round,
     });
-    if (error) fail(error);
-}
 
-async function moveTo(room: Room, from: RoomStatus, to: RoomStatus) {
-    const { error } = await getSupabase()
-        .from("rooms")
-        .update({ status: to })
-        .eq("id", room.id)
-        .eq("status", from)
-        .eq("round", room.round);
-    if (error) fail(error);
-}
+const moveTo = (room: Room, from: RoomStatus, to: RoomStatus) =>
+    execute(
+        rooms()
+            .update({ status: to })
+            .eq("id", room.id)
+            .eq("status", from)
+            .eq("round", room.round),
+    );
 
 // Answers are shown without points first, so the host can merge identical ones.
 // "Qui de nous ?" answers are picked from the players' names: nothing to merge.
@@ -131,59 +95,53 @@ export const closeAnswers = (room: Room) =>
 
 export const showScores = (room: Room) => moveTo(room, "grouping", "reveal");
 
-export async function updateReview(room: Room, review: Partial<Review>) {
-    const { error } = await getSupabase()
-        .from("rooms")
-        .update(review)
-        .eq("id", room.id);
-    if (error) fail(error);
-}
+export const updateReview = (room: Room, review: Partial<Review>) =>
+    execute(rooms().update(review).eq("id", room.id));
 
-export async function submitAnswer(
+export const submitAnswer = (
     room: Room,
     playerId: string,
     most: string,
     least: string,
-) {
-    const { error } = await getSupabase().from("answers").insert({
-        room_id: room.id,
-        round: room.round,
-        player_id: playerId,
-        most: most.trim(),
-        least: least.trim(),
-    });
-    if (error) {
-        fail(error, {
+) =>
+    execute(
+        getSupabase().from("answers").insert({
+            room_id: room.id,
+            round: room.round,
+            player_id: playerId,
+            most: most.trim(),
+            least: least.trim(),
+        }),
+        {
             "23505": "Vous avez déjà répondu à cette carte.",
             "42501": "Temps écoulé : la réponse n'a pas été enregistrée.",
-        });
-    }
-}
+        },
+    );
 
 // scored_round acts as a lock so points are never added twice for the same round.
 async function applyScores(room: Room, players: Player[], answers: Answer[]) {
-    const supabase = getSupabase();
-    const { data, error } = await supabase
-        .from("rooms")
-        .update({ scored_round: room.round })
-        .eq("id", room.id)
-        .lt("scored_round", room.round)
-        .select("id");
-    if (error) fail(error);
-    if (!data?.length) return;
+    const locked = await execute(
+        rooms()
+            .update({ scored_round: room.round })
+            .eq("id", room.id)
+            .lt("scored_round", room.round)
+            .select("id"),
+    );
+    if (!locked?.length) return;
 
     const { points } = computeRound(answers, room, currentCardType(room));
-    const updates = players
-        .filter((player) => points[player.id])
-        .map((player) =>
-            supabase
-                .from("players")
-                .update({ score: player.score + points[player.id] })
-                .eq("id", player.id),
-        );
-    for (const { error: updateError } of await Promise.all(updates)) {
-        if (updateError) fail(updateError);
-    }
+    await Promise.all(
+        players
+            .filter((player) => points[player.id])
+            .map((player) =>
+                execute(
+                    getSupabase()
+                        .from("players")
+                        .update({ score: player.score + points[player.id] })
+                        .eq("id", player.id),
+                ),
+            ),
+    );
 }
 
 export const hasNextCard = (room: Room) => room.round < room.deck.length;
@@ -205,11 +163,7 @@ export async function endGame(
 ) {
     if (room.status === "grouping" || room.status === "reveal")
         await applyScores(room, players, answers);
-    const { error } = await getSupabase()
-        .from("rooms")
-        .update({ status: "ended" })
-        .eq("id", room.id);
-    if (error) fail(error);
+    await execute(rooms().update({ status: "ended" }).eq("id", room.id));
 }
 
 // Points of the round being revealed, as long as they are not yet added to the scores.
@@ -221,19 +175,11 @@ export function pendingPoints(
     return computeRound(answers, room, currentCardType(room)).points;
 }
 
-export async function restartGame(room: Room, playedIds: ReadonlySet<string>) {
-    const deck = drawDeck(room.deck.length, playedIds);
-    const { error } = await getSupabase().rpc("restart_game", {
+export const restartGame = (room: Room, playedIds: ReadonlySet<string>) =>
+    rpc("restart_game", {
         p_room_id: room.id,
-        p_deck: deck,
+        p_deck: drawDeck(room.deck.length, playedIds),
     });
-    if (error) fail(error);
-}
 
-export async function transferHost(room: Room, playerId: string) {
-    const { error } = await getSupabase()
-        .from("rooms")
-        .update({ host_player_id: playerId })
-        .eq("id", room.id);
-    if (error) fail(error);
-}
+export const transferHost = (room: Room, playerId: string) =>
+    execute(rooms().update({ host_player_id: playerId }).eq("id", room.id));

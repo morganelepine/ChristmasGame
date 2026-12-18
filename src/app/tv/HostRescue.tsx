@@ -9,7 +9,7 @@ type Props = {
     hostId: string | null;
     players: { id: string; name: string }[];
     presence: Presence;
-    transfer: (playerId: string) => Promise<void>;
+    transfer: (playerId: string) => Promise<unknown>;
 };
 
 // When the host's phone is gone, the TV lets someone else take over the controls.
