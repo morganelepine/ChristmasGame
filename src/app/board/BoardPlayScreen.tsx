@@ -18,6 +18,7 @@ import {
     REWARDS,
     SPACE_LABELS,
     TEAMS,
+    type CardKind,
 } from "@/data/board";
 import { COLUMN_LABELS, HOST_REVIEWING } from "@/data/cards";
 import { useAction, type Run } from "@/hooks/useAction";
@@ -33,7 +34,7 @@ import { useServerOffset } from "@/hooks/useServerClock";
 import {
     chooseTeam,
     closeBoardAnswers,
-    drawFateCard,
+    drawCard,
     endBoardGame,
     joinBoardRoom,
     nextTurn,
@@ -42,8 +43,6 @@ import {
     showChallengeResult,
     rollDie,
     startBoardGame,
-    startChallenge,
-    startQuestion,
     submitBoardAnswer,
     updateBoardReview,
     transferBoardHost,
@@ -83,7 +82,7 @@ import { ReviewPanel } from "../play/ReviewPanel";
 import { FateControls } from "./FateControls";
 import { BoardLabels, roundMoves, TeamName, unitOf } from "./shared";
 
-// Long enough to see the die land and the space on the TV.
+// Without the board, long enough to see on the TV that a new card is coming.
 const QUESTION_DELAY_MS = 3000;
 
 function MyMoves({ room, steps }: { room: BoardRoom; steps: number }) {
@@ -113,6 +112,10 @@ function MyMoves({ room, steps }: { room: BoardRoom; steps: number }) {
         </>
     );
 }
+
+// The mime team already sees its scene: only the timer is left to start.
+const drawLabel = (space: CardKind) =>
+    space === "mime" ? "Lancer le chrono" : "Tirer la carte";
 
 // Only the miming team's phones show the scene to act out.
 function MimeCard({ text, solo }: { text: string; solo: boolean }) {
@@ -566,20 +569,18 @@ function HostControls({
         closeBoardAnswers,
     );
 
-    // Questions, Cite 5 and Imposteur start on their own: the host has nothing to decide there.
-    // A mime waits for the host, so the team can read its scene first.
+    // Without the board, cards start on their own: everyone already knows the game.
+    // A mime waits for the host, so the person can read the scene first.
     useEffect(() => {
-        if (room.status !== "landed") return;
-        const start =
-            space === "quiz" || space === "common" || space === "who"
-                ? () => startQuestion(room, space)
-                : space === "list" || space === "impostor"
-                  ? () => startChallenge(room, space)
-                  : null;
-        if (!start) return;
-        const timer = setTimeout(() => void run(start), QUESTION_DELAY_MS);
+        if (room.status !== "landed" || room.game === "board") return;
+        const { game } = room;
+        if (game === "mime") return;
+        const timer = setTimeout(
+            () => void run(() => drawCard(room, game)),
+            QUESTION_DELAY_MS,
+        );
         return () => clearTimeout(timer);
-    }, [room, space, run]);
+    }, [room, run]);
 
     const moves =
         room.status === "reveal" ? roundMoves(room, answers, players) : [];
@@ -645,25 +646,15 @@ function HostControls({
                 </Button>
             )}
             {room.status === "landed" &&
-                (space === "mime" ? (
-                    <Button
-                        pending={busy}
-                        onClick={() =>
-                            void run(() => startChallenge(room, space))
-                        }
-                    >
-                        Lancer le chrono
-                    </Button>
-                ) : space === "fate" ? (
-                    // The team draws its own card; the host can do it for them.
-                    !myTurn && (
+                (singleRoom ? (
+                    space === "mime" && (
                         <Button
-                            variant="secondary"
                             pending={busy}
-                            onClick={() => void run(() => drawFateCard(room))}
+                            onClick={() =>
+                                void run(() => drawCard(room, space))
+                            }
                         >
-                            Tirer la carte pour{" "}
-                            <TeamName team={room.active_team ?? 1} />
+                            {drawLabel(space)}
                         </Button>
                     )
                 ) : space === "start" ? (
@@ -673,7 +664,22 @@ function HostControls({
                     >
                         Tour suivant
                     </Button>
-                ) : null)}
+                ) : (
+                    // The team draws its own card; the host can do it for them.
+                    space &&
+                    !myTurn && (
+                        <Button
+                            variant="secondary"
+                            pending={busy}
+                            onClick={() =>
+                                void run(() => drawCard(room, space))
+                            }
+                        >
+                            {drawLabel(space)} pour{" "}
+                            <TeamName team={room.active_team ?? 1} />
+                        </Button>
+                    )
+                ))}
             {room.status === "answering" && (
                 <Button
                     variant="secondary"
@@ -902,14 +908,6 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         <strong>{space ? SPACE_LABELS[space] : ""}</strong>.
                     </p>
                 )}
-                {room.status === "landed" && space === "fate" && myTurn && (
-                    <Button
-                        pending={busy}
-                        onClick={() => void run(() => drawFateCard(room))}
-                    >
-                        Tirer une carte Coup du sort
-                    </Button>
-                )}
 
                 {room.status === "mime" && (
                     <>
@@ -963,6 +961,21 @@ export function BoardPlayScreen({ code }: { code: string }) {
                     space === "mime" &&
                     mime &&
                     myTurn && <MimeCard text={mime.text} solo={room.solo} />}
+
+                {room.status === "landed" &&
+                    !isSingleGame(room) &&
+                    space &&
+                    space !== "start" &&
+                    myTurn && (
+                        <Button
+                            pending={busy}
+                            onClick={() =>
+                                void run(() => drawCard(room, space))
+                            }
+                        >
+                            {drawLabel(space)}
+                        </Button>
+                    )}
 
                 {room.status === "answering" && (
                     <>

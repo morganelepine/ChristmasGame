@@ -23,7 +23,7 @@ const STEPS: Step[] = [
     },
     {
         title: "Lancez le dé",
-        text: "À tour de rôle, chaque équipe lance le dé sur son téléphone et avance. La case où elle tombe décide du mini-jeu.",
+        text: "À tour de rôle, chaque équipe lance le dé sur son téléphone et avance. La case où elle tombe décide du mini-jeu : elle tire la carte quand tout le monde est prêt.",
         image: boardLanded,
         alt: "Sur la TV : le plateau illustré et, au centre, le dé : Sucre d'orge tombe sur Esprit commun.",
     },

@@ -18,6 +18,7 @@ import {
     LIST_PARTIAL,
     LIST_TARGET,
     REWARDS,
+    GAME_DESCRIPTIONS,
     SPACE_LABELS,
     TEAMS,
 } from "@/data/board";
@@ -684,6 +685,18 @@ function CenterPanel({
                         <TeamName team={team} /> tombe sur{" "}
                         <strong>{space ? SPACE_LABELS[space] : ""}</strong>
                     </p>
+                    {space && space !== "start" && space !== "fate" && (
+                        <p className="text-4xl text-balance">
+                            Le but : {GAME_DESCRIPTIONS[space]}.
+                        </p>
+                    )}
+                    {space !== "start" && (
+                        <p className="text-3xl text-ink-muted">
+                            {space === "mime"
+                                ? "Lancez le chrono sur votre téléphone quand tout le monde est prêt."
+                                : "Tirez la carte sur votre téléphone quand tout le monde est prêt."}
+                        </p>
+                    )}
                 </div>
             );
         case "answering":

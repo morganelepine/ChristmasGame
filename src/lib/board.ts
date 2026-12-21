@@ -3,6 +3,7 @@ import {
     IMPOSTOR_SECONDS,
     LIST_SECONDS,
     MIME_SECONDS,
+    type CardKind,
 } from "@/data/board";
 import type { Review } from "./scoring";
 import {
@@ -76,7 +77,7 @@ export const startBoardGame = (room: BoardRoom) =>
 export const rollDie = (room: BoardRoom) =>
     rpc("board_roll", { p_room_id: room.id, p_expected_turn: room.turn });
 
-export const startQuestion = (room: BoardRoom, kind: QuestionKind) =>
+const startQuestion = (room: BoardRoom, kind: QuestionKind) =>
     rpc("board_start_question", {
         p_room_id: room.id,
         p_expected_round: room.round,
@@ -93,7 +94,7 @@ const CHALLENGE_SECONDS: Record<ChallengeKind, number> = {
 export const showChallengeResult = (room: BoardRoom, result: number) =>
     update(room, "mime", { status: "reveal", challenge_result: result });
 
-export const startChallenge = (room: BoardRoom, kind: ChallengeKind) =>
+const startChallenge = (room: BoardRoom, kind: ChallengeKind) =>
     rpc("board_start_mime", {
         p_room_id: room.id,
         p_expected_round: room.round,
@@ -139,12 +140,20 @@ export const updateBoardReview = (room: BoardRoom, review: Partial<Review>) =>
 export const showBoardScores = (room: BoardRoom) =>
     update(room, "grouping", { status: "reveal" });
 
-export const drawFateCard = (room: BoardRoom) =>
+const drawFateCard = (room: BoardRoom) =>
     rpc("board_draw_fate", {
         p_room_id: room.id,
         p_expected_turn: room.turn,
         p_card: nextFateCard(room).id,
     });
+
+// Plays the card of the space the team landed on.
+export function drawCard(room: BoardRoom, kind: CardKind) {
+    if (kind === "fate") return drawFateCard(room);
+    return kind === "quiz" || kind === "common" || kind === "who"
+        ? startQuestion(room, kind)
+        : startChallenge(room, kind);
+}
 
 export async function setGifts(room: BoardRoom, change: GiftChange) {
     if (!change.players.length) return;
