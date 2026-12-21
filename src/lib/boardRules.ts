@@ -10,7 +10,7 @@ import {
     QUIZ,
     REWARDS,
     WHO_CARDS,
-    spaceAt,
+    boardWithout,
     type ChallengeCard,
     type QuizQuestion,
 } from "@/data/board";
@@ -50,12 +50,12 @@ export const teamCount = (room: BoardRoom) => room.positions.length;
 
 export const isSingleGame = (room: BoardRoom) => room.game !== "board";
 
-export const activeSpace = (room: BoardRoom) =>
-    room.game !== "board"
-        ? room.game
-        : room.active_team
-          ? spaceAt(room.positions[room.active_team - 1])
-          : null;
+export function activeSpace(room: BoardRoom) {
+    if (room.game !== "board") return room.game;
+    if (!room.active_team) return null;
+    const board = boardWithout(room.excluded_kinds);
+    return board[room.positions[room.active_team - 1] % board.length];
+}
 
 // Without the board, the host's selection is played in order.
 const nextFrom = <T extends { id: string }>(

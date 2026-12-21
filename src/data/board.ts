@@ -4,6 +4,9 @@ import { CARDS } from "./cards";
 export type SpaceKind =
     "start" | "quiz" | "common" | "who" | "fate" | "mime" | "list" | "impostor";
 
+// Kinds of cards the host can leave out of the board.
+export type CardKind = Exclude<SpaceKind, "start">;
+
 export const LIST_SECONDS = 30;
 export const LIST_TARGET = 5;
 // Right answers needed for the smaller reward.
@@ -32,7 +35,7 @@ export const SPACE_STYLES: Record<SpaceKind, string> = {
     impostor: "bg-red text-white",
 };
 
-const SPACE_LETTERS: Record<string, SpaceKind> = {
+const SPACE_LETTERS: Record<string, CardKind> = {
     q: "quiz",
     c: "common",
     w: "who",
@@ -52,8 +55,17 @@ export const BOARD: SpaceKind[] = [
         .map((letter) => SPACE_LETTERS[letter]),
 ];
 
-export const spaceAt = (position: number): SpaceKind =>
-    BOARD[position % BOARD.length];
+export const CARD_KINDS = Object.values(SPACE_LETTERS);
+
+// Same number of spaces whatever is left out: the kinds that remain take turns, which keeps
+// them balanced and as far apart as possible.
+export function boardWithout(excluded: readonly CardKind[]): SpaceKind[] {
+    if (!excluded.length) return BOARD;
+    const kinds = CARD_KINDS.filter((kind) => !excluded.includes(kind));
+    return BOARD.map((space, i) =>
+        space === "start" ? space : kinds[(i - 1) % kinds.length],
+    );
+}
 
 export const cases = (count: number) => countOf(count, "case");
 
@@ -122,7 +134,7 @@ export const LISTS: ChallengeCard[] = [
     text: `Cite ${LIST_TARGET} ${theme}`,
 }));
 
-export type GameKind = Exclude<SpaceKind, "start" | "fate">;
+export type GameKind = Exclude<CardKind, "fate">;
 
 export const GAME_DESCRIPTIONS: Record<GameKind, string> = {
     quiz: "trouver la bonne réponse la plus rapidement",

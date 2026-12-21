@@ -1,6 +1,13 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-import { BOARD, SPACE_LABELS, SPACE_STYLES, TEAMS } from "@/data/board";
+import {
+    BOARD,
+    boardWithout,
+    SPACE_LABELS,
+    SPACE_STYLES,
+    TEAMS,
+    type CardKind,
+} from "@/data/board";
 import { useTeamLabel } from "./shared";
 
 const COLUMNS = 10;
@@ -86,11 +93,17 @@ function Pawns({ teams }: { teams: number[] }) {
 
 type Props = {
     positions: number[];
+    excludedKinds: CardKind[];
     activeTeam: number | null;
     children: ReactNode;
 };
 
-export function BoardTrack({ positions, activeTeam, children }: Props) {
+export function BoardTrack({
+    positions,
+    excludedKinds,
+    activeTeam,
+    children,
+}: Props) {
     const label = useTeamLabel();
     return (
         <div
@@ -101,7 +114,7 @@ export function BoardTrack({ positions, activeTeam, children }: Props) {
             }}
         >
             <ol aria-label="Plateau" className="contents">
-                {BOARD.map((kind, index) => {
+                {boardWithout(excludedKinds).map((kind, index) => {
                     const { row, column } = cellOf(index);
                     const teams = positions
                         .map((position, i) => ({ team: i + 1, position }))

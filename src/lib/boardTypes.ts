@@ -1,3 +1,4 @@
+import type { CardKind } from "@/data/board";
 import type { Merges } from "./types";
 
 // Games played alone, without the board.
@@ -28,6 +29,8 @@ export type BoardRoom = {
     solo: boolean;
     // Real gifts are swapped by some Coup du sort cards; without them, those cards are left out.
     gifts: boolean;
+    // Kinds of cards left out of the board by the host.
+    excluded_kinds: CardKind[];
     rounds: number;
     // Distance covered by each team (index = team - 1), laps included.
     positions: number[];

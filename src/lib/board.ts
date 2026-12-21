@@ -59,7 +59,10 @@ export const chooseTeam = (room: BoardRoom, team: number) =>
     rpc("board_choose_team", { p_room_id: room.id, p_team: team });
 
 export type BoardSettingsChange = Partial<
-    Pick<BoardRoom, "solo" | "gifts" | "rounds" | "timer_seconds">
+    Pick<
+        BoardRoom,
+        "solo" | "gifts" | "excluded_kinds" | "rounds" | "timer_seconds"
+    >
 >;
 
 export const setBoardSettings = (

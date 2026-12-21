@@ -598,6 +598,7 @@ function HostControls({
                                 value={{
                                     solo: room.solo,
                                     gifts: room.gifts,
+                                    excluded_kinds: room.excluded_kinds,
                                     rounds: room.rounds,
                                     seconds: room.timer_seconds,
                                 }}

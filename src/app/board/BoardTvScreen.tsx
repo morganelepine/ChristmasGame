@@ -938,6 +938,7 @@ export function BoardTvScreen({ code }: { code: string }) {
                         <div className="min-h-0 flex-1">
                             <BoardTrack
                                 positions={room.positions}
+                                excludedKinds={room.excluded_kinds}
                                 activeTeam={room.active_team}
                             >
                                 <CenterPanel

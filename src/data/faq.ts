@@ -57,6 +57,13 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 ],
             },
             {
+                question: "Peut-on choisir les types de cartes ?",
+                answer: [
+                    "Oui. Ils sont tous cochés au départ : l'hôte·sse décoche ceux dont elle ne veut pas en créant la partie, ou avant de la lancer. Les autres prennent leur place sur le plateau, qui garde le même nombre de cases.",
+                    "Sans les Coups du sort, l'option cadeaux n'est pas proposée : ce sont eux qui font circuler les cadeaux.",
+                ],
+            },
+            {
                 question: "Qui répond, en équipes ?",
                 answer: [
                     "Une seule réponse par équipe : mettez-vous d'accord, puis l'un·e d'entre vous la valide sur son téléphone. En chacun pour soi, chaque personne est sa propre équipe.",

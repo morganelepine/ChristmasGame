@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
     BOARD,
+    boardWithout,
+    CARD_KINDS,
     FATE_CARDS,
     PAWN_FATE_CARDS,
     QUIZ,
@@ -43,6 +45,7 @@ const room = (changes: Partial<BoardRoom> = {}): BoardRoom => ({
     board_size: 30,
     solo: false,
     gifts: false,
+    excluded_kinds: [],
     rounds: 8,
     positions: [0, 0, 0],
     turn: 5,
@@ -345,6 +348,38 @@ test("two spaces of the same kind are at least 5 apart, the loop included", () =
         for (let gap = 1; gap < 5; gap++) {
             expect(BOARD[(i + gap) % BOARD.length]).not.toBe(kind);
         }
+    });
+});
+
+describe("boardWithout", () => {
+    test("nothing left out, the board does not change", () => {
+        expect(boardWithout([])).toEqual(BOARD);
+    });
+
+    test("each kind can be left out, the others share its spaces evenly", () => {
+        for (const kind of CARD_KINDS) {
+            const board = boardWithout([kind]);
+            expect(board).toHaveLength(BOARD.length);
+            expect(board[0]).toBe("start");
+            expect(board).not.toContain(kind);
+            const counts = CARD_KINDS.filter((k) => k !== kind).map(
+                (k) => board.filter((space) => space === k).length,
+            );
+            expect(Math.max(...counts) - Math.min(...counts)).toBeLessThan(2);
+        }
+    });
+
+    test("a single kind can fill the board", () => {
+        const board = boardWithout(CARD_KINDS.filter((k) => k !== "mime"));
+        expect(new Set(board.slice(1))).toEqual(new Set(["mime"]));
+    });
+
+    test("the space played is the one shown on the board", () => {
+        const excluded_kinds = ["fate" as const];
+        const position = BOARD.length + 1;
+        expect(
+            activeSpace(room({ excluded_kinds, positions: [position, 0, 0] })),
+        ).toBe(boardWithout(excluded_kinds)[1]);
     });
 });
 

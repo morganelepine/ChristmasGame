@@ -12,6 +12,7 @@ import {
     setBoardDeck,
     setBoardSettings,
 } from "@/lib/board";
+import { CARD_KINDS, SPACE_LABELS, type CardKind } from "@/data/board";
 import { cardIdsOf } from "@/lib/boardRules";
 import type { BoardPlayer, BoardRoom, SingleBoardGame } from "@/lib/boardTypes";
 import { drawDeck } from "@/lib/random";
@@ -32,9 +33,64 @@ const TIMER_OPTIONS = [20, 30, 45, 60].map((seconds) => ({
 export type BoardSettingsValue = {
     solo: boolean;
     gifts: boolean;
+    excluded_kinds: CardKind[];
     rounds: number;
     seconds: number;
 };
+
+function CardKindsField({
+    excluded,
+    onChange,
+    busy,
+}: {
+    excluded: CardKind[];
+    onChange: (change: Partial<BoardSettingsValue>) => void;
+    busy: boolean;
+}) {
+    const hintId = useId();
+    const toggle = (kind: CardKind) => {
+        if (excluded.includes(kind)) {
+            onChange({ excluded_kinds: excluded.filter((k) => k !== kind) });
+            return;
+        }
+        onChange({
+            excluded_kinds: [...excluded, kind],
+            // Nothing would move the gifts any more.
+            ...(kind === "fate" && { gifts: false }),
+        });
+    };
+    return (
+        <fieldset aria-describedby={hintId}>
+            <legend className="font-semibold">Types de cartes</legend>
+            <p id={hintId} className="text-sm text-ink-muted">
+                Décochez ceux que vous ne voulez pas sur le plateau. Gardez-en
+                au moins un.
+            </p>
+            <div className="grid grid-cols-2 gap-x-4">
+                {CARD_KINDS.map((kind) => {
+                    const checked = !excluded.includes(kind);
+                    const lastOne =
+                        checked && excluded.length === CARD_KINDS.length - 1;
+                    return (
+                        <label
+                            key={kind}
+                            className="flex min-h-11 items-center gap-3"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={checked}
+                                aria-disabled={busy || lastOne || undefined}
+                                onChange={() => busy || lastOne || toggle(kind)}
+                                className={`size-5 shrink-0 accent-red ${busy ? PENDING_CLASS : "aria-disabled:cursor-not-allowed aria-disabled:opacity-50"}`}
+                            />
+                            {SPACE_LABELS[kind]}
+                        </label>
+                    );
+                })}
+            </div>
+        </fieldset>
+    );
+}
 
 // Same fields in the host setup form (kept on the phone) and in the lobby (saved at once).
 export function BoardSettingsFields({
@@ -71,29 +127,38 @@ export function BoardSettingsFields({
                 pending={busy}
                 onChange={(seconds) => onChange({ seconds })}
             />
-            {/* The whole block toggles the box; only the title names it. */}
-            <label className="flex flex-col gap-1 text-left">
-                <span id={giftsTitleId} className="font-semibold">
-                    Échanger des cadeaux
-                </span>
-                <span className="flex min-h-11 items-center gap-3">
-                    <input
-                        type="checkbox"
-                        checked={value.gifts}
-                        aria-labelledby={giftsTitleId}
-                        aria-describedby={giftsHintId}
-                        aria-disabled={busy || undefined}
-                        onChange={(event) =>
-                            busy || onChange({ gifts: event.target.checked })
-                        }
-                        className={`size-5 shrink-0 accent-red ${PENDING_CLASS}`}
-                    />
-                    <span id={giftsHintId} className="text-ink-muted">
-                        Chacun·e apporte un cadeau emballé, que les cartes Coup
-                        du sort font circuler.
+            <CardKindsField
+                excluded={value.excluded_kinds}
+                onChange={onChange}
+                busy={busy}
+            />
+            {/* Only the Coup du sort cards move the gifts. */}
+            {!value.excluded_kinds.includes("fate") && (
+                // The whole block toggles the box; only the title names it.
+                <label className="flex flex-col gap-1 text-left">
+                    <span id={giftsTitleId} className="font-semibold">
+                        Échanger des cadeaux
                     </span>
-                </span>
-            </label>
+                    <span className="flex min-h-11 items-center gap-3">
+                        <input
+                            type="checkbox"
+                            checked={value.gifts}
+                            aria-labelledby={giftsTitleId}
+                            aria-describedby={giftsHintId}
+                            aria-disabled={busy || undefined}
+                            onChange={(event) =>
+                                busy ||
+                                onChange({ gifts: event.target.checked })
+                            }
+                            className={`size-5 shrink-0 accent-red ${PENDING_CLASS}`}
+                        />
+                        <span id={giftsHintId} className="text-ink-muted">
+                            Chacun·e apporte un cadeau emballé, que les cartes
+                            Coup du sort font circuler.
+                        </span>
+                    </span>
+                </label>
+            )}
         </div>
     );
 }
@@ -255,6 +320,7 @@ function BoardGameHostSetupForm({
     const [settings, setSettings] = useState<BoardSettingsValue>({
         solo: room.solo,
         gifts: room.gifts,
+        excluded_kinds: room.excluded_kinds,
         rounds: room.rounds,
         seconds: room.timer_seconds,
     });
