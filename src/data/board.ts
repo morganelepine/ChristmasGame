@@ -149,6 +149,9 @@ export const GAME_DESCRIPTIONS: Record<GameKind, string> = {
 // so this is its maximum.
 export const IMPOSTOR_SECONDS = 300;
 
+// With two, the impostor knows at once that the other has a different word.
+export const IMPOSTOR_MIN_PLAYERS = 3;
+
 // Everyone gets the word, except the impostor who gets the decoy and does not know it.
 export type ImpostorCard = ChallengeCard & { decoy: string };
 
@@ -554,6 +557,9 @@ export type FateCard = {
     title: string;
     text: string;
     effect: FateEffect;
+    // Fewer people would make the card pointless (same neighbour on both sides, no one
+    // else to pick) or block the game (no gift left to swap).
+    minPlayers?: number;
 };
 
 const fate: Omit<FateCard, "id">[] = [
@@ -561,31 +567,37 @@ const fate: Omit<FateCard, "id">[] = [
         title: "Bon voisinage",
         text: "Échangez votre cadeau avec celui de votre voisin·e de gauche.",
         effect: { kind: "swapNeighbor", side: "left" },
+        minPlayers: 3,
     },
     {
         title: "Changement de cap",
         text: "Échangez votre cadeau avec celui de votre voisin·e de droite.",
         effect: { kind: "swapNeighbor", side: "right" },
+        minPlayers: 3,
     },
     {
         title: "La ronde des paquets",
         text: "Tous les cadeaux passent à la personne de gauche.",
         effect: { kind: "rotateAll", direction: 1 },
+        minPlayers: 3,
     },
     {
         title: "Retour à l'envoyeur",
         text: "Tous les cadeaux passent à la personne de droite.",
         effect: { kind: "rotateAll", direction: -1 },
+        minPlayers: 3,
     },
     {
         title: "Main de lutin",
         text: "Choisissez un cadeau et prenez-le : son ou sa propriétaire reçoit le vôtre.",
         effect: { kind: "steal" },
+        minPlayers: 3,
     },
     {
         title: "Lutin farceur",
         text: "Choisissez deux autres personnes : elles échangent leurs cadeaux.",
         effect: { kind: "swapTwoOthers" },
+        minPlayers: 4,
     },
     {
         title: "Oreille fine",
@@ -596,6 +608,7 @@ const fate: Omit<FateCard, "id">[] = [
         title: "Papier collant",
         text: "Votre cadeau est gelé : personne ne peut vous le prendre pendant 3 tours.",
         effect: { kind: "freeze", turns: 3 },
+        minPlayers: 4,
     },
     {
         title: "Traîneau express",
@@ -631,6 +644,7 @@ const fate: Omit<FateCard, "id">[] = [
         title: "Pioche surprise",
         text: "Échangez votre cadeau avec celui d'une personne tirée au hasard.",
         effect: { kind: "swapRandom" },
+        minPlayers: 3,
     },
 ];
 

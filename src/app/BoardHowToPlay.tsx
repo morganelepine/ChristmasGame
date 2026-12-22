@@ -12,8 +12,9 @@ const STEPS: Step[] = [
         title: "Rejoignez la partie",
         text: (
             <>
-                Chacun·e scanne le QR code de la TV avec son téléphone. On joue
-                seul·e ou en équipes (jusqu&apos;à 8 personnes ou 8 équipes).
+                Chacun·e scanne le QR code de l&apos;écran partagé avec son
+                téléphone. On joue seul·e ou en équipes (jusqu&apos;à 8
+                personnes ou 8 équipes).
                 {"\n"}Avec l&apos;<Term>option cadeaux</Term>, chaque personne
                 apporte un vrai cadeau emballé qui sera utilisé dans le jeu.
             </>
@@ -31,12 +32,9 @@ const STEPS: Step[] = [
         title: "Toutes les équipes répondent",
         text: (
             <>
-                Sur une case <Term>Culture G</Term> ou{" "}
-                <Term>Esprit commun</Term>, tous·tes les joueur·euse·s
+                Sur une case <Term>Culture G</Term>, <Term>Qui de nous ?</Term>{" "}
+                ou <Term>Esprit commun</Term>, tous·tes les joueur·euse·s
                 répondent, pas seulement l&apos;équipe qui a lancé le dé.
-                {"\n"}Sur une case <Term>Qui de nous ?</Term>, chacun·e désigne
-                la personne la plus et la moins susceptible de faire ce qui est
-                affiché.
             </>
         ),
         image: boardWho,

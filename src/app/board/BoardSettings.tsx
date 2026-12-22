@@ -16,6 +16,7 @@ import { CARD_KINDS, SPACE_LABELS, type CardKind } from "@/data/board";
 import { cardIdsOf } from "@/lib/boardRules";
 import type { BoardPlayer, BoardRoom, SingleBoardGame } from "@/lib/boardTypes";
 import { drawDeck } from "@/lib/random";
+import { Term } from "@/app/HowToPlay";
 
 const MODE_OPTIONS = [
     { value: "teams", label: "En équipes" },
@@ -154,7 +155,7 @@ export function BoardSettingsFields({
                         />
                         <span id={giftsHintId} className="text-ink-muted">
                             Chacun·e apporte un cadeau emballé, que les cartes
-                            Coup du sort font circuler.
+                            <Term>Coup du sort</Term> font circuler.
                         </span>
                     </span>
                 </label>

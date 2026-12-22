@@ -1,5 +1,7 @@
 import {
     BOARD,
+    CARD_KINDS,
+    IMPOSTOR_MIN_PLAYERS,
     IMPOSTOR_SECONDS,
     LIST_SECONDS,
     MIME_SECONDS,
@@ -14,10 +16,9 @@ import {
     nextQuestionId,
     type GiftChange,
     type QuestionKind,
-    isPerPlayer,
 } from "./boardRules";
 import type { BoardPlayer, BoardRoom, BoardStatus } from "./boardTypes";
-import { execute, rpc } from "./db";
+import { execute, GameError, rpc } from "./db";
 import { ensureUserId, getSupabase } from "./supabase";
 
 // Moves the room on only if it is still where this screen saw it (double clicks).
@@ -71,8 +72,28 @@ export const setBoardSettings = (
     change: BoardSettingsChange,
 ) => update(room, "lobby", change);
 
-export const startBoardGame = (room: BoardRoom) =>
-    rpc("board_start_game", { p_room_id: room.id, p_rounds: room.rounds });
+// Too few people for Imposteur: the game cannot start, and the board leaves its spaces out.
+export async function startBoardGame(room: BoardRoom, playerCount: number) {
+    if (playerCount < IMPOSTOR_MIN_PLAYERS) {
+        const message = `Imposteur se joue à ${IMPOSTOR_MIN_PLAYERS} ou plus.`;
+        if (room.game === "impostor") throw new GameError(message);
+        if (
+            room.game === "board" &&
+            !room.excluded_kinds.includes("impostor")
+        ) {
+            const excluded = [...room.excluded_kinds, "impostor" as const];
+            if (excluded.length === CARD_KINDS.length)
+                throw new GameError(
+                    `${message} Cochez un autre type de cartes.`,
+                );
+            await setBoardSettings(room, { excluded_kinds: excluded });
+        }
+    }
+    await rpc("board_start_game", {
+        p_room_id: room.id,
+        p_rounds: room.rounds,
+    });
+}
 
 export const rollDie = (room: BoardRoom) =>
     rpc("board_roll", { p_room_id: room.id, p_expected_turn: room.turn });
@@ -115,15 +136,12 @@ export const submitBoardAnswer = (
                 round: room.round,
                 team: player.team,
                 player_id: player.id,
-                per_player: isPerPlayer(room),
                 ...("choice" in answer
                     ? { choice: answer.choice }
                     : { most: answer.most.trim(), least: answer.least.trim() }),
             }),
         {
-            "23505": isPerPlayer(room)
-                ? "Vous avez déjà voté."
-                : "Votre équipe a déjà répondu.",
+            "23505": "Votre équipe a déjà répondu.",
             "42501": "Temps écoulé : la réponse n'a pas été enregistrée.",
         },
     );
@@ -140,16 +158,16 @@ export const updateBoardReview = (room: BoardRoom, review: Partial<Review>) =>
 export const showBoardScores = (room: BoardRoom) =>
     update(room, "grouping", { status: "reveal" });
 
-const drawFateCard = (room: BoardRoom) =>
+const drawFateCard = (room: BoardRoom, playerCount: number) =>
     rpc("board_draw_fate", {
         p_room_id: room.id,
         p_expected_turn: room.turn,
-        p_card: nextFateCard(room).id,
+        p_card: nextFateCard(room, playerCount).id,
     });
 
 // Plays the card of the space the team landed on.
-export function drawCard(room: BoardRoom, kind: CardKind) {
-    if (kind === "fate") return drawFateCard(room);
+export function drawCard(room: BoardRoom, kind: CardKind, playerCount: number) {
+    if (kind === "fate") return drawFateCard(room, playerCount);
     return kind === "quiz" || kind === "common" || kind === "who"
         ? startQuestion(room, kind)
         : startChallenge(room, kind);
@@ -165,12 +183,11 @@ export async function setGifts(room: BoardRoom, change: GiftChange) {
 }
 
 export const freezeGift = (player: BoardPlayer, frozenUntil: number) =>
-    execute(
-        getSupabase()
-            .from("board_players")
-            .update({ frozen_until: frozenUntil })
-            .eq("id", player.id),
-    );
+    rpc("board_freeze_gift", {
+        p_room_id: player.room_id,
+        p_player_id: player.id,
+        p_until: frozenUntil,
+    });
 
 // "Rennes en forme": the team rolls again at once, from its own phone or the host's.
 export const rollAgain = (room: BoardRoom) =>

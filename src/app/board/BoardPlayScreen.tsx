@@ -46,7 +46,6 @@ import {
     submitBoardAnswer,
     updateBoardReview,
     transferBoardHost,
-    rollAgain,
 } from "@/lib/board";
 import {
     activeSpace,
@@ -186,7 +185,7 @@ function ChallengeResult({
         return (
             <ChallengeResultPicker
                 room={room}
-                legend="Combien de bonnes réponses\u00a0?"
+                legend="Combien de bonnes réponses ?"
                 options={Array.from({ length: LIST_TARGET + 1 }, (_, i) => ({
                     result: i,
                     label: i,
@@ -200,7 +199,7 @@ function ChallengeResult({
         return (
             <ChallengeResultPicker
                 room={room}
-                legend="L'imposteur a-t-il été démasqué\u00a0?"
+                legend="L'imposteur a-t-il été démasqué ?"
                 options={[
                     { result: 1, label: "Oui, démasqué" },
                     { result: 0, label: "Non, il ou elle s'en sort" },
@@ -216,7 +215,7 @@ function ChallengeResult({
     return (
         <ChallengeResultPicker
             room={room}
-            legend="Qui a trouvé\u00a0?"
+            legend="Qui a trouvé ?"
             options={[
                 ...finders.map((team) => ({
                     result: team,
@@ -455,7 +454,6 @@ function CommonForm({
     );
 }
 
-// Everyone votes on their own phone, as in the card game: no team discussion here.
 function WhoForm({
     room,
     me,
@@ -474,7 +472,7 @@ function WhoForm({
     const [most, setMost] = useState("");
     const [least, setLeast] = useState("");
     const card = currentWhoCard(room);
-    const mine = answers.find((answer) => answer.player_id === me.id);
+    const ours = answers.find((answer) => answer.team === me.team);
     if (!card) return null;
     const labels = COLUMN_LABELS.who;
     const options = nameOptions(players);
@@ -487,11 +485,15 @@ function WhoForm({
     return (
         <div className="flex flex-col gap-4">
             <h1 className="text-3xl font-bold text-balance">{card.prompt}</h1>
-            {mine ? (
+            {ours ? (
                 <LockedAnswers
-                    title="Vote enregistré"
+                    title={
+                        room.solo
+                            ? "Vote enregistré"
+                            : "Vote de l'équipe enregistré"
+                    }
                     labels={labels}
-                    answer={mine}
+                    answer={ours}
                 />
             ) : (
                 <form
@@ -517,10 +519,16 @@ function WhoForm({
                         pending={busy}
                         disabled={!most || !least}
                     >
-                        {busy ? "Envoi…" : "Valider mon vote"}
+                        {busy
+                            ? "Envoi…"
+                            : room.solo
+                              ? "Valider mon vote"
+                              : "Valider pour l'équipe"}
                     </Button>
                     <p className="text-sm text-center text-ink-muted">
-                        Chacun·e vote pour soi, et votre vote est définitif.
+                        {room.solo
+                            ? "Le vote est définitif."
+                            : "Mettez-vous d'accord : un seul vote par équipe, définitif."}
                     </p>
                 </form>
             )}
@@ -534,8 +542,6 @@ function HostControls({
     answers,
     offset,
     presence,
-    run,
-    busy,
     myTurn,
 }: {
     room: BoardRoom;
@@ -543,10 +549,10 @@ function HostControls({
     answers: BoardAnswer[];
     offset: number;
     presence: Presence;
-    run: Run;
-    busy: boolean;
     myTurn: boolean;
 }) {
+    // Own error message, under these buttons: the one above them is out of sight from here.
+    const { run, busy, error } = useAction();
     const space = activeSpace(room);
     const { played, markPlayed } = usePlayedCards();
     const singleRoom =
@@ -571,16 +577,17 @@ function HostControls({
 
     // Without the board, cards start on their own: everyone already knows the game.
     // A mime waits for the host, so the person can read the scene first.
+    const playerCount = players.length;
     useEffect(() => {
         if (room.status !== "landed" || room.game === "board") return;
         const { game } = room;
         if (game === "mime") return;
         const timer = setTimeout(
-            () => void run(() => drawCard(room, game)),
+            () => void run(() => drawCard(room, game, playerCount)),
             QUESTION_DELAY_MS,
         );
         return () => clearTimeout(timer);
-    }, [room, run]);
+    }, [room, run, playerCount]);
 
     const moves =
         room.status === "reveal" ? roundMoves(room, answers, players) : [];
@@ -629,7 +636,9 @@ function HostControls({
                     </div>
                     <Button
                         pending={busy}
-                        onClick={() => void run(() => startBoardGame(room))}
+                        onClick={() =>
+                            void run(() => startBoardGame(room, players.length))
+                        }
                     >
                         Lancer la partie
                     </Button>
@@ -651,7 +660,9 @@ function HostControls({
                         <Button
                             pending={busy}
                             onClick={() =>
-                                void run(() => drawCard(room, space))
+                                void run(() =>
+                                    drawCard(room, space, players.length),
+                                )
                             }
                         >
                             {drawLabel(space)}
@@ -672,7 +683,9 @@ function HostControls({
                             variant="secondary"
                             pending={busy}
                             onClick={() =>
-                                void run(() => drawCard(room, space))
+                                void run(() =>
+                                    drawCard(room, space, players.length),
+                                )
                             }
                         >
                             {drawLabel(space)} pour{" "}
@@ -756,6 +769,7 @@ function HostControls({
                     void run(() => transferBoardHost(room, playerId))
                 }
             />
+            <ErrorMessage message={error} />
         </section>
     );
 }
@@ -905,7 +919,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         <TeamName team={activeTeam} /> fait {room.die}
                         <br />
                         et tombe sur{" "}
-                        <strong>{space ? SPACE_LABELS[space] : ""}</strong>.
+                        <strong>{space ? SPACE_LABELS[space] : ""}</strong>
                     </p>
                 )}
 
@@ -970,7 +984,9 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         <Button
                             pending={busy}
                             onClick={() =>
-                                void run(() => drawCard(room, space))
+                                void run(() =>
+                                    drawCard(room, space, players.length),
+                                )
                             }
                         >
                             {drawLabel(space)}
@@ -1045,18 +1061,16 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         <p>{fate.text}</p>
                     </div>
                 )}
-                {/* The host has the same button in FateControls. */}
-                {room.status === "fate" &&
-                    fate?.effect.kind === "rollAgain" &&
-                    myTurn &&
-                    !isHost && (
-                        <Button
-                            pending={busy}
-                            onClick={() => void run(() => rollAgain(room))}
-                        >
-                            Relancer le dé
-                        </Button>
-                    )}
+                {/* The team applies its own card; the host has the same controls below. */}
+                {room.status === "fate" && myTurn && !isHost && (
+                    <FateControls
+                        key={room.turn}
+                        room={room}
+                        players={players}
+                        run={run}
+                        busy={busy}
+                    />
+                )}
 
                 {room.status === "ended" && (
                     <>
@@ -1113,8 +1127,6 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         answers={answers}
                         offset={offset}
                         presence={presence}
-                        run={run}
-                        busy={busy}
                         myTurn={myTurn}
                     />
                 )}

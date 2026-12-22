@@ -36,7 +36,7 @@ export function TvLobby({
                     <>
                         <p className="text-4xl">
                             <strong className="text-accent">Hôte·sse</strong>,
-                            scanne ce QR code pour régler et créer la partie.
+                            scanne ce QR code pour créer la partie.
                         </p>
                         <p className="text-2xl text-ink-muted">
                             Les autres joueur·euse·s pourront rejoindre juste

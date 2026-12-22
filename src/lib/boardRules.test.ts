@@ -10,7 +10,7 @@ import {
 } from "@/data/board";
 import {
     choiceOrder,
-    commonColumnPoints,
+    commonColumnMoves,
     commonMoves,
     everyoneAnswered,
     frozenUntil,
@@ -29,7 +29,6 @@ import {
     swapTeams,
     teamRanking,
     whoMoves,
-    whoTeamPoints,
     activeSpace,
     cardIdsOf,
     nextChallenge,
@@ -145,8 +144,11 @@ test("the roll-again card keeps the id the server checks (migration 018)", () =>
 });
 
 describe("nextFateCard", () => {
-    const drawn = (gifts: boolean) =>
-        FATE_CARDS.map((_, i) => nextFateCard(room({ gifts, turn: i + 1 })).id);
+    const drawn = (gifts: boolean, playerCount = 4) =>
+        FATE_CARDS.map(
+            (_, i) =>
+                nextFateCard(room({ gifts, turn: i + 1 }), playerCount).id,
+        );
 
     test("without gifts, only cards that move pawns are drawn", () => {
         const pawnIds = PAWN_FATE_CARDS.map((card) => card.id);
@@ -154,6 +156,18 @@ describe("nextFateCard", () => {
         expect(PAWN_FATE_CARDS.every((card) => !/cadeau/.test(card.text))).toBe(
             true,
         );
+    });
+
+    test("cards that need more people are left out", () => {
+        const ids = (count: number) =>
+            FATE_CARDS.filter((card) => (card.minPlayers ?? 0) > count).map(
+                (card) => card.id,
+            );
+        for (const count of [2, 3]) {
+            const left = drawn(true, count);
+            expect(ids(count).length).toBeGreaterThan(0);
+            expect(left.some((id) => ids(count).includes(id))).toBe(false);
+        }
     });
 
     test("with gifts, every card can be drawn", () => {
@@ -183,64 +197,53 @@ describe("quizMoves", () => {
 });
 
 describe("whoMoves", () => {
-    // One vote per person: [team, most, least].
+    // One vote per team: [team, most, least].
     const votes = (list: [number, string, string][]) =>
-        list.map(([team, most, least], i) => ({
-            ...answer(team, i, { most, least }),
-            id: `vote-${i}`,
-            player_id: `voter-${i}`,
-        }));
+        list.map(([team, most, least], i) => answer(team, i, { most, least }));
 
-    test("members' points add up, then teams are ranked", () => {
+    test("one case per column voted like the majority, ties included", () => {
         const answers = votes([
-            [1, "Léa", "Tom"],
             [1, "Léa", "Tom"],
             [2, "Léa", "Zoé"],
             [3, "Tom", "Zoé"],
+            [4, "Léa", "Tom"],
         ]);
-        // Léa has 3 votes (2 pts each), Tom 1 (0); in "least", Tom and Zoé tie at 2 (2 pts each).
-        expect(whoTeamPoints(room(), answers)).toEqual([8, 4, 2]);
-        expect(whoMoves(room(), answers)).toEqual([
-            REWARDS.best,
-            REWARDS.correct,
-            REWARDS.correct,
+        // "most": Léa leads with 3 votes; "least": Tom and Zoé tie with 2.
+        expect(whoMoves(room({ positions: [0, 0, 0, 0] }), answers)).toEqual([
+            2, 2, 1, 2,
         ]);
     });
 
-    test("a team with no votes does not move", () => {
+    test("nobody moves in a column where every vote differs", () => {
         const answers = votes([
             [1, "Léa", "Tom"],
-            [2, "Léa", "Tom"],
+            [2, "Tom", "Tom"],
         ]);
-        expect(whoMoves(room(), answers)).toEqual([
-            REWARDS.best,
-            REWARDS.best,
-            0,
-        ]);
+        expect(whoMoves(room(), answers)).toEqual([1, 1, 0]);
     });
 });
 
 describe("commonMoves", () => {
-    test("teams are ranked by their card game points", () => {
+    test("one case per column that scores in the card game", () => {
         const moves = commonMoves(room(), [
             answer(1, 1, { most: "Bûche", least: "Huîtres" }),
             answer(2, 2, { most: "bûches", least: "Foie gras" }),
             answer(3, 3, { most: "Chocolat", least: "Huîtres" }),
         ]);
-        // Team 1: majority (2) + most given "least" (0) = 2, team 2: 2 + unique (2) = 4, team 3: 0.
-        expect(moves).toEqual([REWARDS.correct, REWARDS.best, 0]);
+        // "most": Bûche shared by teams 1 and 2, Chocolat alone; "least": Foie gras alone, Huîtres most given.
+        expect(moves).toEqual([1, 2, 0]);
     });
 
-    test("the TV details the points of each column", () => {
-        const points = commonColumnPoints(room(), [
+    test("the TV details the cases of each column", () => {
+        const columns = commonColumnMoves(room(), [
             answer(1, 1, { most: "Bûche", least: "Huîtres" }),
             answer(2, 2, { most: "bûches", least: "Foie gras" }),
             answer(3, 3, { most: "Chocolat", least: "Huîtres" }),
         ]);
-        const score = (points: number) => ({ points, rejected: false });
-        expect(points).toEqual([
-            { most: score(2), least: score(0) },
-            { most: score(2), least: score(2) },
+        const score = (steps: number) => ({ steps, rejected: false });
+        expect(columns).toEqual([
+            { most: score(1), least: score(0) },
+            { most: score(1), least: score(1) },
             { most: score(0), least: score(0) },
         ]);
     });
@@ -456,16 +459,10 @@ describe("everyoneAnswered", () => {
         ).toBe(false);
     });
 
-    test("Qui de nous ? waits for each person, absent people aside", () => {
+    test("Qui de nous ? waits for one vote per team, as the other questions", () => {
         const whoRoom = room({ positions: [0, 0], question_id: "who-1" });
-        const votes = [
-            { ...answer(1, 1, {}), player_id: "Léa" },
-            { ...answer(2, 2, {}), player_id: "Zoé" },
-        ];
+        const votes = [answer(1, 1, {}), answer(2, 2, {})];
         expect(everyoneAnswered(whoRoom, players, votes, nobodyAbsent)).toBe(
-            false,
-        );
-        expect(everyoneAnswered(whoRoom, players, votes, absent("Tom"))).toBe(
             true,
         );
     });

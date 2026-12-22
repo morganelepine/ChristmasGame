@@ -169,7 +169,7 @@ begin
   if found then
     return new_player;
   end if;
-  if (select count(*) from players where room_id = p_room_id) >= 20 then
+  if (select count(*) from players where room_id = p_room_id) >= 16 then
     raise exception 'Cette partie est complète.' using errcode = 'GA001';
   end if;
   update players set claimed_by = null where room_id = p_room_id and claimed_by = auth.uid();

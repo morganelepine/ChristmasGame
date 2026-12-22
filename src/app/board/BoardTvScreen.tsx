@@ -30,7 +30,7 @@ import { useServerOffset } from "@/hooks/useServerClock";
 import {
     activeSpace,
     choiceOrder,
-    commonColumnPoints,
+    commonColumnMoves,
     currentCommonCard,
     commonMoves,
     currentChallenge,
@@ -42,10 +42,10 @@ import {
     currentWhoCard,
     whoMoves,
     whoRound,
-    whoTeamPoints,
+    majorityGroups,
     isFrozen,
     teamRanking,
-    type ColumnScore,
+    type ColumnMove,
 } from "@/lib/boardRules";
 import { transferBoardHost } from "@/lib/board";
 import { countOf, plural } from "@/lib/format";
@@ -346,7 +346,7 @@ function CommonAnswerCell({
     score,
 }: {
     text: string;
-    score?: ColumnScore;
+    score?: ColumnMove;
 }) {
     if (score?.rejected)
         return (
@@ -356,7 +356,7 @@ function CommonAnswerCell({
         );
     return (
         <td>
-            {text || "—"} <Points value={score?.points ?? 0} />
+            {text || "—"} <Points value={score?.steps ?? 0} />
         </td>
     );
 }
@@ -368,7 +368,7 @@ function CommonResults({
     room: BoardRoom;
     answers: BoardAnswer[];
 }) {
-    const columnPoints = commonColumnPoints(room, answers);
+    const columnMoves = commonColumnMoves(room, answers);
     const moves = commonMoves(room, answers);
     return (
         <table className="border-separate border-spacing-x-10 border-spacing-y-3 text-2xl">
@@ -386,7 +386,7 @@ function CommonResults({
             </thead>
             <tbody>
                 {answers.map((answer) => {
-                    const points = columnPoints[answer.team - 1];
+                    const points = columnMoves[answer.team - 1];
                     const steps = moves[answer.team - 1] ?? 0;
                     return (
                         <tr key={answer.id}>
@@ -451,12 +451,10 @@ function CommonPanel({
 
 function WhoPanel({
     room,
-    players,
     answers,
     offset,
 }: {
     room: BoardRoom;
-    players: BoardPlayer[];
     answers: BoardAnswer[];
     offset: number;
 }) {
@@ -476,32 +474,10 @@ function WhoPanel({
             ) : (
                 <>
                     <p className="text-3xl text-ink-muted">
-                        Chacun·e désigne le ou la plus susceptible et le ou la
-                        moins susceptible : votez comme la majorité.
+                        Désignez le ou la plus susceptible et le ou la moins
+                        susceptible : votez comme la majorité.
                     </p>
-                    <AnswerChipList
-                        label="Votes"
-                        centered
-                        items={players.map((player) => {
-                            const done = answers.some(
-                                (answer) => answer.player_id === player.id,
-                            );
-                            return {
-                                id: player.id,
-                                done,
-                                label: (
-                                    <>
-                                        {player.name}
-                                        <span className="sr-only">
-                                            {done
-                                                ? " : a voté"
-                                                : " : réfléchit"}
-                                        </span>
-                                    </>
-                                ),
-                            };
-                        })}
-                    />
+                    <AnsweredTeams room={room} answers={answers} />
                 </>
             )}
         </>
@@ -517,7 +493,6 @@ function WhoResults({
     answers: BoardAnswer[];
 }) {
     const round = whoRound(answers);
-    const points = whoTeamPoints(room, answers);
     const moves = whoMoves(room, answers);
     return (
         <div className="flex flex-col items-center gap-8 text-2xl">
@@ -528,20 +503,28 @@ function WhoResults({
                             {COLUMN_LABELS.who[column].title}
                         </h3>
                         <ol className="flex flex-col gap-1">
-                            {round[column].map((group) => (
-                                <li key={group.key}>
-                                    <strong>{group.label}</strong>{" "}
-                                    <span className="text-ink-muted">
-                                        (
-                                        {countOf(
-                                            group.playerIds.length,
-                                            "vote",
-                                        )}
-                                        )
-                                    </span>{" "}
-                                    <Points value={group.points} />
-                                </li>
-                            ))}
+                            {round[column].map((group) => {
+                                const top = majorityGroups(
+                                    round[column],
+                                ).includes(group);
+                                return (
+                                    <li key={group.key}>
+                                        <strong
+                                            className={top ? "text-accent" : ""}
+                                        >
+                                            {group.label}
+                                        </strong>{" "}
+                                        <span className="text-ink-muted">
+                                            (
+                                            {countOf(
+                                                group.playerIds.length,
+                                                "vote",
+                                            )}
+                                            {top && ", en tête"})
+                                        </span>
+                                    </li>
+                                );
+                            })}
                         </ol>
                     </section>
                 ))}
@@ -549,15 +532,14 @@ function WhoResults({
             <ul className="flex flex-wrap justify-center gap-x-10 gap-y-2 text-3xl">
                 {room.positions.map((_, i) => (
                     <li key={i}>
-                        <TeamName team={i + 1} />{" "}
-                        <span className="text-ink-muted">
-                            ({countOf(points[i], "pt")})
-                        </span>{" "}
-                        <Points value={moves[i]} />{" "}
+                        <TeamName team={i + 1} /> <Points value={moves[i]} />{" "}
                         {plural(moves[i], unitOf(room))}
                     </li>
                 ))}
             </ul>
+            <p className="text-2xl text-ink-muted">
+                1 case par colonne où l&apos;on a voté pour le prénom en tête
+            </p>
         </div>
     );
 }
@@ -573,7 +555,6 @@ function ChallengeResult({
 }) {
     const label = useTeamLabel();
     const space = activeSpace(room);
-    const team = room.active_team ?? 1;
     const result = room.challenge_result ?? 0;
     const moves = roundMoves(room, answers, players);
     const winners = moves
@@ -594,12 +575,8 @@ function ChallengeResult({
         );
     } else if (space === "list") {
         title = currentChallenge(room, "list")?.text;
-        outcome = (
-            <>
-                <TeamName team={team} /> :{" "}
-                {countOf(result, "bonne réponse", "bonnes réponses")}
-            </>
-        );
+        // The team is named on the line below, with its cases.
+        outcome = countOf(result, "bonne réponse", "bonnes réponses");
     } else {
         title = currentChallenge(room, "mime")?.text;
         outcome = result ? (
@@ -712,12 +689,7 @@ function CenterPanel({
                 );
             if (space === "who")
                 return (
-                    <WhoPanel
-                        room={room}
-                        players={players}
-                        answers={answers}
-                        offset={offset}
-                    />
+                    <WhoPanel room={room} answers={answers} offset={offset} />
                 );
             return space === "common" ? (
                 <CommonPanel room={room} answers={answers} offset={offset} />

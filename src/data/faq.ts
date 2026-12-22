@@ -1,4 +1,5 @@
 import {
+    IMPOSTOR_MIN_PLAYERS,
     LIST_PARTIAL,
     LIST_SECONDS,
     LIST_TARGET,
@@ -11,6 +12,8 @@ export type FaqEntry = {
     question: string;
     // One string per paragraph.
     answer: string[];
+    // Shown after the paragraphs; the first cell of each row heads it.
+    table?: { caption: string; head: string[]; rows: string[][] };
 };
 
 // Keep in step with the rules in lib/scoring.ts, the limits in supabase/schema.sql,
@@ -29,7 +32,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "À combien peut-on jouer ?",
                 answer: [
                     "Idéalement à quatre ou plus. À deux ou trois, les réponses se recoupent peu et les égalités sont fréquentes.",
-                    "Une partie d'Esprit commun ou de Qui de nous ? accepte jusqu'à 20 personnes. Culture G, Mime, Cite 5 et Imposteur, joués sans plateau, en acceptent 16. Le plateau de Noël en accepte 16 : jusqu'à 8 équipes, ou 8 personnes en chacun pour soi.",
+                    "Tous les jeux acceptent jusqu'à 16 personnes. Sur le plateau de Noël, ce sont jusqu'à 8 équipes, ou 8 personnes en chacun pour soi.",
                 ],
             },
             {
@@ -59,7 +62,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Peut-on choisir les types de cartes ?",
                 answer: [
-                    "Oui. Ils sont tous cochés au départ : l'hôte·sse décoche ceux dont elle ne veut pas en créant la partie, ou avant de la lancer. Les autres prennent leur place sur le plateau, qui garde le même nombre de cases.",
+                    "Oui. Ils sont tous cochés au départ : l'hôte·sse décoche ceux dont il ou elle ne veut pas en créant la partie, ou avant de la lancer. Les autres prennent leur place sur le plateau, qui garde le même nombre de cases.",
                     "Sans les Coups du sort, l'option cadeaux n'est pas proposée : ce sont eux qui font circuler les cadeaux.",
                 ],
             },
@@ -73,9 +76,18 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Combien de tours choisir ?",
                 answer: [
                     "Comptez environ 2 minutes par lancer de dé, un peu plus pour un Coup du sort quand on échange de cadeaux. Visez 20 à 25 lancers au total : en dessous, un seul bon ou mauvais lancer peut décider du gagnant ; au-dessus, la partie dépasse l'heure.",
-                    "Pour une partie d'environ 45 minutes : 8 tours à 3 en chacun pour soi, 4 tours à 5, 3 tours à 8, et 6 tours à 8 en équipes de 2.",
-                    "Pour une partie plus courte, d'environ 30 minutes : 6 tours à 3, 3 tours à 5, 2 tours à 8, et 4 tours à 8 en équipes de 2.",
+                    "Le nombre de pions, c'est le nombre d'équipes, ou de personnes en chacun pour soi.",
                 ],
+                table: {
+                    caption: "Nombre de tours conseillé",
+                    head: ["Pions", "Environ 45 min", "Environ 30 min"],
+                    rows: [
+                        ["3", "8 tours", "6 tours"],
+                        ["4", "6 tours", "4 tours"],
+                        ["5", "4 tours", "3 tours"],
+                        ["8", "3 tours", "2 tours"],
+                    ],
+                },
             },
         ],
     },
@@ -102,6 +114,12 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 answer: [
                     "Oui. Le jeu ignore les majuscules, les accents, l'article du début et le pluriel.",
                     "Pour le reste, comme « bûche » et « bûche glacée », l'hôte·sse peut fusionner les réponses avant l'affichage des scores.",
+                ],
+            },
+            {
+                question: "Et sur le plateau ?",
+                answer: [
+                    "Chaque équipe donne une réponse par colonne. Il n'y a pas de points : une colonne qui rapporterait au moins 1 point au jeu de cartes fait avancer d'une case, donc de 2 cases au plus.",
                 ],
             },
             {
@@ -139,8 +157,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Et sur le plateau ?",
                 answer: [
-                    "Chaque personne vote sur son téléphone, comme au jeu de cartes, même en équipes. Les points des membres d'une équipe s'additionnent.",
-                    `L'équipe qui a le plus de points avance de ${cases(REWARDS.best)}, les autres équipes qui ont marqué au moins un point de ${cases(REWARDS.correct)}. En cas d'égalité en tête, toutes les équipes concernées avancent de ${cases(REWARDS.best)}.`,
+                    "Comme pour les autres questions, chaque équipe se met d'accord et vote une seule fois. Il n'y a pas de points : l'équipe avance d'une case par colonne où elle a voté pour le prénom en tête (ou l'un d'eux, en cas d'égalité), donc de 2 cases au plus.",
                 ],
             },
         ],
@@ -188,14 +205,15 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Comment se joue l'Imposteur ?",
                 answer: [
-                    "Chaque personne reçoit un mot sur son téléphone, sauf une, tirée au sort, qui reçoit un mot proche (« Raclette » au lieu de « Fondue », par exemple). Elle ne sait pas qu'elle est l'imposteur·ice.",
+                    "Chaque personne reçoit un mot sur son téléphone, sauf une, tirée au sort, qui reçoit un mot proche (« Bleu » au lieu de « Blanc », par exemple). Elle ne sait pas qu'elle est l'imposteur·ice.",
                     "À tour de rôle, chacun·e dit un mot qui évoque le sien, sans le donner. Puis tout le monde vote pour désigner l'imposteur·ice.",
+                    `Il faut être au moins ${IMPOSTOR_MIN_PLAYERS} : à deux, l'imposteur·ice comprendrait tout de suite. Sur le plateau, à deux, les cases Imposteur sont remplacées par les autres types de cartes.`,
                 ],
             },
             {
                 question: "Comment avance-t-on ?",
                 answer: [
-                    `Si l'imposteur·ice est démasqué, toutes les autres équipes avancent de ${cases(REWARDS.correct)}. Sinon, son équipe avance de ${cases(REWARDS.best)}. C'est l'hôte·sse qui indique le résultat.`,
+                    `Si l'imposteur·ice est démasqué·e, toutes les autres équipes avancent de ${cases(REWARDS.correct)}. Sinon, son équipe avance de ${cases(REWARDS.best)}. C'est l'hôte·sse qui indique le résultat.`,
                 ],
             },
             {
@@ -213,7 +231,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Que font les cartes Coup du sort ?",
                 answer: [
                     "L'équipe qui tombe sur la case tire une carte depuis son téléphone. Sans l'option cadeaux, les cartes font avancer ou reculer une équipe, échanger deux pions ou relancer le dé.",
-                    "Avec l'option cadeaux, d'autres cartes font aussi circuler les cadeaux : échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner, en geler un pour quelques tours…",
+                    "Avec l'option cadeaux, d'autres cartes font aussi circuler les cadeaux : échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner, en geler un pour quelques tours… Certaines ne sont tirées qu'à partir de 3 ou 4 personnes, quand elles ont un sens.",
                 ],
             },
             {

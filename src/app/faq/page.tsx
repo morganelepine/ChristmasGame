@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { TextLink } from "@/components/TextLink";
-import { FAQ } from "@/data/faq";
+import { FAQ, type FaqEntry } from "@/data/faq";
 
 export const metadata: Metadata = {
     title: "Questions fréquentes ~ Les Esprits de Noël",
@@ -11,6 +11,47 @@ export const metadata: Metadata = {
 // French punctuation must not wrap alone onto the next line.
 const keepPunctuation = (text: string) =>
     text.replace(/ (?=[?!:;»])/g, " ").replace(/« /g, "« ");
+
+function FaqTable({ caption, head, rows }: NonNullable<FaqEntry["table"]>) {
+    return (
+        // Equal columns; no border under the last row, the answer already ends with one.
+        <table className="w-full table-fixed text-left">
+            <caption className="pb-2 text-left font-semibold">
+                {caption}
+            </caption>
+            <thead>
+                <tr className="border-b border-ink/15 text-ink-muted">
+                    {head.map((cell) => (
+                        <th
+                            key={cell}
+                            scope="col"
+                            className="py-2 pr-4 font-normal"
+                        >
+                            {cell}
+                        </th>
+                    ))}
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map(([first, ...cells]) => (
+                    <tr
+                        key={first}
+                        className="border-b border-ink/15 last:border-b-0"
+                    >
+                        <th scope="row" className="py-2 pr-4 font-semibold">
+                            {first}
+                        </th>
+                        {cells.map((cell, i) => (
+                            <td key={i} className="py-2 pr-4">
+                                {cell}
+                            </td>
+                        ))}
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    );
+}
 
 export default function FaqPage() {
     return (
@@ -27,7 +68,7 @@ export default function FaqPage() {
                     <h2 className="text-3xl font-bold">
                         {keepPunctuation(title)}
                     </h2>
-                    {entries.map(({ question, answer }) => (
+                    {entries.map(({ question, answer, table }) => (
                         <details
                             key={question}
                             className="border-b border-ink/15"
@@ -41,6 +82,7 @@ export default function FaqPage() {
                                         {keepPunctuation(paragraph)}
                                     </p>
                                 ))}
+                                {table && <FaqTable {...table} />}
                             </div>
                         </details>
                     ))}
