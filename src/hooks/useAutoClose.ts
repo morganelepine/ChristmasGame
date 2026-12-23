@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 // Leaves room for answers sent at the last moment.
-const CLOSE_DELAY_MS = 1000;
+export const CLOSE_DELAY_MS = 1000;
 
 type AnsweringRoom = { status: string; round_ends_at: string | null };
 

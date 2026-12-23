@@ -14,8 +14,10 @@ import {
     commonMoves,
     everyoneAnswered,
     frozenUntil,
+    everyoneVoted,
     impostorMoves,
     impostorOf,
+    isUnmasked,
     listMoves,
     mimeMoves,
     moveTeam,
@@ -87,6 +89,7 @@ const answer = (
     choice: null,
     most: "",
     least: "",
+    suspect: null,
     created_at: `2026-12-24T20:00:${String(second).padStart(2, "0")}.000000+00:00`,
     ...values,
 });
@@ -405,6 +408,41 @@ describe("impostorMoves", () => {
 
     test("not unmasked: only the impostor's team moves", () => {
         expect(impostorMoves(room(), 2, false)).toEqual([0, REWARDS.best, 0]);
+    });
+});
+
+describe("impostor votes", () => {
+    // Player n votes for "player-<suspect>".
+    const vote = (voter: number, suspect: number) => ({
+        ...answer(voter, voter, {}),
+        player_id: `player-${voter}`,
+        suspect: `player-${suspect}`,
+    });
+
+    test("unmasked with more votes than anyone else", () => {
+        const answers = [vote(1, 3), vote(2, 3), vote(3, 1)];
+        expect(isUnmasked(answers, "player-3")).toBe(true);
+        expect(isUnmasked(answers, "player-1")).toBe(false);
+    });
+
+    test("a tie lets the impostor off", () => {
+        const answers = [vote(1, 3), vote(2, 1), vote(3, 2), vote(4, 3)];
+        expect(isUnmasked([...answers, vote(5, 1)], "player-3")).toBe(false);
+    });
+
+    test("no vote against the impostor: not unmasked", () => {
+        expect(isUnmasked([], "player-1")).toBe(false);
+    });
+
+    test("waits for everyone who is still there", () => {
+        const players = [1, 2, 3].map((n) => ({
+            id: `player-${n}`,
+        })) as BoardPlayer[];
+        const answers = [vote(1, 2), vote(2, 1)];
+        expect(everyoneVoted(players, answers, () => false)).toBe(false);
+        expect(everyoneVoted(players, answers, (id) => id === "player-3")).toBe(
+            true,
+        );
     });
 });
 

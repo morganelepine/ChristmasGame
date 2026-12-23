@@ -50,7 +50,7 @@ const STEPS: Step[] = [
                 {LIST_SECONDS} secondes pour donner {LIST_TARGET} réponses sur
                 le thème donné.{"\n"}Sur une case <Term>Imposteur</Term>,
                 chacun·e reçoit un mot, sauf l&apos;imposteur·ice qui en a un
-                autre sans le savoir.
+                autre sans le savoir, puis vote sur son téléphone.
             </>
         ),
         image: boardMime,

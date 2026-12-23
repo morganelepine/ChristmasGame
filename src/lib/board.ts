@@ -10,6 +10,8 @@ import {
 import type { Review } from "./scoring";
 import {
     activeSpace,
+    impostorOf,
+    isUnmasked,
     nextFateCard,
     nextChallenge,
     type ChallengeKind,
@@ -17,7 +19,12 @@ import {
     type GiftChange,
     type QuestionKind,
 } from "./boardRules";
-import type { BoardPlayer, BoardRoom, BoardStatus } from "./boardTypes";
+import type {
+    BoardAnswer,
+    BoardPlayer,
+    BoardRoom,
+    BoardStatus,
+} from "./boardTypes";
 import { execute, GameError, rpc } from "./db";
 import { ensureUserId, getSupabase } from "./supabase";
 
@@ -115,6 +122,19 @@ const CHALLENGE_SECONDS: Record<ChallengeKind, number> = {
 export const showChallengeResult = (room: BoardRoom, result: number) =>
     update(room, "mime", { status: "reveal", challenge_result: result });
 
+// Imposteur: the votes decide.
+export function revealImpostor(
+    room: BoardRoom,
+    players: BoardPlayer[],
+    answers: BoardAnswer[],
+) {
+    const impostor = impostorOf(room, players);
+    return showChallengeResult(
+        room,
+        impostor && isUnmasked(answers, impostor.id) ? 1 : 0,
+    );
+}
+
 const startChallenge = (room: BoardRoom, kind: ChallengeKind) =>
     rpc("board_start_mime", {
         p_room_id: room.id,
@@ -144,6 +164,23 @@ export const submitBoardAnswer = (
             "23505": "Votre équipe a déjà répondu.",
             "42501": "Temps écoulé : la réponse n'a pas été enregistrée.",
         },
+    );
+
+export const voteImpostor = (
+    room: BoardRoom,
+    player: BoardPlayer,
+    suspect: string,
+) =>
+    execute(
+        getSupabase().from("board_answers").insert({
+            room_id: room.id,
+            round: room.round,
+            team: player.team,
+            player_id: player.id,
+            per_player: true,
+            suspect,
+        }),
+        { "23505": "Vous avez déjà voté." },
     );
 
 // Esprit commun answers go through the host's review first, as in the card game.

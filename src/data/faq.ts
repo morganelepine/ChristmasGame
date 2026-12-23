@@ -206,14 +206,14 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Comment se joue l'Imposteur ?",
                 answer: [
                     "Chaque personne reçoit un mot sur son téléphone, sauf une, tirée au sort, qui reçoit un mot proche (« Bleu » au lieu de « Blanc », par exemple). Elle ne sait pas qu'elle est l'imposteur·ice.",
-                    "À tour de rôle, chacun·e dit un mot qui évoque le sien, sans le donner. Puis tout le monde vote pour désigner l'imposteur·ice.",
+                    "À tour de rôle, chacun·e dit un mot qui évoque le sien, sans le donner. Puis chacun·e vote sur son téléphone pour la personne qu'il ou elle soupçonne, l'imposteur·ice compris·e. Le vote est définitif.",
                     `Il faut être au moins ${IMPOSTOR_MIN_PLAYERS} : à deux, l'imposteur·ice comprendrait tout de suite. Sur le plateau, à deux, les cases Imposteur sont remplacées par les autres types de cartes.`,
                 ],
             },
             {
                 question: "Comment avance-t-on ?",
                 answer: [
-                    `Si l'imposteur·ice est démasqué·e, toutes les autres équipes avancent de ${cases(REWARDS.correct)}. Sinon, son équipe avance de ${cases(REWARDS.best)}. C'est l'hôte·sse qui indique le résultat.`,
+                    `Si l'imposteur·ice est démasqué·e, toutes les autres équipes avancent de ${cases(REWARDS.correct)}. Sinon, son équipe avance de ${cases(REWARDS.best)}. Démasqué·e veut dire : plus de votes que n'importe qui d'autre. En cas d'égalité, l'imposteur·ice s'en sort.`,
                 ],
             },
             {

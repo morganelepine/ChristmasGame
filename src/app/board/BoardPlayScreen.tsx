@@ -6,7 +6,11 @@ import { Countdown } from "@/components/Countdown";
 import { EndGameButton } from "@/components/EndGameButton";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
-import { SelectField, nameOptions } from "@/components/SelectField";
+import {
+    PLACEHOLDER_OPTION,
+    SelectField,
+    nameOptions,
+} from "@/components/SelectField";
 import { JoinNameForm } from "@/components/JoinNameForm";
 import { LockedAnswers } from "@/components/LockedAnswers";
 import { TextField } from "@/components/TextField";
@@ -22,7 +26,7 @@ import {
 } from "@/data/board";
 import { COLUMN_LABELS, HOST_REVIEWING } from "@/data/cards";
 import { useAction, type Run } from "@/hooks/useAction";
-import { useAutoClose } from "@/hooks/useAutoClose";
+import { CLOSE_DELAY_MS, useAutoClose } from "@/hooks/useAutoClose";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
 import { usePlayedCards } from "@/hooks/usePlayedCards";
 import { useRememberGame } from "@/hooks/useLastGame";
@@ -40,7 +44,9 @@ import {
     nextTurn,
     restartBoardGame,
     showBoardScores,
+    revealImpostor,
     showChallengeResult,
+    voteImpostor,
     rollDie,
     startBoardGame,
     submitBoardAnswer,
@@ -59,6 +65,7 @@ import {
     currentQuiz,
     currentWhoCard,
     everyoneAnswered,
+    everyoneVoted,
     isSingleGame,
     nextChallenge,
     teamAnswers,
@@ -130,7 +137,7 @@ function MimeCard({ text, solo }: { text: string; solo: boolean }) {
     );
 }
 
-// The host gives the result of a Mime, Cite 5 or Imposteur, then the TV shows it.
+// The host gives the result of a Mime or Cite 5, then the TV shows it.
 function ChallengeResultPicker({
     room,
     legend,
@@ -195,19 +202,6 @@ function ChallengeResult({
                 busy={busy}
             />
         );
-    if (space === "impostor")
-        return (
-            <ChallengeResultPicker
-                room={room}
-                legend="L'imposteur a-t-il été démasqué ?"
-                options={[
-                    { result: 1, label: "Oui, démasqué" },
-                    { result: 0, label: "Non, il ou elle s'en sort" },
-                ]}
-                run={run}
-                busy={busy}
-            />
-        );
     // Mime: the team that found it, 0 for nobody.
     const finders = room.positions
         .map((_, i) => i + 1)
@@ -252,6 +246,62 @@ function ImpostorWord({
                 autre mot sans le savoir&nbsp;: c&apos;est l&apos;imposteur·ice.
             </p>
         </div>
+    );
+}
+
+// Everyone votes, the impostor too: not voting would give them away.
+function ImpostorVote({
+    room,
+    me,
+    players,
+    answers,
+    run,
+    busy,
+}: {
+    room: BoardRoom;
+    me: BoardPlayer;
+    players: BoardPlayer[];
+    answers: BoardAnswer[];
+    run: Run;
+    busy: boolean;
+}) {
+    const [suspect, setSuspect] = useState("");
+    const mine = answers.find((answer) => answer.player_id === me.id);
+    if (mine) {
+        const name = players.find((p) => p.id === mine.suspect)?.name;
+        return (
+            <div className="flex flex-col gap-2 rounded-2xl surface p-5">
+                <p className="font-semibold text-accent">Vote enregistré</p>
+                <p>
+                    Vous soupçonnez <strong>{name ?? "—"}</strong>.
+                </p>
+            </div>
+        );
+    }
+    const options = [
+        PLACEHOLDER_OPTION,
+        ...players
+            .filter((player) => player.id !== me.id)
+            .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+            .map((player) => ({ value: player.id, label: player.name })),
+    ];
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        void run(() => voteImpostor(room, me, suspect));
+    };
+    return (
+        <form onSubmit={onSubmit} className="flex flex-col gap-4 text-left">
+            <SelectField
+                label="Qui est l'imposteur·ice ?"
+                hint="Votez quand tout le monde a donné son mot. Le vote est définitif."
+                value={suspect}
+                options={options}
+                onChange={setSuspect}
+            />
+            <Button type="submit" pending={busy} disabled={!suspect}>
+                {busy ? "Envoi…" : "Valider mon vote"}
+            </Button>
+        </form>
     );
 }
 
@@ -575,6 +625,20 @@ function HostControls({
         closeBoardAnswers,
     );
 
+    // As soon as every phone still here has voted.
+    const allVoted =
+        room.status === "mime" &&
+        space === "impostor" &&
+        everyoneVoted(players, answers, presence.isAbsent);
+    useEffect(() => {
+        if (!allVoted) return;
+        const timer = setTimeout(
+            () => void revealImpostor(room, players, answers).catch(() => {}),
+            CLOSE_DELAY_MS,
+        );
+        return () => clearTimeout(timer);
+    }, [allVoted, room, players, answers]);
+
     // Without the board, cards start on their own: everyone already knows the game.
     // A mime waits for the host, so the person can read the scene first.
     const playerCount = players.length;
@@ -742,9 +806,22 @@ function HostControls({
                           : "Tour suivant"}
                 </Button>
             )}
-            {room.status === "mime" && (
-                <ChallengeResult room={room} run={run} busy={busy} />
-            )}
+            {room.status === "mime" &&
+                (space === "impostor" ? (
+                    <Button
+                        variant="secondary"
+                        pending={busy}
+                        onClick={() =>
+                            void run(() =>
+                                revealImpostor(room, players, answers),
+                            )
+                        }
+                    >
+                        Arrêter le vote et voir le résultat
+                    </Button>
+                ) : (
+                    <ChallengeResult room={room} run={run} busy={busy} />
+                ))}
             {room.status === "fate" && (
                 <FateControls
                     key={room.turn}
@@ -955,11 +1032,22 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 </p>
                             </div>
                         ) : space === "impostor" ? (
-                            <ImpostorWord
-                                room={room}
-                                me={me}
-                                players={players}
-                            />
+                            <>
+                                <ImpostorWord
+                                    room={room}
+                                    me={me}
+                                    players={players}
+                                />
+                                <ImpostorVote
+                                    key={room.round}
+                                    room={room}
+                                    me={me}
+                                    players={players}
+                                    answers={answers}
+                                    run={run}
+                                    busy={busy}
+                                />
+                            </>
                         ) : (
                             !myTurn && (
                                 <p className="text-xl">

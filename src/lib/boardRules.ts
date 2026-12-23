@@ -299,6 +299,36 @@ export function listMoves(room: BoardRoom, found: number): number[] {
     return moves;
 }
 
+// Imposteur: votes received by each suspect.
+export function impostorVotes(answers: BoardAnswer[]): Map<string, number> {
+    const votes = new Map<string, number>();
+    for (const { suspect } of answers)
+        if (suspect) votes.set(suspect, (votes.get(suspect) ?? 0) + 1);
+    return votes;
+}
+
+// Unmasked only with more votes than anyone else: a tie lets the impostor off.
+export function isUnmasked(answers: BoardAnswer[], impostorId: string) {
+    const votes = impostorVotes(answers);
+    const against = votes.get(impostorId) ?? 0;
+    return (
+        against > 0 &&
+        [...votes].every(([id, count]) => id === impostorId || count < against)
+    );
+}
+
+export const everyoneVoted = (
+    players: BoardPlayer[],
+    answers: BoardAnswer[],
+    isAbsent: IsAbsent,
+) =>
+    answers.length > 0 &&
+    players.every(
+        (player) =>
+            isAbsent(player.id) ||
+            answers.some((answer) => answer.player_id === player.id),
+    );
+
 // Unmasked: every other team moves a little. Not unmasked: the impostor's team moves more.
 export function impostorMoves(
     room: BoardRoom,

@@ -28,8 +28,8 @@ const RULES: Record<SingleBoardGame, { round: ReactNode; points: ReactNode }> =
             points: `${LIST_TARGET} bonnes réponses : ${best}. ${LIST_PARTIAL} ou ${LIST_TARGET - 1} : ${correct}.`,
         },
         impostor: {
-            round: "Tout le monde reçoit le même mot sur son téléphone, sauf l'imposteur·ice, qui en a un proche sans le savoir. À tour de rôle, chacun·e dit un mot qui évoque le sien, puis la table vote pour démasquer l'imposteur·ice. L'hôte·sse indique le résultat.",
-            points: `Démasqué·e : ${correct} pour chacun·e des autres. Sinon, ${best} pour l'imposteur·ice.`,
+            round: "Tout le monde reçoit le même mot sur son téléphone, sauf l'imposteur·ice, qui en a un proche sans le savoir. À tour de rôle, chacun·e dit un mot qui évoque le sien, puis chacun·e vote sur son téléphone pour démasquer l'imposteur·ice.",
+            points: `Démasqué·e (le plus de votes, sans égalité) : ${correct} pour chacun·e des autres. Sinon, ${best} pour l'imposteur·ice.`,
         },
     };
 

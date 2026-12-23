@@ -71,5 +71,7 @@ export type BoardAnswer = {
     choice: number | null;
     most: string;
     least: string;
+    // Imposteur: the player this one voted for.
+    suspect: string | null;
     created_at: string;
 };

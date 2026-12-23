@@ -35,6 +35,7 @@ import {
     commonMoves,
     currentChallenge,
     impostorOf,
+    impostorVotes,
     isSingleGame,
     quizMoves,
     currentFateCard,
@@ -215,6 +216,61 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
                 </section>
             )}
         </TvLobby>
+    );
+}
+
+// Who has voted, never for whom.
+function Voters({
+    players,
+    answers,
+}: {
+    players: BoardPlayer[];
+    answers: BoardAnswer[];
+}) {
+    return (
+        <AnswerChipList
+            label="Votes"
+            centered
+            items={players.map((player) => {
+                const done = answers.some(
+                    (answer) => answer.player_id === player.id,
+                );
+                return {
+                    id: player.id,
+                    done,
+                    label: (
+                        <>
+                            {player.name}
+                            <span className="sr-only">
+                                {done ? " : a voté" : " : n'a pas voté"}
+                            </span>
+                        </>
+                    ),
+                };
+            })}
+        />
+    );
+}
+
+// Most suspected first; only people who got votes.
+function ImpostorVotes({
+    players,
+    answers,
+}: {
+    players: BoardPlayer[];
+    answers: BoardAnswer[];
+}) {
+    const votes = [...impostorVotes(answers)].sort((a, b) => b[1] - a[1]);
+    if (!votes.length) return null;
+    return (
+        <ul className="flex flex-wrap justify-center gap-x-10 text-3xl">
+            {votes.map(([id, count]) => (
+                <li key={id}>
+                    {players.find((player) => player.id === id)?.name} :{" "}
+                    {countOf(count, "vote")}
+                </li>
+            ))}
+        </ul>
     );
 }
 
@@ -593,6 +649,9 @@ function ChallengeResult({
                 <h2 className="text-6xl font-bold text-balance">{title}</h2>
             )}
             <p className="text-5xl text-balance">{outcome}</p>
+            {space === "impostor" && (
+                <ImpostorVotes players={players} answers={answers} />
+            )}
             {winners.length > 0 ? (
                 <ul className="flex flex-wrap justify-center gap-x-10 text-4xl">
                     {winners.map(({ team, steps }) => (
@@ -723,12 +782,14 @@ function CenterPanel({
                             Chacun·e a un mot sur son téléphone, sauf
                             l&apos;imposteur qui en a un autre sans le savoir. À
                             tour de rôle, dites un mot qui évoque le vôtre, puis
-                            votez pour démasquer l&apos;imposteur·ice.
+                            votez sur votre téléphone pour démasquer
+                            l&apos;imposteur·ice.
                         </p>
+                        <Voters players={players} answers={answers} />
                         <p className="text-3xl text-ink-muted">
                             {single
-                                ? `Démasqué·e : ${correct} pour chacun·e des autres ; sinon ${best} pour l'imposteur·ice.`
-                                : `Démasqué : ${correct} pour les autres équipes ; sinon ${best} pour son équipe.`}
+                                ? `Démasqué·e avec le plus de votes, sans égalité : ${correct} pour chacun·e des autres ; sinon ${best} pour l'imposteur·ice.`
+                                : `Démasqué avec le plus de votes, sans égalité : ${correct} pour les autres équipes ; sinon ${best} pour son équipe.`}
                         </p>
                     </div>
                 );
