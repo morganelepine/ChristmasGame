@@ -24,6 +24,7 @@ import {
     neighbor,
     nextFateCard,
     nextQuestionId,
+    boardDeck,
     quizMoves,
     randomOther,
     rotateGifts,
@@ -106,6 +107,27 @@ describe("questions", () => {
             nextQuestionId(room({ round: i }), "quiz"),
         );
         expect(new Set(ids).size).toBe(QUIZ.length);
+    });
+
+    test("the board's deck puts the cards played last, kind by kind", () => {
+        const played = new Set(QUIZ.slice(0, 40).map((q) => q.id));
+        const deck = boardDeck([], played);
+        const quiz = deck.filter((id) => id.startsWith("quiz-"));
+        expect(quiz).toHaveLength(QUIZ.length);
+        expect(
+            quiz.slice(0, QUIZ.length - 40).every((id) => !played.has(id)),
+        ).toBe(true);
+        expect(deck.some((id) => id.startsWith("mime-"))).toBe(true);
+        expect(
+            boardDeck(["mime"], played).some((id) => id.startsWith("mime-")),
+        ).toBe(false);
+    });
+
+    test("on the board, cards come from the deck in order", () => {
+        const deck = boardDeck([], new Set());
+        const quiz = deck.filter((id) => id.startsWith("quiz-"));
+        expect(nextQuestionId(room({ deck, round: 0 }), "quiz")).toBe(quiz[0]);
+        expect(nextQuestionId(room({ deck, round: 3 }), "quiz")).toBe(quiz[3]);
     });
 
     test("choices are shown in a shuffled but complete order", () => {
@@ -346,7 +368,7 @@ test("the board has the planned number of spaces of each kind", () => {
         ["quiz", "common", "fate", "mime", "list", "impostor", "who"].map(
             count,
         ),
-    ).toEqual([5, 5, 5, 4, 4, 3, 3]);
+    ).toEqual([5, 5, 6, 4, 3, 3, 3]);
 });
 
 test("two spaces of the same kind are at least 5 apart, the loop included", () => {

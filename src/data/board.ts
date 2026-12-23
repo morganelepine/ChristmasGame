@@ -45,12 +45,12 @@ const SPACE_LETTERS: Record<string, CardKind> = {
     i: "impostor",
 };
 
-// 5 Culture G, 5 Esprit commun, 5 Coups du sort, 4 Mime, 4 Cite 5, 3 Imposteur and
+// 5 Culture G, 5 Esprit commun, 6 Coups du sort, 4 Mime, 3 Cite 5, 3 Imposteur and
 // 3 Qui de nous ?, spread so that two spaces of the same kind are at least 5 apart,
 // the loop included.
 export const BOARD: SpaceKind[] = [
     "start",
-    ..."fclqmiwfqmlcfqmicfwlmcfqilcwq"
+    ..."lqwfciqmflcqifmcwqficmlfqcmwf"
         .split("")
         .map((letter) => SPACE_LETTERS[letter]),
 ];
@@ -102,10 +102,6 @@ export const MIMES: ChallengeCard[] = [
     "Porter un sapin trop lourd jusqu'à la voiture",
     "Tomber à ski dans la poudreuse",
     "Écrire sa lettre au Père Noël",
-    "Découper la dinde",
-    "S'endormir sur le canapé après le repas de Noël",
-    "Enfiler un pull de Noël trop petit",
-    "Chanter dans une chorale de Noël",
 ].map((text, i) => ({ id: `mime-${i + 1}`, text }));
 
 export const LISTS: ChallengeCard[] = [
@@ -126,7 +122,6 @@ export const LISTS: ChallengeCard[] = [
     "choses rouges",
     "desserts au chocolat",
     "mots qui riment avec CADEAU",
-    "villes connues pour leur marché de Noël",
     "fromages",
     "choses qui brillent",
 ].map((theme, i) => ({
@@ -165,21 +160,16 @@ export const IMPOSTORS: ImpostorCard[] = [
     ["Traîneau", "Luge"],
     ["Lutin", "Elfe"],
     ["Patins", "Skis"],
-    ["Dinde", "Chapon"],
     ["Bûche", "Galette des rois"],
     ["Champagne", "Cidre"],
-    ["Foie gras", "Saumon fumé"],
     ["Huîtres", "Moules"],
     ["Bonnet", "Écharpe"],
     ["Marché de Noël", "Fête foraine"],
-    ["Calendrier de l'Avent", "Boîte de chocolats"],
     ["Étoile", "Ange"],
     ["Chocolat chaud", "Vin chaud"],
-    ["Pain d'épices", "Spéculoos"],
     ["Cheminée", "Radiateur"],
     ["Renne", "Élan"],
     ["Crèche", "Maison de poupée"],
-    ["Papier cadeau", "Sac cadeau"],
     ["Marrons glacés", "Pâtes de fruits"],
 ].map(([text, decoy], i) => ({ id: `impostor-${i + 1}`, text, decoy }));
 

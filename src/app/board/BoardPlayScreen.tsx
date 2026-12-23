@@ -607,10 +607,9 @@ function HostControls({
     const { played, markPlayed } = usePlayedCards();
     const singleRoom =
         room.game === "board" ? null : { ...room, game: room.game };
-    // Without the board, remembered so a later game can avoid repeats (as in the card games).
+    // Remembered so a later game can avoid repeats (as in the card games).
     const playing =
-        isSingleGame(room) &&
-        (room.status === "answering" || room.status === "mime")
+        room.status === "answering" || room.status === "mime"
             ? room.question_id
             : null;
     useEffect(() => {
@@ -701,7 +700,13 @@ function HostControls({
                     <Button
                         pending={busy}
                         onClick={() =>
-                            void run(() => startBoardGame(room, players.length))
+                            void run(() =>
+                                startBoardGame(
+                                    room,
+                                    players.length,
+                                    new Set(Object.keys(played)),
+                                ),
+                            )
                         }
                     >
                         Lancer la partie

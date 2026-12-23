@@ -22,7 +22,7 @@ import type {
     SingleBoardGame,
 } from "./boardTypes";
 import type { IsAbsent } from "./answered";
-import { shuffle } from "./random";
+import { drawDeck, shuffle } from "./random";
 import type { Answer } from "./types";
 
 // Same sequence for the same seed: every screen agrees without storing it.
@@ -57,15 +57,21 @@ export function activeSpace(room: BoardRoom) {
     return board[room.positions[room.active_team - 1] % board.length];
 }
 
-// Without the board, the host's selection is played in order.
-const nextFrom = <T extends { id: string }>(
+// Without the board, the host's selection is played in order. On the board, the deck holds
+// every card, those not played yet first; rooms started before it existed have none.
+function nextFrom<T extends { id: string }>(
     room: BoardRoom,
     items: readonly T[],
     seed: string,
-): T | undefined =>
-    isSingleGame(room)
-        ? items.find((item) => item.id === room.deck[room.round])
-        : nth(items, seed, room.round + 1);
+): T | undefined {
+    if (isSingleGame(room))
+        return items.find((item) => item.id === room.deck[room.round]);
+    const ids = new Set(items.map((item) => item.id));
+    const deck = room.deck.filter((id) => ids.has(id));
+    if (!deck.length) return nth(items, seed, room.round + 1);
+    const id = deck[room.round % deck.length];
+    return items.find((item) => item.id === id);
+}
 
 export type QuestionKind = "quiz" | "common" | "who";
 
@@ -125,6 +131,21 @@ const CHALLENGES = {
     list: LISTS,
     impostor: IMPOSTORS,
 } satisfies Record<ChallengeKind, readonly ChallengeCard[]>;
+
+// Built by the host's phone at the start: a new game, or a restart, avoids the cards it
+// already played. Coups du sort are not in it: they repeat on purpose.
+export function boardDeck(
+    excluded: readonly string[],
+    played: ReadonlySet<string>,
+): string[] {
+    const kinds = { ...QUESTIONS, ...CHALLENGES };
+    return (Object.keys(kinds) as (keyof typeof kinds)[])
+        .filter((kind) => !excluded.includes(kind))
+        .flatMap((kind) => {
+            const ids = kinds[kind].map((card) => card.id);
+            return drawDeck(ids, ids.length, played);
+        });
+}
 
 // The card type of each kind: Imposteur cards also carry the decoy word.
 type ChallengeOf<K extends ChallengeKind> = (typeof CHALLENGES)[K][number];

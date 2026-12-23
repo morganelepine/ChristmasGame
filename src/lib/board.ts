@@ -10,6 +10,7 @@ import {
 import type { Review } from "./scoring";
 import {
     activeSpace,
+    boardDeck,
     impostorOf,
     isUnmasked,
     nextFateCard,
@@ -80,22 +81,29 @@ export const setBoardSettings = (
 ) => update(room, "lobby", change);
 
 // Too few people for Imposteur: the game cannot start, and the board leaves its spaces out.
-export async function startBoardGame(room: BoardRoom, playerCount: number) {
+// played: cards already played on the host's phone, put last in the board's deck.
+export async function startBoardGame(
+    room: BoardRoom,
+    playerCount: number,
+    played: ReadonlySet<string>,
+) {
+    let excluded = room.excluded_kinds;
     if (playerCount < IMPOSTOR_MIN_PLAYERS) {
         const message = `Imposteur se joue à ${IMPOSTOR_MIN_PLAYERS} ou plus.`;
         if (room.game === "impostor") throw new GameError(message);
-        if (
-            room.game === "board" &&
-            !room.excluded_kinds.includes("impostor")
-        ) {
-            const excluded = [...room.excluded_kinds, "impostor" as const];
+        if (room.game === "board" && !excluded.includes("impostor")) {
+            excluded = [...excluded, "impostor"];
             if (excluded.length === CARD_KINDS.length)
                 throw new GameError(
                     `${message} Cochez un autre type de cartes.`,
                 );
-            await setBoardSettings(room, { excluded_kinds: excluded });
         }
     }
+    if (room.game === "board")
+        await update(room, "lobby", {
+            excluded_kinds: excluded,
+            deck: boardDeck(excluded, played),
+        });
     await rpc("board_start_game", {
         p_room_id: room.id,
         p_rounds: room.rounds,
