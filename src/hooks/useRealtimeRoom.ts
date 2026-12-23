@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { ensureUserId, getSupabase } from "@/lib/supabase";
 
 const SUBSCRIPTION_WARMUP_MS = 2000;
+// One action (scoring a round, starting a card) fires an event per written row:
+// waiting this long turns a burst into a single refetch per device.
+const COALESCE_MS = 100;
 
 export type RealtimeRoomState<Room, Player, Answer> =
     | { status: "loading" }
@@ -54,7 +57,9 @@ export function useRealtimeRoom<Room extends RoomRow, Player, Answer>(
     useEffect(() => {
         const supabase = getSupabase();
         let cancelled = false;
-        let latestRequest = 0;
+        let refreshing = false;
+        let dirty = false;
+        let coalesceTimer: ReturnType<typeof setTimeout> | undefined;
         let channel: ReturnType<typeof supabase.channel> | null = null;
         let warmupTimer: ReturnType<typeof setTimeout> | undefined;
         let userId: string | null = null;
@@ -75,14 +80,12 @@ export function useRealtimeRoom<Room extends RoomRow, Player, Answer>(
         }
 
         async function refresh(id: string): Promise<Room | null> {
-            const request = ++latestRequest;
-            const stale = () => cancelled || request !== latestRequest;
             const roomResult = await supabase
                 .from(source.rooms)
                 .select("*")
                 .eq("code", code)
                 .maybeSingle();
-            if (stale()) return null;
+            if (cancelled) return null;
             if (roomResult.error || !roomResult.data) {
                 setState(
                     roomResult.error
@@ -104,7 +107,7 @@ export function useRealtimeRoom<Room extends RoomRow, Player, Answer>(
                     .eq("room_id", room.id)
                     .eq("round", room.round),
             ]);
-            if (stale()) return room;
+            if (cancelled) return room;
             const error = playersResult.error ?? answersResult.error;
             setState(
                 error
@@ -120,8 +123,26 @@ export function useRealtimeRoom<Room extends RoomRow, Player, Answer>(
             return room;
         }
 
+        // Refreshes run one at a time; changes seen meanwhile trigger one more afterwards.
+        async function refreshNow() {
+            coalesceTimer = undefined;
+            if (!userId) return;
+            if (refreshing) {
+                dirty = true;
+                return;
+            }
+            refreshing = true;
+            try {
+                do {
+                    dirty = false;
+                    await refresh(userId);
+                } while (dirty && !cancelled);
+            } finally {
+                refreshing = false;
+            }
+        }
         const onChange = () => {
-            if (userId) void refresh(userId);
+            coalesceTimer ??= setTimeout(refreshNow, COALESCE_MS);
         };
         const onVisible = () => {
             if (document.visibilityState === "visible") onChange();
@@ -170,6 +191,7 @@ export function useRealtimeRoom<Room extends RoomRow, Player, Answer>(
         return () => {
             cancelled = true;
             clearTimeout(warmupTimer);
+            clearTimeout(coalesceTimer);
             document.removeEventListener("visibilitychange", onVisible);
             if (channel) void supabase.removeChannel(channel);
         };
