@@ -68,6 +68,13 @@ async function shot(page, name, from) {
 
 const button = (page, name) => page.getByRole("button", { name });
 
+// A name among the choices of a question (ChoiceField).
+const pick = (page, question, name) =>
+    page
+        .getByRole("group", { name: question })
+        .getByText(name, { exact: true })
+        .click();
+
 // The first name creates the room from the game's home page on their phone and sets it
 // up; the others join in this order (their turns at Mime and Cite 5).
 // prepare: run on the host's phone before creating, setUp: on the settings form.
@@ -209,12 +216,8 @@ async function who() {
     await answerAll(
         WHO_VOTES,
         async (phone, [most, least]) => {
-            await phone
-                .getByLabel("Le ou la plus susceptible")
-                .selectOption(most);
-            await phone
-                .getByLabel("Le ou la moins susceptible")
-                .selectOption(least);
+            await pick(phone, "Le ou la plus susceptible", most);
+            await pick(phone, "Le ou la moins susceptible", least);
         },
         { form: "phone-who", answered: "phone-answered-who" },
     );
@@ -307,9 +310,7 @@ async function list() {
 async function voteAll(suspectOf) {
     for (const name of NAMES) {
         const phone = phones[name];
-        await phone
-            .getByLabel("Qui est l'imposteur·ice ?")
-            .selectOption({ label: suspectOf(name) });
+        await pick(phone, "Qui est l'imposteur·ice ?", suspectOf(name));
         await button(phone, "Valider mon vote").click();
     }
 }

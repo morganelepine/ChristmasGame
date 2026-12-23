@@ -8,11 +8,7 @@ import { EndGameButton } from "@/components/EndGameButton";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { GameOver } from "@/components/GameOver";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
-import {
-    PLACEHOLDER_OPTION,
-    SelectField,
-    nameOptions,
-} from "@/components/SelectField";
+import { ChoiceField, nameOptions } from "@/components/ChoiceField";
 import { JoinNameForm } from "@/components/JoinNameForm";
 import { LockedAnswers } from "@/components/LockedAnswers";
 import { TextField } from "@/components/TextField";
@@ -31,6 +27,7 @@ import { CLOSE_DELAY_MS, useAutoClose } from "@/hooks/useAutoClose";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
 import { usePlayedCards } from "@/hooks/usePlayedCards";
 import { useRememberGame } from "@/hooks/useLastGame";
+import { useScrollToTop } from "@/hooks/useScrollToTop";
 import { usePresence, type Presence } from "@/hooks/usePresence";
 import { myPlayer } from "@/hooks/useRealtimeRoom";
 import { GiveHostRole } from "@/components/HostCandidates";
@@ -168,6 +165,7 @@ function SingleGameResults({
                 players={scored}
                 roundPoints={roundPoints}
                 highlightId={me.id}
+                title="Classement"
             />
         </>
     );
@@ -337,20 +335,17 @@ function ImpostorVote({
             </div>
         );
     }
-    const options = [
-        PLACEHOLDER_OPTION,
-        ...players
-            .filter((player) => player.id !== me.id)
-            .sort((a, b) => a.name.localeCompare(b.name, "fr"))
-            .map((player) => ({ value: player.id, label: player.name })),
-    ];
+    const options = players
+        .filter((player) => player.id !== me.id)
+        .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+        .map((player) => ({ value: player.id, label: player.name }));
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
         void run(() => voteImpostor(room, me, suspect));
     };
     return (
-        <form onSubmit={onSubmit} className="flex flex-col gap-4 text-left">
-            <SelectField
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            <ChoiceField
                 label="Qui est l'imposteur·ice ?"
                 hint="Votez quand tout le monde a donné son mot. Le vote est définitif."
                 value={suspect}
@@ -605,18 +600,15 @@ function WhoForm({
                     answer={ours}
                 />
             ) : (
-                <form
-                    onSubmit={onSubmit}
-                    className="flex flex-col gap-4 text-left"
-                >
-                    <SelectField
+                <form onSubmit={onSubmit} className="flex flex-col gap-4">
+                    <ChoiceField
                         label={labels.most.title}
                         hint={labels.most.hint}
                         value={most}
                         options={options}
                         onChange={setMost}
                     />
-                    <SelectField
+                    <ChoiceField
                         label={labels.least.title}
                         hint={labels.least.hint}
                         value={least}
@@ -905,6 +897,11 @@ export function BoardPlayScreen({ code }: { code: string }) {
     );
     // The last seconds tick; the phone's volume turns it down.
     useEffect(unlockAudioOnFirstGesture, []);
+    useScrollToTop(
+        state.status === "ready"
+            ? `${state.room.status}:${state.room.turn}`
+            : null,
+    );
     useRememberGame(
         state.status === "ready" ? state.room.game : "board",
         "play",

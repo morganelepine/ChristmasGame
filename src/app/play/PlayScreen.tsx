@@ -21,6 +21,7 @@ import { usePlayedCards } from "@/hooks/usePlayedCards";
 import { usePresence } from "@/hooks/usePresence";
 import { myPlayer } from "@/hooks/useRealtimeRoom";
 import { useRoom } from "@/hooks/useRoom";
+import { useScrollToTop } from "@/hooks/useScrollToTop";
 import { useServerOffset } from "@/hooks/useServerClock";
 import { countOf } from "@/lib/format";
 import { unlockAudioOnFirstGesture } from "@/lib/sound";
@@ -125,6 +126,11 @@ export function PlayScreen({ code }: { code: string }) {
     // The last seconds tick; the phone's volume turns it down.
     useEffect(unlockAudioOnFirstGesture, []);
     useAutoReveal(state, offset, isHost, presence);
+    useScrollToTop(
+        state.status === "ready"
+            ? `${state.room.status}:${state.room.round}`
+            : null,
+    );
     useRememberGame(
         state.status === "ready" ? state.room.game : "common",
         "play",
@@ -279,6 +285,7 @@ export function PlayScreen({ code }: { code: string }) {
                             roundPoints={roundPoints}
                             highlightId={me.id}
                             revealDelayMs={revealDurationMs(result)}
+                            title="Classement"
                         />
                     )}
 

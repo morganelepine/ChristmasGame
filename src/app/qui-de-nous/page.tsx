@@ -17,7 +17,7 @@ export default function WhoGamePage() {
             screens={[
                 {
                     src: phoneWho,
-                    alt: "Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible de « Pleurer devant un film de Noël », ici Arthur et Kiwi.",
+                    alt: "Sur un téléphone : deux séries de prénoms pour choisir le plus et le moins susceptible de « Pleurer devant un film de Noël », ici Arthur et Kiwi.",
                 },
                 {
                     src: phoneRevealWho,

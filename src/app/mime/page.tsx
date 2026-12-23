@@ -18,7 +18,7 @@ export default function MimePage() {
             screens={[
                 {
                     src: mimePhone,
-                    alt: "Sur le téléphone de Kiwi : la scène à mimer, « Ouvrir une huître pour la première fois », le temps restant et les boutons pour indiquer qui a trouvé.",
+                    alt: "Sur le téléphone de Kiwi : la scène à mimer, « La construction d'un bonhomme de neige », le temps restant et les boutons pour indiquer qui a trouvé.",
                 },
                 {
                     src: mimePhoneReveal,

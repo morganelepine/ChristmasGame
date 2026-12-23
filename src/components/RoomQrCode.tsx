@@ -4,15 +4,23 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { roomPath, type Game } from "@/lib/games";
 
+const SIZES = {
+    tv: { image: "w-80", caption: "text-xl" },
+    // Leaves room for the players above it.
+    phone: { image: "w-56", caption: "text-sm" },
+} as const;
+
 // forHost: shown before the host has joined, without the URL so guests can't join first.
 export function RoomQrCode({
     game,
     code,
     forHost = false,
+    size = "tv",
 }: {
     game: Game;
     code: string;
     forHost?: boolean;
+    size?: keyof typeof SIZES;
 }) {
     const [qr, setQr] = useState<{ url: string; image: string } | null>(null);
 
@@ -30,7 +38,7 @@ export function RoomQrCode({
     if (!qr)
         return (
             <div
-                className="aspect-square w-80 max-w-full rounded-2xl bg-ink/10"
+                className={`aspect-square ${SIZES[size].image} max-w-full rounded-2xl bg-ink/10`}
                 aria-hidden
             />
         );
@@ -46,10 +54,10 @@ export function RoomQrCode({
                 }
                 width={320}
                 height={320}
-                className="h-auto max-w-full rounded-2xl"
+                className={`h-auto ${SIZES[size].image} max-w-full rounded-2xl`}
             />
             {!forHost && (
-                <figcaption className="text-xl text-ink-muted">
+                <figcaption className={`${SIZES[size].caption} text-ink-muted`}>
                     {qr.url.replace(/^https?:\/\//, "")}
                 </figcaption>
             )}

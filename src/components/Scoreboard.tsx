@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { plural } from "@/lib/format";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { Player } from "@/lib/types";
@@ -85,6 +85,8 @@ type Props = {
     highlightId?: string | null;
     // When set, the ranking is first shown without the round's points, which are added after this delay.
     revealDelayMs?: number;
+    // Under a card's results, so the ranking does not read as more answers.
+    title?: string;
 };
 
 export function Scoreboard({
@@ -92,7 +94,9 @@ export function Scoreboard({
     roundPoints = {},
     highlightId,
     revealDelayMs,
+    title,
 }: Props) {
+    const titleId = useId();
     const [pointsAdded, setPointsAdded] = useState(revealDelayMs === undefined);
     const rowRef = useReorderAnimation();
 
@@ -104,8 +108,11 @@ export function Scoreboard({
 
     const ranked = rankPlayers(players, pointsAdded ? roundPoints : {});
 
-    return (
-        <ol className="flex flex-col gap-2 text-lg">
+    const list = (
+        <ol
+            aria-labelledby={title ? titleId : undefined}
+            className="flex flex-col gap-2 text-lg"
+        >
             {ranked.map((player) => {
                 const gained = pointsAdded ? roundPoints[player.id] : 0;
                 return (
@@ -131,5 +138,14 @@ export function Scoreboard({
                 );
             })}
         </ol>
+    );
+    if (!title) return list;
+    return (
+        <section className="flex flex-col gap-4 border-t border-ink/15 pt-6">
+            <h2 id={titleId} className="text-2xl">
+                {title}
+            </h2>
+            {list}
+        </section>
     );
 }

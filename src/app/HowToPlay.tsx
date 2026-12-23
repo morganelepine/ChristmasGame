@@ -231,7 +231,7 @@ function WhoPoints() {
                 </div>
                 <ZoomableImage
                     src={phoneWho}
-                    alt="Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible, ici Arthur et Kiwi."
+                    alt="Sur un téléphone : deux séries de prénoms pour choisir le plus et le moins susceptible, ici Arthur et Kiwi."
                     sizes="192px"
                     className="w-48 shrink-0 self-center sm:self-start"
                     imageClassName={PHONE_CROP}

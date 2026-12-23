@@ -19,11 +19,11 @@ export default function ImpostorPage() {
             screens={[
                 {
                     src: impostorPhone,
-                    alt: "Sur le téléphone de Roxane : son mot secret, « Guirlande », la liste pour voter contre l'imposteur·ice et les six personnes de la partie.",
+                    alt: "Sur le téléphone de Roxane : son mot secret, « Bonnet », les prénoms pour voter contre l'imposteur·ice et les six personnes de la partie.",
                 },
                 {
                     src: impostorPhoneReveal,
-                    alt: "Sur le téléphone de Kiwi, les résultats : « Guirlande » contre « Boule » ; Kiwi était l'imposteur·ice et s'en sort avec 2 points, car Morgane a reçu le plus de votes.",
+                    alt: "Sur le téléphone de Kiwi, les résultats : « Bonnet » contre « Écharpe » ; Kiwi était l'imposteur·ice et s'en sort avec 2 points, car Morgane a reçu le plus de votes.",
                 },
             ]}
         />

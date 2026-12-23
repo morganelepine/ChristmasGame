@@ -19,7 +19,7 @@ export default function ListPage() {
             screens={[
                 {
                     src: listPhone,
-                    alt: "Sur le téléphone de Kiwi : le défi « Cite 5 desserts au chocolat », le temps restant et les boutons pour compter les bonnes réponses.",
+                    alt: "Sur le téléphone de Kiwi : le défi « Cite 5 sports d'hiver », le temps restant et les boutons pour compter les bonnes réponses.",
                 },
                 {
                     src: listPhoneReveal,

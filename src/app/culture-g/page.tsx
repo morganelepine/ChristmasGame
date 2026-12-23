@@ -19,11 +19,11 @@ export default function CultureGPage() {
             screens={[
                 {
                     src: quizPhone,
-                    alt: "Sur le téléphone de Roxane : la question « Combien d'esprits des Noëls rendent visite à Scrooge ? », le temps restant et quatre réponses au choix.",
+                    alt: "Sur le téléphone de Roxane : la question « Quel saint, fêté le 6 décembre, est l'ancêtre du Père Noël ? », le temps restant et quatre réponses au choix.",
                 },
                 {
                     src: quizPhoneReveal,
-                    alt: "Sur un téléphone, les résultats : la bonne réponse, 3, choisie d'abord par Kiwi (+2) puis par Morgane et Arthur (+1) ; Kiwi mène le classement.",
+                    alt: "Sur un téléphone, les résultats : la bonne réponse, Saint Nicolas, choisie d'abord par Kiwi (+2) puis par Morgane et Arthur (+1) ; Kiwi mène le classement.",
                 },
             ]}
         />

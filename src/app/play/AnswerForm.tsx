@@ -12,7 +12,7 @@ import { CardPrompt } from "@/components/CardPrompt";
 import { Countdown } from "@/components/Countdown";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { LockedAnswers } from "@/components/LockedAnswers";
-import { nameOptions, SelectField } from "@/components/SelectField";
+import { ChoiceField, nameOptions } from "@/components/ChoiceField";
 import { TextField } from "@/components/TextField";
 import { COLUMN_LABELS, currentCardType } from "@/data/cards";
 import { useAction } from "@/hooks/useAction";
@@ -99,14 +99,14 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                 <form onSubmit={onSubmit} className="flex flex-col gap-4">
                     {type === "who" ? (
                         <>
-                            <SelectField
+                            <ChoiceField
                                 label={labels.most.title}
                                 hint={labels.most.hint}
                                 value={most}
                                 options={nameOptions(players)}
                                 onChange={setMost}
                             />
-                            <SelectField
+                            <ChoiceField
                                 label={labels.least.title}
                                 hint={labels.least.hint}
                                 value={least}

@@ -29,7 +29,6 @@ export function PhoneLobby({
                     {code}
                 </strong>
             </h2>
-            <RoomQrCode game={game} code={code} />
             <p className="text-ink-muted">{connectedLabel(players.length)}</p>
             <PlayerChips
                 players={players}
@@ -38,6 +37,7 @@ export function PhoneLobby({
                 size="phone"
                 centered
             />
+            <RoomQrCode game={game} code={code} size="phone" />
         </section>
     );
 }
