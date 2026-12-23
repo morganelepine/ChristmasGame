@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SingleGamePage } from "../SingleGamePage";
 import impostorPhone from "../screenshots/impostor-phone.webp";
-import impostorTvReveal from "../screenshots/impostor-tv-reveal.webp";
+import impostorPhoneReveal from "../screenshots/impostor-phone-reveal.webp";
 
 const TAGLINE =
     "Tout le monde a le même mot, sauf une personne : à vous de la démasquer.";
@@ -16,13 +16,16 @@ export default function ImpostorPage() {
         <SingleGamePage
             game="impostor"
             tagline={TAGLINE}
-            screens={{
-                tv: impostorTvReveal,
-                tvAlt: "Sur la TV : « Chocolat chaud » contre « Vin chaud », Kiwi était l'imposteur et s'en sort : Morgane a reçu 5 votes, Roxane 1. Kiwi gagne 2 points et mène le classement.",
-                phone: impostorPhone,
-                phoneAlt:
-                    "Sur le téléphone de Roxane : son mot secret, « Chocolat chaud », et la liste pour voter contre l'imposteur·ice.",
-            }}
+            screens={[
+                {
+                    src: impostorPhone,
+                    alt: "Sur le téléphone de Roxane : son mot secret, « Guirlande », la liste pour voter contre l'imposteur·ice et les six personnes de la partie.",
+                },
+                {
+                    src: impostorPhoneReveal,
+                    alt: "Sur le téléphone de Kiwi, les résultats : « Guirlande » contre « Boule » ; Kiwi était l'imposteur·ice et s'en sort avec 2 points, car Morgane a reçu le plus de votes.",
+                },
+            ]}
         />
     );
 }

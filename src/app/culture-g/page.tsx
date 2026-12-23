@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SingleGamePage } from "../SingleGamePage";
 import quizPhone from "../screenshots/quiz-phone.webp";
-import quizTvReveal from "../screenshots/quiz-tv-reveal.webp";
+import quizPhoneReveal from "../screenshots/quiz-phone-reveal.webp";
 
 const TAGLINE =
     "Le quiz de Noël où la bonne réponse la plus rapide rapporte le plus.";
@@ -16,13 +16,16 @@ export default function CultureGPage() {
         <SingleGamePage
             game="quiz"
             tagline={TAGLINE}
-            screens={{
-                tv: quizTvReveal,
-                tvAlt: "Sur la TV : la réponse « Du poulet frit » à « Que mange-t-on traditionnellement à Noël au Japon ? », trouvée en premier par Kiwi (+2 points) puis par Morgane et Arthur (+1 point), avec le classement.",
-                phone: quizPhone,
-                phoneAlt:
-                    "Sur le téléphone de Roxane : la question et ses quatre choix, avec le temps restant.",
-            }}
+            screens={[
+                {
+                    src: quizPhone,
+                    alt: "Sur le téléphone de Roxane : la question « Combien d'esprits des Noëls rendent visite à Scrooge ? », le temps restant et quatre réponses au choix.",
+                },
+                {
+                    src: quizPhoneReveal,
+                    alt: "Sur un téléphone, les résultats : la bonne réponse, 3, choisie d'abord par Kiwi (+2) puis par Morgane et Arthur (+1) ; Kiwi mène le classement.",
+                },
+            ]}
         />
     );
 }

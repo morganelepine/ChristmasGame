@@ -1,19 +1,11 @@
-import type { StaticImageData } from "next/image";
 import { TextLink } from "@/components/TextLink";
 import { SPACE_LABELS } from "@/data/board";
 import { isCardGame, type SingleGame } from "@/lib/games";
 import { HowToPlay } from "./HowToPlay";
 import { PlayLink } from "./PlayLink";
-import { ScreenPair } from "./ScreenPair";
+import { PhonePair, type PhoneShot } from "./ScreenPair";
 import { SetupList } from "./SetupList";
 import { SingleGameRules } from "./SingleGameRules";
-
-export type Screens = {
-    tv: StaticImageData;
-    tvAlt: string;
-    phone: StaticImageData;
-    phoneAlt: string;
-};
 
 // Rules page of a game played alone, without the board.
 export function SingleGamePage({
@@ -23,7 +15,8 @@ export function SingleGamePage({
 }: {
     game: SingleGame;
     tagline: string;
-    screens: Screens;
+    // Playing, then the results.
+    screens: [PhoneShot, PhoneShot];
 }) {
     return (
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-6 pt-16 pb-12 md:gap-24 md:px-10 md:py-20">
@@ -44,7 +37,7 @@ export function SingleGamePage({
                             }
                         />
                     </div>
-                    <ScreenPair {...screens} eager />
+                    <PhonePair shots={screens} eager />
                 </div>
             </div>
             {isCardGame(game) ? (

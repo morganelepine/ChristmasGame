@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SingleGamePage } from "../SingleGamePage";
 import mimePhone from "../screenshots/mime-phone.webp";
-import mimeTv from "../screenshots/mime-tv.webp";
+import mimePhoneReveal from "../screenshots/mime-phone-reveal.webp";
 
 const TAGLINE = "Faites deviner des scènes de Noël sans dire un mot.";
 
@@ -15,13 +15,16 @@ export default function MimePage() {
         <SingleGamePage
             game="mime"
             tagline={TAGLINE}
-            screens={{
-                tv: mimeTv,
-                tvAlt: "Sur la TV : Kiwi mime, avec le temps restant, le barème et le classement.",
-                phone: mimePhone,
-                phoneAlt:
-                    "Sur le téléphone de Kiwi : la scène à mimer, « Porter un sapin trop lourd jusqu'à la voiture », et les boutons pour indiquer qui a trouvé.",
-            }}
+            screens={[
+                {
+                    src: mimePhone,
+                    alt: "Sur le téléphone de Kiwi : la scène à mimer, « Ouvrir une huître pour la première fois », le temps restant et les boutons pour indiquer qui a trouvé.",
+                },
+                {
+                    src: mimePhoneReveal,
+                    alt: "Sur le téléphone de Roxane, les résultats : trouvé par Roxane, +2 points pour Kiwi qui mimait et +1 pour elle, puis le classement.",
+                },
+            ]}
         />
     );
 }

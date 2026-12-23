@@ -47,6 +47,18 @@ async function shot(page, name, from) {
             element.scrollIntoView({ block: "start" });
             window.scrollBy(0, -16);
         });
+    // Not mid-bounce: a chip that just turned yellow is still scaling.
+    await page.evaluate(() =>
+        Promise.all(
+            document
+                .getAnimations()
+                .filter(
+                    (animation) =>
+                        animation.effect?.getTiming().iterations !== Infinity,
+                )
+                .map((animation) => animation.finished),
+        ),
+    );
     const png = await page.screenshot();
     await sharp(png)
         .webp({ quality: 80 })
@@ -130,7 +142,11 @@ async function answerAll(answers, fill, shots) {
         await phone
             .getByText("Réponses verrouillées", { exact: true })
             .waitFor();
-        if (i === 3) await shot(phones[first], shots.answered);
+        if (i === 3) {
+            // Realtime reaches the first phone a moment later.
+            await phones[first].getByText("(4/6)", { exact: false }).waitFor();
+            await shot(phones[first], shots.answered);
+        }
     }
 }
 
@@ -243,7 +259,7 @@ async function quiz() {
     const host = await boardGame("culture-g");
     await button(host, /^A\. /).waitFor();
     await shot(phones.Roxane, "quiz-phone");
-    const right = quizAnswer(await host.locator("h1").innerText());
+    const right = quizAnswer(await host.locator("h1:visible").innerText());
     const rightChoice = (page) =>
         button(page, new RegExp(`^[A-D]\\. ${escape(right)}$`)).click();
     const wrongChoice = (page) =>
@@ -271,7 +287,6 @@ async function mime() {
     await button(host, "Lancer le chrono").click();
     await phones.Roxane.getByText(/Devinez à voix haute/).waitFor();
     await shot(host, "mime-phone");
-    await shot(phones.Roxane, "mime-guess-phone");
     await host.getByRole("button", { name: "Roxane", exact: true }).click();
     await phones.Roxane.getByText(/Trouvé par/).waitFor();
     await boardReveal(phones.Roxane, "mime-phone-reveal");
@@ -307,7 +322,7 @@ async function impostor() {
         const words = {};
         for (const name of NAMES) {
             await phones[name].getByText("Votre mot :").waitFor();
-            words[name] = await phones[name].locator("h1").innerText();
+            words[name] = await phones[name].locator("h1:visible").innerText();
         }
         const kiwiAlone = NAMES.every(
             (name) => name === "Kiwi" || words[name] !== words.Kiwi,

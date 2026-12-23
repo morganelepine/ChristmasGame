@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SingleGamePage } from "../SingleGamePage";
 import phoneWho from "../screenshots/phone-who.webp";
-import tvQuestionWho from "../screenshots/tv-question-who.webp";
+import phoneRevealWho from "../screenshots/phone-reveal-who.webp";
 
 export const metadata: Metadata = {
     title: "Qui de nous ? ~ Les Esprits de Noël",
@@ -14,13 +14,16 @@ export default function WhoGamePage() {
         <SingleGamePage
             game="who"
             tagline="Le jeu de cartes où il faut désigner qui, parmi vous, serait le ou la plus susceptible de faire ça."
-            screens={{
-                tv: tvQuestionWho,
-                tvAlt: "Sur la TV : la carte « Pleurer devant un film de Noël », le temps restant et les quatre personnes sur six qui ont déjà répondu.",
-                phone: phoneWho,
-                phoneAlt:
-                    "Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible, ici Arthur et Kiwi.",
-            }}
+            screens={[
+                {
+                    src: phoneWho,
+                    alt: "Sur un téléphone : deux listes pour choisir le prénom le plus et le moins susceptible de « Pleurer devant un film de Noël », ici Arthur et Kiwi.",
+                },
+                {
+                    src: phoneRevealWho,
+                    alt: "Sur un téléphone, les résultats : Arthur est le plus désigné comme le plus susceptible et Kiwi comme le moins susceptible, avec les points de chaque vote ; Kiwi mène le classement.",
+                },
+            ]}
         />
     );
 }
