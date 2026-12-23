@@ -22,7 +22,7 @@ import {
     REWARDS,
     SPACE_LABELS,
     TEAMS,
-    type CardKind,
+    type GameKind,
 } from "@/data/board";
 import { COLUMN_LABELS, HOST_REVIEWING } from "@/data/cards";
 import { useAction, type Run } from "@/hooks/useAction";
@@ -38,6 +38,7 @@ import { useServerOffset } from "@/hooks/useServerClock";
 import {
     chooseTeam,
     closeBoardAnswers,
+    advancePawns,
     drawCard,
     endBoardGame,
     joinBoardRoom,
@@ -56,6 +57,7 @@ import {
 import {
     activeSpace,
     addMoves,
+    landsOnFate,
     cardIdsOf,
     choiceOrder,
     currentCommonCard,
@@ -120,7 +122,7 @@ function MyMoves({ room, steps }: { room: BoardRoom; steps: number }) {
 }
 
 // The mime team already sees its scene: only the timer is left to start.
-const drawLabel = (space: CardKind) =>
+const drawLabel = (space: GameKind) =>
     space === "mime" ? "Lancer le chrono" : "Tirer la carte";
 
 // Only the miming team's phones show the scene to act out.
@@ -640,21 +642,22 @@ function HostControls({
 
     // Without the board, cards start on their own: everyone already knows the game.
     // A mime waits for the host, so the person can read the scene first.
-    const playerCount = players.length;
     useEffect(() => {
         if (room.status !== "landed" || room.game === "board") return;
         const { game } = room;
         if (game === "mime") return;
         const timer = setTimeout(
-            () => void run(() => drawCard(room, game, playerCount)),
+            () => void run(() => drawCard(room, game)),
             QUESTION_DELAY_MS,
         );
         return () => clearTimeout(timer);
-    }, [room, run, playerCount]);
+    }, [room, run]);
 
     const moves =
         room.status === "reveal" ? roundMoves(room, answers, players) : [];
     const anyMove = moves.some((steps) => steps > 0);
+    const positions = addMoves(room.positions, moves);
+    const toFate = !singleRoom && landsOnFate(room, positions);
 
     return (
         <section className="flex flex-col gap-3 border-t border-ink/15 pt-5">
@@ -724,44 +727,32 @@ function HostControls({
                 </Button>
             )}
             {room.status === "landed" &&
-                (singleRoom ? (
-                    space === "mime" && (
-                        <Button
-                            pending={busy}
-                            onClick={() =>
-                                void run(() =>
-                                    drawCard(room, space, players.length),
-                                )
-                            }
-                        >
-                            {drawLabel(space)}
-                        </Button>
-                    )
-                ) : space === "start" ? (
-                    <Button
-                        pending={busy}
-                        onClick={() => void run(() => nextTurn(room))}
-                    >
-                        Tour suivant
-                    </Button>
-                ) : (
-                    // The team draws its own card; the host can do it for them.
-                    space &&
-                    !myTurn && (
-                        <Button
-                            variant="secondary"
-                            pending={busy}
-                            onClick={() =>
-                                void run(() =>
-                                    drawCard(room, space, players.length),
-                                )
-                            }
-                        >
-                            {drawLabel(space)} pour{" "}
-                            <TeamName team={room.active_team ?? 1} />
-                        </Button>
-                    )
-                ))}
+                (singleRoom
+                    ? space === "mime" && (
+                          <Button
+                              pending={busy}
+                              onClick={() =>
+                                  void run(() => drawCard(room, space))
+                              }
+                          >
+                              {drawLabel(space)}
+                          </Button>
+                      )
+                    : // The team draws its own card; the host can do it for them.
+                      space &&
+                      space !== "fate" &&
+                      !myTurn && (
+                          <Button
+                              variant="secondary"
+                              pending={busy}
+                              onClick={() =>
+                                  void run(() => drawCard(room, space))
+                              }
+                          >
+                              {drawLabel(space)} pour{" "}
+                              <TeamName team={room.active_team ?? 1} />
+                          </Button>
+                      ))}
             {room.status === "answering" && (
                 <Button
                     variant="secondary"
@@ -793,12 +784,9 @@ function HostControls({
                     pending={busy}
                     onClick={() =>
                         void run(() =>
-                            nextTurn(
-                                room,
-                                anyMove
-                                    ? addMoves(room.positions, moves)
-                                    : null,
-                            ),
+                            singleRoom || !anyMove
+                                ? nextTurn(room, anyMove ? positions : null)
+                                : advancePawns(room, positions, players.length),
                         )
                     }
                 >
@@ -806,9 +794,11 @@ function HostControls({
                         ? room.round < room.deck.length
                             ? "Carte suivante"
                             : "Voir le classement final"
-                        : anyMove
-                          ? "Avancer les pions et passer au tour suivant"
-                          : "Tour suivant"}
+                        : toFate
+                          ? "Avancer les pions"
+                          : anyMove
+                            ? "Avancer les pions et passer au tour suivant"
+                            : "Tour suivant"}
                 </Button>
             )}
             {room.status === "mime" &&
@@ -998,9 +988,8 @@ export function BoardPlayScreen({ code }: { code: string }) {
                 )}
                 {room.status === "landed" && room.die && (
                     <p className="text-xl">
-                        <TeamName team={activeTeam} /> fait {room.die}
+                        <TeamName team={activeTeam} /> fait {room.die}&nbsp;:
                         <br />
-                        et tombe sur{" "}
                         <strong>{space ? SPACE_LABELS[space] : ""}</strong>
                     </p>
                 )}
@@ -1072,14 +1061,12 @@ export function BoardPlayScreen({ code }: { code: string }) {
                 {room.status === "landed" &&
                     !isSingleGame(room) &&
                     space &&
-                    space !== "start" &&
+                    space !== "fate" &&
                     myTurn && (
                         <Button
                             pending={busy}
                             onClick={() =>
-                                void run(() =>
-                                    drawCard(room, space, players.length),
-                                )
+                                void run(() => drawCard(room, space))
                             }
                         >
                             {drawLabel(space)}

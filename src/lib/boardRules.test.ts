@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
     BOARD,
-    boardWithout,
-    CARD_KINDS,
+    GAME_KINDS,
+    kindOfDie,
+    trackOf,
     FATE_CARDS,
     PAWN_FATE_CARDS,
     QUIZ,
@@ -29,14 +30,17 @@ import {
     randomOther,
     rotateGifts,
     swapGifts,
-    swapTeams,
+    landsOnFate,
     teamRanking,
     whoMoves,
     activeSpace,
     cardIdsOf,
     nextChallenge,
+    nextGame,
+    faceOf,
 } from "./boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "./boardTypes";
+import type { CardKind } from "@/data/board";
 
 const room = (changes: Partial<BoardRoom> = {}): BoardRoom => ({
     id: "room-1",
@@ -162,17 +166,17 @@ describe("single games, without the board", () => {
     });
 });
 
-test("the roll-again card keeps the id the server checks (migration 018)", () => {
+test("the roll-again card keeps the id the server checks (migration 027)", () => {
     expect(
         FATE_CARDS.find((card) => card.effect.kind === "rollAgain")?.id,
-    ).toBe("fate-14");
+    ).toBe("fate-13");
 });
 
 describe("nextFateCard", () => {
     const drawn = (gifts: boolean, playerCount = 4) =>
         FATE_CARDS.map(
             (_, i) =>
-                nextFateCard(room({ gifts, turn: i + 1 }), playerCount).id,
+                nextFateCard(room({ gifts, round: i + 1 }), playerCount).id,
         );
 
     test("without gifts, only cards that move pawns are drawn", () => {
@@ -287,10 +291,6 @@ describe("pawns", () => {
         expect(moveTeam([2, 10], 1, -3)).toEqual([0, 10]);
     });
 
-    test("two teams swap places", () => {
-        expect(swapTeams([4, 10, 7], 1, 3)).toEqual([7, 10, 4]);
-    });
-
     test("equal distances share a rank", () => {
         expect(teamRanking(room({ positions: [5, 9, 5] }))).toEqual([
             { team: 2, position: 9, rank: 1 },
@@ -362,52 +362,103 @@ describe("mimeMoves", () => {
     });
 });
 
-test("the board has the planned number of spaces of each kind", () => {
-    const count = (kind: string) => BOARD.filter((k) => k === kind).length;
-    expect(
-        ["quiz", "common", "fate", "mime", "list", "impostor", "who"].map(
-            count,
-        ),
-    ).toEqual([5, 5, 6, 4, 3, 3, 3]);
-});
+describe("the game bag", () => {
+    const games = (count: number, excluded: readonly CardKind[] = []) =>
+        Array.from({ length: count }, (_, round) =>
+            nextGame(
+                room({
+                    round,
+                    excluded_kinds: [...excluded],
+                    deck: ["quiz-3"],
+                }),
+            ),
+        );
 
-test("two spaces of the same kind are at least 5 apart, the loop included", () => {
-    BOARD.forEach((kind, i) => {
-        for (let gap = 1; gap < 5; gap++) {
-            expect(BOARD[(i + gap) % BOARD.length]).not.toBe(kind);
-        }
-    });
-});
-
-describe("boardWithout", () => {
-    test("nothing left out, the board does not change", () => {
-        expect(boardWithout([])).toEqual(BOARD);
-    });
-
-    test("each kind can be left out, the others share its spaces evenly", () => {
-        for (const kind of CARD_KINDS) {
-            const board = boardWithout([kind]);
-            expect(board).toHaveLength(BOARD.length);
-            expect(board[0]).toBe("start");
-            expect(board).not.toContain(kind);
-            const counts = CARD_KINDS.filter((k) => k !== kind).map(
-                (k) => board.filter((space) => space === k).length,
+    test("every game comes out once before any comes back", () => {
+        const drawn = games(18);
+        for (let cycle = 0; cycle < 3; cycle++) {
+            expect([...drawn.slice(cycle * 6, cycle * 6 + 6)].sort()).toEqual(
+                [...GAME_KINDS].sort(),
             );
-            expect(Math.max(...counts) - Math.min(...counts)).toBeLessThan(2);
         }
     });
 
-    test("a single kind can fill the board", () => {
-        const board = boardWithout(CARD_KINDS.filter((k) => k !== "mime"));
-        expect(new Set(board.slice(1))).toEqual(new Set(["mime"]));
+    test("no game twice in a row, even between two rounds of the bag", () => {
+        for (const excluded of [
+            [],
+            ["common", "who", "list", "impostor"],
+        ] as const) {
+            const drawn = games(40, excluded);
+            drawn
+                .slice(1)
+                .forEach((kind, i) => expect(kind).not.toBe(drawn[i]));
+        }
     });
 
-    test("the space played is the one shown on the board", () => {
-        const excluded_kinds = ["fate" as const];
-        const position = BOARD.length + 1;
+    test("the die shows a face of the game drawn", () => {
+        const excluded = ["common", "who", "list", "impostor"] as const;
+        for (const kind of ["quiz", "mime"] as const) {
+            for (let i = 0; i < 10; i++) {
+                expect(kindOfDie(faceOf(kind, excluded), excluded)).toBe(kind);
+            }
+        }
+    });
+});
+
+describe("the die", () => {
+    test("each face plays one game, in order", () => {
+        expect([1, 2, 3, 4, 5, 6].map((face) => kindOfDie(face, []))).toEqual([
+            "quiz",
+            "common",
+            "who",
+            "mime",
+            "list",
+            "impostor",
+        ]);
+    });
+
+    test("the games left share the faces", () => {
+        const excluded = ["common", "who", "list", "impostor"] as const;
+        expect([1, 2, 3, 4].map((face) => kindOfDie(face, excluded))).toEqual([
+            "quiz",
+            "mime",
+            "quiz",
+            "mime",
+        ]);
+    });
+
+    test("the game played is the one the die picked, not the pawn's space", () => {
         expect(
-            activeSpace(room({ excluded_kinds, positions: [position, 0, 0] })),
-        ).toBe(boardWithout(excluded_kinds)[1]);
+            activeSpace(
+                room({ status: "landed", die: 4, positions: [3, 0, 0] }),
+            ),
+        ).toBe("mime");
+        expect(activeSpace(room({ status: "fate", die: 4 }))).toBe("fate");
+    });
+});
+
+describe("Coups du sort on the board", () => {
+    test("one space in three, the start aside", () => {
+        expect(BOARD[0]).toBe("start");
+        expect(BOARD.filter((space) => space === "fate")).toHaveLength(9);
+        expect(trackOf(["fate"])).not.toContain("fate");
+    });
+
+    test("drawn when the team whose turn it is stops there with its cases", () => {
+        const turn = room({ positions: [1, 1, 0] });
+        expect(landsOnFate(turn, [3, 1, 0])).toBe(true);
+        expect(landsOnFate(turn, [2, 1, 0])).toBe(false);
+        // Another team stopping there draws nothing.
+        expect(landsOnFate(turn, [1, 3, 0])).toBe(false);
+        expect(
+            landsOnFate({ ...turn, excluded_kinds: ["fate"] }, [3, 1, 0]),
+        ).toBe(false);
+    });
+
+    test("not when the pawn stays where it was", () => {
+        expect(landsOnFate(room({ positions: [3, 0, 0] }), [3, 0, 0])).toBe(
+            false,
+        );
     });
 });
 

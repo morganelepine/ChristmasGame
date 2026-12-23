@@ -1,20 +1,23 @@
 import {
     BOARD,
-    CARD_KINDS,
     IMPOSTOR_MIN_PLAYERS,
     IMPOSTOR_SECONDS,
     LIST_SECONDS,
     MIME_SECONDS,
-    type CardKind,
+    dieKinds,
+    type GameKind,
 } from "@/data/board";
 import type { Review } from "./scoring";
 import {
     activeSpace,
     boardDeck,
+    faceOf,
     impostorOf,
     isUnmasked,
+    landsOnFate,
     nextFateCard,
     nextChallenge,
+    nextGame,
     type ChallengeKind,
     nextQuestionId,
     type GiftChange,
@@ -93,10 +96,8 @@ export async function startBoardGame(
         if (room.game === "impostor") throw new GameError(message);
         if (room.game === "board" && !excluded.includes("impostor")) {
             excluded = [...excluded, "impostor"];
-            if (excluded.length === CARD_KINDS.length)
-                throw new GameError(
-                    `${message} Cochez un autre type de cartes.`,
-                );
+            if (!dieKinds(excluded).length)
+                throw new GameError(`${message} Cochez un autre jeu.`);
         }
     }
     if (room.game === "board")
@@ -111,7 +112,11 @@ export async function startBoardGame(
 }
 
 export const rollDie = (room: BoardRoom) =>
-    rpc("board_roll", { p_room_id: room.id, p_expected_turn: room.turn });
+    rpc("board_roll", {
+        p_room_id: room.id,
+        p_expected_turn: room.turn,
+        p_die: faceOf(nextGame(room), room.excluded_kinds),
+    });
 
 const startQuestion = (room: BoardRoom, kind: QuestionKind) =>
     rpc("board_start_question", {
@@ -203,19 +208,26 @@ export const updateBoardReview = (room: BoardRoom, review: Partial<Review>) =>
 export const showBoardScores = (room: BoardRoom) =>
     update(room, "grouping", { status: "reveal" });
 
-const drawFateCard = (room: BoardRoom, playerCount: number) =>
-    rpc("board_draw_fate", {
-        p_room_id: room.id,
-        p_expected_turn: room.turn,
-        p_card: nextFateCard(room, playerCount).id,
-    });
-
-// Plays the card of the space the team landed on.
-export function drawCard(room: BoardRoom, kind: CardKind, playerCount: number) {
-    if (kind === "fate") return drawFateCard(room, playerCount);
-    return kind === "quiz" || kind === "common" || kind === "who"
+// Plays the card of the game the die picked.
+export const drawCard = (room: BoardRoom, kind: GameKind) =>
+    kind === "quiz" || kind === "common" || kind === "who"
         ? startQuestion(room, kind)
         : startChallenge(room, kind);
+
+// The pawns move by the cases won; if the team whose turn it is stops on a Coup du sort,
+// it draws it before the turn ends.
+export function advancePawns(
+    room: BoardRoom,
+    positions: number[],
+    playerCount: number,
+) {
+    if (!landsOnFate(room, positions)) return nextTurn(room, positions);
+    return rpc("board_land_on_fate", {
+        p_room_id: room.id,
+        p_expected_turn: room.turn,
+        p_positions: positions,
+        p_card: nextFateCard(room, playerCount).id,
+    });
 }
 
 export async function setGifts(room: BoardRoom, change: GiftChange) {
@@ -234,11 +246,12 @@ export const freezeGift = (player: BoardPlayer, frozenUntil: number) =>
         p_until: frozenUntil,
     });
 
-// "Rennes en forme": the team rolls again at once, from its own phone or the host's.
+// "Rennes en forme": the team rolls again and plays another game, from its own phone or the host's.
 export const rollAgain = (room: BoardRoom) =>
     rpc("board_roll_again", {
         p_room_id: room.id,
         p_expected_turn: room.turn,
+        p_die: faceOf(nextGame(room), room.excluded_kinds),
     });
 
 // Cases won during this turn are added in the same server call that ends it.

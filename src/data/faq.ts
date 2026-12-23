@@ -62,7 +62,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Peut-on choisir les types de cartes ?",
                 answer: [
-                    "Oui. Ils sont tous cochés au départ : l'hôte·sse décoche ceux dont il ou elle ne veut pas en créant la partie, ou avant de la lancer. Les autres prennent leur place sur le plateau, qui garde le même nombre de cases.",
+                    "Oui. Ils sont tous cochés au départ : l'hôte·sse décoche ceux dont il ou elle ne veut pas en créant la partie, ou avant de la lancer. Les jeux qui restent se partagent les faces du dé. Le dé ne tombe pas au hasard pur : chaque jeu sort une fois avant qu'un jeu revienne, et jamais deux fois de suite. Sans les Coups du sort, le plateau n'a plus de case Coup du sort.",
                     "Sans les Coups du sort, l'option cadeaux n'est pas proposée : ce sont eux qui font circuler les cadeaux.",
                 ],
             },
@@ -207,7 +207,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 answer: [
                     "Chaque personne reçoit un mot sur son téléphone, sauf une, tirée au sort, qui reçoit un mot proche (« Bleu » au lieu de « Blanc », par exemple). Elle ne sait pas qu'elle est l'imposteur·ice.",
                     "À tour de rôle, chacun·e dit un mot qui évoque le sien, sans le donner. Puis chacun·e vote sur son téléphone pour la personne qu'il ou elle soupçonne, l'imposteur·ice compris·e. Le vote est définitif.",
-                    `Il faut être au moins ${IMPOSTOR_MIN_PLAYERS} : à deux, l'imposteur·ice comprendrait tout de suite. Sur le plateau, à deux, les cases Imposteur sont remplacées par les autres types de cartes.`,
+                    `Il faut être au moins ${IMPOSTOR_MIN_PLAYERS} : à deux, l'imposteur·ice comprendrait tout de suite. Sur le plateau, à deux, le dé ne propose pas l'Imposteur : les autres jeux se partagent ses faces.`,
                 ],
             },
             {
@@ -230,7 +230,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Que font les cartes Coup du sort ?",
                 answer: [
-                    "L'équipe qui tombe sur la case tire une carte depuis son téléphone. Sans l'option cadeaux, les cartes font avancer ou reculer une équipe, échanger deux pions ou relancer le dé.",
+                    "Une case sur trois du plateau est un Coup du sort. Quand les cases gagnées par l'équipe dont c'est le tour arrêtent son pion dessus, elle tire une carte depuis son téléphone. Sans l'option cadeaux, les cartes font avancer ou reculer une équipe d'1 ou 2 cases, ou relancer le dé pour jouer un autre jeu.",
                     "Avec l'option cadeaux, d'autres cartes font aussi circuler les cadeaux : échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner, en geler un pour quelques tours… Certaines ne sont tirées qu'à partir de 3 ou 4 personnes, quand elles ont un sens.",
                 ],
             },
@@ -238,7 +238,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question:
                     "Quand un Coup du sort déplace un pion, joue-t-on la case d'arrivée ?",
                 answer: [
-                    "Non : le pion s'arrête là et on passe au tour suivant. Sinon, reculer pourrait faire tomber sur une question et rapporter des cases, un Coup du sort pourrait en déclencher un autre, et une équipe déplacée jouerait hors de son tour.",
+                    "Non : le pion s'arrête là et on passe au tour suivant. Sinon, un Coup du sort pourrait en déclencher un autre, et une équipe déplacée jouerait hors de son tour. De même, une autre équipe qui s'arrête sur un Coup du sort grâce au jeu d'une autre n'en tire pas.",
                 ],
             },
         ],

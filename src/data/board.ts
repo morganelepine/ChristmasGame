@@ -45,27 +45,36 @@ const SPACE_LETTERS: Record<string, CardKind> = {
     i: "impostor",
 };
 
-// 5 Culture G, 5 Esprit commun, 6 Coups du sort, 4 Mime, 3 Cite 5, 3 Imposteur and
-// 3 Qui de nous ?, spread so that two spaces of the same kind are at least 5 apart,
-// the loop included.
-export const BOARD: SpaceKind[] = [
-    "start",
-    ..."lqwfciqmflcqifmcwqficmlfqcmwf"
-        .split("")
-        .map((letter) => SPACE_LETTERS[letter]),
-];
-
 export const CARD_KINDS = Object.values(SPACE_LETTERS);
 
-// Same number of spaces whatever is left out: the kinds that remain take turns, which keeps
-// them balanced and as far apart as possible.
-export function boardWithout(excluded: readonly CardKind[]): SpaceKind[] {
-    if (!excluded.length) return BOARD;
-    const kinds = CARD_KINDS.filter((kind) => !excluded.includes(kind));
-    return BOARD.map((space, i) =>
-        space === "start" ? space : kinds[(i - 1) % kinds.length],
-    );
+// The games the die picks from; Coups du sort only come from the board.
+export type GameKind = Exclude<CardKind, "fate">;
+export const GAME_KINDS = CARD_KINDS.filter(
+    (kind): kind is GameKind => kind !== "fate",
+);
+
+// Die faces, in GAME_KINDS order: 1 Culture G … 6 Imposteur. With games left out, the
+// remaining ones share the six faces.
+export function dieKinds(excluded: readonly CardKind[]): GameKind[] {
+    return GAME_KINDS.filter((kind) => !excluded.includes(kind));
 }
+
+export const kindOfDie = (die: number, excluded: readonly CardKind[]) => {
+    const kinds = dieKinds(excluded);
+    return kinds[(die - 1) % kinds.length];
+};
+
+// Pawns only move with the cases won, so their place is the score. A pawn that stops on a
+// Coup du sort draws it at once: one space in three.
+export type TrackSpace = "start" | "fate" | null;
+export const BOARD: TrackSpace[] = Array.from({ length: 30 }, (_, i) =>
+    i === 0 ? "start" : i % 3 === 0 ? "fate" : null,
+);
+
+export const trackOf = (excluded: readonly CardKind[]): TrackSpace[] =>
+    excluded.includes("fate")
+        ? BOARD.map((space) => (space === "fate" ? null : space))
+        : BOARD;
 
 export const cases = (count: number) => countOf(count, "case");
 
@@ -128,8 +137,6 @@ export const LISTS: ChallengeCard[] = [
     id: `list-${i + 1}`,
     text: `Cite ${LIST_TARGET} ${theme}`,
 }));
-
-export type GameKind = Exclude<CardKind, "fate">;
 
 export const GAME_DESCRIPTIONS: Record<GameKind, string> = {
     quiz: "trouver la bonne réponse la plus rapidement",
@@ -539,7 +546,6 @@ export type FateEffect =
     | { kind: "freeze"; turns: number }
     | { kind: "move"; steps: number }
     | { kind: "moveOther"; steps: number }
-    | { kind: "swapPositions" }
     | { kind: "rollAgain" };
 
 export type FateCard = {
@@ -602,32 +608,27 @@ const fate: Omit<FateCard, "id">[] = [
     },
     {
         title: "Traîneau express",
-        text: "Avancez de 3 cases.",
-        effect: { kind: "move", steps: 3 },
+        text: "Avancez de 2 cases.",
+        effect: { kind: "move", steps: 2 },
     },
     {
         title: "Vent de face",
-        text: "Reculez de 2 cases.",
-        effect: { kind: "move", steps: -2 },
+        text: "Reculez d'1 case.",
+        effect: { kind: "move", steps: -1 },
     },
     {
         title: "Tempête de neige",
-        text: "Choisissez une équipe : elle recule de 3 cases.",
-        effect: { kind: "moveOther", steps: -3 },
+        text: "Choisissez une équipe : elle recule de 2 cases.",
+        effect: { kind: "moveOther", steps: -2 },
     },
     {
         title: "Coup de pouce",
-        text: "Choisissez une autre équipe : elle avance de 2 cases.",
-        effect: { kind: "moveOther", steps: 2 },
-    },
-    {
-        title: "Chassé-croisé",
-        text: "Échangez la place de votre pion avec celle d'une autre équipe.",
-        effect: { kind: "swapPositions" },
+        text: "Choisissez une autre équipe : elle avance d'1 case.",
+        effect: { kind: "moveOther", steps: 1 },
     },
     {
         title: "Rennes en forme",
-        text: "Relancez le dé !",
+        text: "Relancez le dé et jouez un autre jeu !",
         effect: { kind: "rollAgain" },
     },
     {
@@ -644,12 +645,7 @@ export const FATE_CARDS: FateCard[] = fate.map((card, i) => ({
     id: `fate-${i + 1}`,
 }));
 
-const PAWN_EFFECTS: FateEffect["kind"][] = [
-    "move",
-    "moveOther",
-    "swapPositions",
-    "rollAgain",
-];
+const PAWN_EFFECTS: FateEffect["kind"][] = ["move", "moveOther", "rollAgain"];
 
 // Without real gifts, only the cards that move pawns are drawn.
 export const PAWN_FATE_CARDS = FATE_CARDS.filter((card) =>

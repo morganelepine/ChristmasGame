@@ -14,7 +14,6 @@ import {
     randomOther,
     rotateGifts,
     swapGifts,
-    swapTeams,
 } from "@/lib/boardRules";
 import type { BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { useTeamLabel } from "./shared";
@@ -277,7 +276,6 @@ export function FateControls({ room, players, run, busy }: Props) {
                 </Button>
             );
         case "moveOther":
-        case "swapPositions":
             return (
                 <>
                     {chooseTeam}
@@ -286,17 +284,11 @@ export function FateControls({ room, players, run, busy }: Props) {
                         onClick={() =>
                             finish(
                                 undefined,
-                                effect.kind === "moveOther"
-                                    ? moveTeam(
-                                          room.positions,
-                                          targetTeam,
-                                          effect.steps,
-                                      )
-                                    : swapTeams(
-                                          room.positions,
-                                          team,
-                                          targetTeam,
-                                      ),
+                                moveTeam(
+                                    room.positions,
+                                    targetTeam,
+                                    effect.steps,
+                                ),
                             )
                         }
                     >

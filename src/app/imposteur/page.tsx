@@ -18,10 +18,10 @@ export default function ImpostorPage() {
             tagline={TAGLINE}
             screens={{
                 tv: impostorTvReveal,
-                tvAlt: "Sur la TV : « Guirlande » contre « Boule », Kiwi était l'imposteur et s'en sort avec 2 points de plus ; Kiwi mène le classement.",
+                tvAlt: "Sur la TV : « Chocolat chaud » contre « Vin chaud », Kiwi était l'imposteur et s'en sort : Morgane a reçu 5 votes, Roxane 1. Kiwi gagne 2 points et mène le classement.",
                 phone: impostorPhone,
                 phoneAlt:
-                    "Sur le téléphone de Roxane : son mot secret, « Guirlande ».",
+                    "Sur le téléphone de Roxane : son mot secret, « Chocolat chaud », et la liste pour voter contre l'imposteur·ice.",
             }}
         />
     );

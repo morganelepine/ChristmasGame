@@ -12,7 +12,12 @@ import {
     setBoardDeck,
     setBoardSettings,
 } from "@/lib/board";
-import { CARD_KINDS, SPACE_LABELS, type CardKind } from "@/data/board";
+import {
+    CARD_KINDS,
+    dieKinds,
+    SPACE_LABELS,
+    type CardKind,
+} from "@/data/board";
 import { cardIdsOf } from "@/lib/boardRules";
 import type { BoardPlayer, BoardRoom, SingleBoardGame } from "@/lib/boardTypes";
 import { drawDeck } from "@/lib/random";
@@ -64,14 +69,16 @@ function CardKindsField({
         <fieldset aria-describedby={hintId}>
             <legend className="font-semibold">Types de cartes</legend>
             <p id={hintId} className="text-sm text-ink-muted">
-                Décochez ceux que vous ne voulez pas sur le plateau. Gardez-en
-                au moins un.
+                Décochez ceux que vous ne voulez pas. Gardez au moins un jeu
+                pour le dé.
             </p>
             <div className="grid grid-cols-2 gap-x-4">
                 {CARD_KINDS.map((kind) => {
                     const checked = !excluded.includes(kind);
                     const lastOne =
-                        checked && excluded.length === CARD_KINDS.length - 1;
+                        checked &&
+                        kind !== "fate" &&
+                        dieKinds(excluded).length === 1;
                     return (
                         <label
                             key={kind}

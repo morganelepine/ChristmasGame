@@ -254,6 +254,17 @@ async function list() {
     await shot(host, "list-phone");
 }
 
+// Everyone votes on their phone, the impostor too.
+async function voteAll(suspectOf) {
+    for (const name of NAMES) {
+        const phone = phones[name];
+        await phone
+            .getByLabel("Qui est l'imposteur·ice ?")
+            .selectOption({ label: suspectOf(name) });
+        await button(phone, "Valider mon vote").click();
+    }
+}
+
 // The impostor changes at each card, without repeat until everyone had a turn: the cards
 // go on (the others unmask the impostor) until it is Kiwi, who gets away with it and wins.
 async function impostor() {
@@ -271,13 +282,25 @@ async function impostor() {
         );
         if (kiwiAlone) {
             await shot(phones.Roxane, "impostor-phone");
-            await button(host, "Non, il ou elle s'en sort").click();
+            // Morgane is wrongly suspected, so Kiwi gets away with it.
+            await voteAll((name) =>
+                name === "Morgane" ? "Roxane" : "Morgane",
+            );
             await tv.getByText(/L'imposteur était/).waitFor();
             await tv.waitForTimeout(SETTLE_MS);
             await shot(tv, "impostor-tv-reveal");
             return;
         }
-        await button(host, "Oui, démasqué").click();
+        const impostor = NAMES.find((name) =>
+            NAMES.every(
+                (other) => other === name || words[other] !== words[name],
+            ),
+        );
+        await voteAll((name) =>
+            name === impostor
+                ? NAMES.find((other) => other !== name)
+                : impostor,
+        );
         await button(host, "Carte suivante").click();
     }
     throw new Error("Kiwi was never the impostor.");

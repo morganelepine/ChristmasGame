@@ -1,10 +1,10 @@
 import { LIST_SECONDS, LIST_TARGET } from "@/data/board";
 import { GameRules, Steps, Term, type Step } from "./HowToPlay";
 import boardFate from "./screenshots/board-tv-fate.webp";
-import boardLanded from "./screenshots/board-tv-landed.webp";
 import boardLobby from "./screenshots/board-tv-lobby.webp";
 import boardMime from "./screenshots/board-tv-mime.webp";
 import boardPodium from "./screenshots/board-tv-podium.webp";
+import boardRolling from "./screenshots/board-tv-rolling.webp";
 import boardWho from "./screenshots/board-tv-who.webp";
 
 const STEPS: Step[] = [
@@ -24,33 +24,33 @@ const STEPS: Step[] = [
     },
     {
         title: "Lancez le dé",
-        text: "À tour de rôle, chaque équipe lance le dé sur son téléphone et avance. La case où elle tombe décide du mini-jeu : elle tire la carte quand tout le monde est prêt.",
-        image: boardLanded,
-        alt: "Sur la TV : le plateau illustré et, au centre, le dé : Sucre d'orge tombe sur Esprit commun.",
+        text: "À tour de rôle, chaque équipe lance le dé sur son téléphone. Le dé décide du mini-jeu (1 Culture G, 2 Esprit commun, 3 Qui de nous ?, 4 Mime, 5 Cite 5, 6 Imposteur), et chaque jeu sort une fois avant qu'un jeu revienne : elle tire la carte quand tout le monde est prêt. Les pions n'avancent qu'avec les cases gagnées.",
+        image: boardRolling,
+        alt: "Sur la TV : le plateau aux cases colorées et numérotées, avec ses cases Coup du sort roses et, au centre, « Au tour de Sucre d'orge : lancez le dé ! » et le jeu de chaque face du dé.",
     },
     {
         title: "Toutes les équipes répondent",
         text: (
             <>
-                Sur une case <Term>Culture G</Term>, <Term>Qui de nous ?</Term>{" "}
-                ou <Term>Esprit commun</Term>, tous·tes les joueur·euse·s
+                À <Term>Culture G</Term>, <Term>Qui de nous ?</Term> ou{" "}
+                <Term>Esprit commun</Term>, tous·tes les joueur·euse·s
                 répondent, pas seulement l&apos;équipe qui a lancé le dé.
             </>
         ),
         image: boardWho,
-        alt: "Sur la TV : le plateau illustré et, au centre, les votes Qui de nous ? pour « Prendre une bonne résolution et l'abandonner le 2 janvier » : Inès la plus désignée, Noé la moins, et les cases gagnées par chaque équipe.",
+        alt: "Sur la TV : le plateau et, au centre, les votes Qui de nous ? pour « Prendre la dernière part de bûche » : Arthur le plus désigné, Kiwi le moins, et les cases gagnées par chaque équipe.",
     },
     {
         title: "Mimez, citez, démasquez",
         text: (
             <>
-                Sur une case <Term>Mime</Term>, l&apos;équipe qui a lancé le dé
-                mime une scène de Noël, les autres équipes doivent deviner.
-                {"\n"}Sur une case <Term>Cite {LIST_TARGET}</Term>, elle a{" "}
-                {LIST_SECONDS} secondes pour donner {LIST_TARGET} réponses sur
-                le thème donné.{"\n"}Sur une case <Term>Imposteur</Term>,
-                chacun·e reçoit un mot, sauf l&apos;imposteur·ice qui en a un
-                autre sans le savoir, puis vote sur son téléphone.
+                Au <Term>Mime</Term>, l&apos;équipe qui a lancé le dé mime une
+                scène de Noël, les autres équipes doivent deviner.
+                {"\n"}À <Term>Cite {LIST_TARGET}</Term>, elle a {LIST_SECONDS}{" "}
+                secondes pour donner {LIST_TARGET} réponses sur le thème donné.
+                {"\n"}À l&apos;<Term>Imposteur</Term>, chacun·e reçoit un mot,
+                sauf l&apos;imposteur·ice qui en a un autre sans le savoir, puis
+                vote sur son téléphone.
             </>
         ),
         image: boardMime,
@@ -60,27 +60,29 @@ const STEPS: Step[] = [
         title: "Gare aux Coups du sort",
         text: (
             <>
-                Avancer, reculer, échanger sa place, relancer le dé…{"\n"}
+                Un pion qui s&apos;arrête sur une case <Term>Coup du sort</Term>{" "}
+                grâce à ses cases gagnées tire une carte&nbsp;: avancer,
+                reculer, relancer le dé…{"\n"}
                 Avec l&apos;<Term>option cadeaux</Term>, les cartes{" "}
                 <Term>Coup du sort</Term> font aussi circuler les cadeaux&nbsp;:
                 échanger le sien avec un·e voisin·e, en voler un, le geler…
             </>
         ),
         image: boardFate,
-        alt: "Sur la TV : la carte Coup du sort « Chassé-croisé : échangez la place de votre pion avec celle d'une autre équipe », au centre du plateau.",
+        alt: "Sur la TV : la carte Coup du sort « Coup de pouce : choisissez une autre équipe, elle avance d'1 case », au centre du plateau, où le pion de Lait de poule vient de s'arrêter.",
     },
     {
         title: "Qui gagne ?",
         text: (
             <>
-                L&apos;équipe qui a parcouru le plus de chemin à la fin des
-                tours remporte la partie.{"\n"}Avec l&apos;
+                L&apos;équipe la plus avancée à la fin des tours remporte la
+                partie.{"\n"}Avec l&apos;
                 <Term>option cadeaux</Term>, chacun·e repart avec celui
                 qu&apos;il ou elle a en main&nbsp;!
             </>
         ),
         image: boardPodium,
-        alt: "Sur la TV : le podium final, Lait de poule premier avec 14 cases, devant Sucre d'orge et Pain d'épices.",
+        alt: "Sur la TV : le podium final, Sucre d'orge premier avec 18 cases, devant Pain d'épices et Lait de poule.",
     },
 ];
 

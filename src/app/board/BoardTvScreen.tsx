@@ -19,8 +19,10 @@ import {
     LIST_TARGET,
     REWARDS,
     GAME_DESCRIPTIONS,
+    kindOfDie,
     SPACE_LABELS,
     TEAMS,
+    type CardKind,
 } from "@/data/board";
 import { COLUMN_LABELS, HOST_REVIEWING } from "@/data/cards";
 import { useBoardRoom } from "@/hooks/useBoardRoom";
@@ -54,6 +56,7 @@ import { GAME_PATHS } from "@/lib/games";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { HostRescue } from "../tv/HostRescue";
 import { BoardTrack, TeamPawn } from "./BoardTrack";
+import { DieFace } from "./Die";
 import {
     BoardLabels,
     gameLabel,
@@ -672,6 +675,26 @@ function ChallengeResult({
     );
 }
 
+// What each face of the die plays.
+function DieLegend({ excluded }: { excluded: CardKind[] }) {
+    return (
+        <ol
+            aria-label="Faces du dé"
+            className="grid grid-cols-3 gap-x-10 gap-y-3 text-3xl"
+        >
+            {[1, 2, 3, 4, 5, 6].map((face) => (
+                <li key={face} className="flex items-center gap-3">
+                    <span className="size-12 shrink-0 [&>svg]:size-full">
+                        <DieFace value={face} />
+                    </span>
+                    <span className="sr-only">{face} :</span>
+                    {SPACE_LABELS[kindOfDie(face, excluded)]}
+                </li>
+            ))}
+        </ol>
+    );
+}
+
 function CenterPanel({
     room,
     players,
@@ -693,11 +716,14 @@ function CenterPanel({
     switch (room.status) {
         case "rolling":
             return (
-                <p className="m-auto text-center text-6xl font-bold">
-                    Au tour de <TeamName team={team} /> :
-                    <br />
-                    lancez le dé !
-                </p>
+                <div className="m-auto flex flex-col items-center gap-8 text-center">
+                    <p className="text-6xl font-bold">
+                        Au tour de <TeamName team={team} /> :
+                        <br />
+                        lancez le dé !
+                    </p>
+                    <DieLegend excluded={room.excluded_kinds} />
+                </div>
             );
         case "landed":
             if (single)
@@ -718,21 +744,19 @@ function CenterPanel({
                         {room.die}
                     </p>
                     <p className="text-5xl">
-                        <TeamName team={team} /> tombe sur{" "}
+                        <TeamName team={team} /> joue à{" "}
                         <strong>{space ? SPACE_LABELS[space] : ""}</strong>
                     </p>
-                    {space && space !== "start" && space !== "fate" && (
+                    {space && space !== "fate" && (
                         <p className="text-4xl text-balance">
                             Le but : {GAME_DESCRIPTIONS[space]}.
                         </p>
                     )}
-                    {space !== "start" && (
-                        <p className="text-3xl text-ink-muted">
-                            {space === "mime"
-                                ? "Lancez le chrono sur votre téléphone quand tout le monde est prêt."
-                                : "Tirez la carte sur votre téléphone quand tout le monde est prêt."}
-                        </p>
-                    )}
+                    <p className="text-3xl text-ink-muted">
+                        {space === "mime"
+                            ? "Lancez le chrono sur votre téléphone quand tout le monde est prêt."
+                            : "Tirez la carte sur votre téléphone quand tout le monde est prêt."}
+                    </p>
                 </div>
             );
         case "answering":

@@ -10,8 +10,13 @@ import {
     QUIZ,
     REWARDS,
     WHO_CARDS,
-    boardWithout,
+    BOARD,
+    dieKinds,
+    kindOfDie,
+    trackOf,
+    type CardKind,
     type ChallengeCard,
+    type GameKind,
     type QuizQuestion,
 } from "@/data/board";
 import { computeRound, type Column, type Group } from "./scoring";
@@ -42,6 +47,32 @@ function seededRandom(seed: string): () => number {
 export const seededShuffle = <T>(items: readonly T[], seed: string): T[] =>
     shuffle(items, seededRandom(seed));
 
+// Game bag: every game comes out once before any comes back, and never twice in a row.
+// The deck is reshuffled at each start, so the order changes from one game to the next.
+export function nextGame(room: BoardRoom): GameKind {
+    const kinds = dieKinds(room.excluded_kinds);
+    const seed = `${room.id}:${room.deck[0] ?? ""}:bag`;
+    let order: GameKind[] = [];
+    for (
+        let cycle = 0;
+        cycle <= Math.floor(room.round / kinds.length);
+        cycle++
+    ) {
+        const last = order.at(-1);
+        order = seededShuffle(kinds, `${seed}:${cycle}`);
+        if (order.length > 1 && order[0] === last) order.push(order.shift()!);
+    }
+    return order[room.round % kinds.length];
+}
+
+// The die shows a face of the game drawn from the bag (one of several when games share faces).
+export function faceOf(kind: GameKind, excluded: readonly CardKind[]): number {
+    const faces = [1, 2, 3, 4, 5, 6].filter(
+        (face) => kindOfDie(face, excluded) === kind,
+    );
+    return faces[Math.floor(Math.random() * faces.length)];
+}
+
 // Each room walks through its own shuffled list: no repeat before the list runs out.
 const nth = <T>(items: readonly T[], seed: string, index: number): T =>
     seededShuffle(items, seed)[(index - 1) % items.length];
@@ -50,11 +81,23 @@ export const teamCount = (room: BoardRoom) => room.positions.length;
 
 export const isSingleGame = (room: BoardRoom) => room.game !== "board";
 
+// The game the die picked, or the Coup du sort the pawn stopped on.
 export function activeSpace(room: BoardRoom) {
     if (room.game !== "board") return room.game;
-    if (!room.active_team) return null;
-    const board = boardWithout(room.excluded_kinds);
-    return board[room.positions[room.active_team - 1] % board.length];
+    if (room.status === "fate") return "fate";
+    return room.die ? kindOfDie(room.die, room.excluded_kinds) : null;
+}
+
+// Only the team whose turn it is, and only when its own cases won stop it there: a pawn
+// moved by a Coup du sort, or by another team's game, does not draw one.
+export function landsOnFate(room: BoardRoom, positions: number[]) {
+    const team = room.active_team;
+    if (!team) return false;
+    const position = positions[team - 1];
+    return (
+        position > room.positions[team - 1] &&
+        trackOf(room.excluded_kinds)[position % BOARD.length] === "fate"
+    );
 }
 
 // Without the board, the host's selection is played in order. On the board, the deck holds
@@ -121,7 +164,7 @@ export const nextFateCard = (room: BoardRoom, playerCount: number) =>
             (card) => playerCount >= (card.minPlayers ?? 0),
         ),
         `${room.id}:fate`,
-        room.turn,
+        room.round,
     );
 
 export type ChallengeKind = "mime" | "list" | "impostor";
@@ -371,12 +414,6 @@ export function moveTeam(positions: number[], team: number, steps: number) {
     return positions.map((position, i) =>
         i === team - 1 ? Math.max(0, position + steps) : position,
     );
-}
-
-export function swapTeams(positions: number[], a: number, b: number) {
-    const next = [...positions];
-    [next[a - 1], next[b - 1]] = [next[b - 1], next[a - 1]];
-    return next;
 }
 
 // Highest distance first; equal distances share a rank.

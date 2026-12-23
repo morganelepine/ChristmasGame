@@ -53,9 +53,9 @@ export default function Home() {
                     </div>
                     <ScreenPair
                         tv={boardTv}
-                        tvAlt="Sur la TV : le plateau illustré avec les pions des équipes et, au centre, les réponses Esprit commun à « Un objet dans la hotte du Père Noël » : la plus citée, la moins citée et les cases gagnées par chaque équipe."
+                        tvAlt="Sur la TV : le plateau aux cases colorées et numérotées, avec les pions des équipes et, au centre, les réponses Esprit commun à « Une boisson chaude » : la plus citée, la moins citée et les cases gagnées par chaque équipe."
                         phone={boardPhone}
-                        phoneAlt="Sur un téléphone : la question « Un objet dans la hotte du Père Noël », le temps restant et les réponses Carotte et Bouton saisies pour l'équipe."
+                        phoneAlt="Sur un téléphone : le dé fait 1, Pain d'épices joue à Culture G, et le bouton « Tirer la carte »."
                         eager
                         tvOnlyOnMobile
                     />

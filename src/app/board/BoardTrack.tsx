@@ -2,11 +2,13 @@ import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import {
     BOARD,
-    boardWithout,
+    GAME_KINDS,
     SPACE_LABELS,
     SPACE_STYLES,
     TEAMS,
+    trackOf,
     type CardKind,
+    type TrackSpace,
 } from "@/data/board";
 import { useTeamLabel } from "./shared";
 
@@ -27,9 +29,18 @@ function cellOf(index: number): { row: number; column: number } {
 // One illustration per space, by index (files in public/illustrations, already resized to 256 px).
 // Ordered so that none sits on a background of its own main colour.
 const ILLUSTRATIONS = [
-    56, 44, 54, 13, 33, 5, 45, 29, 39, 34, 24, 6, 22, 1, 23, 35, 2, 28, 17, 12,
-    31, 20, 10, 40, 41, 27, 11, 48, 9, 47,
+    39, 33, 2, 13, 12, 10, 48, 9, 23, 34, 54, 29, 6, 56, 17, 35, 5, 41, 1, 45,
+    47, 20, 22, 24, 40, 11, 28, 44, 31, 27,
 ];
+
+// Plain spaces take the games' colours in turn, for a festive board: only the pink
+// Coups du sort mean something. Counted over plain spaces so that neighbours differ.
+function spaceStyle(track: readonly TrackSpace[], index: number) {
+    const kind = track[index];
+    if (kind) return SPACE_STYLES[kind];
+    const plain = track.slice(0, index).filter((space) => !space).length;
+    return SPACE_STYLES[GAME_KINDS[plain % GAME_KINDS.length]];
+}
 
 const PAWN_MAX = "2.5rem";
 const PAWN_GAP = "0.25rem";
@@ -105,6 +116,7 @@ export function BoardTrack({
     children,
 }: Props) {
     const label = useTeamLabel();
+    const track = trackOf(excludedKinds);
     return (
         <div
             className="grid h-full gap-1.5"
@@ -114,7 +126,7 @@ export function BoardTrack({
             }}
         >
             <ol aria-label="Plateau" className="contents">
-                {boardWithout(excludedKinds).map((kind, index) => {
+                {track.map((kind, index) => {
                     const { row, column } = cellOf(index);
                     const teams = positions
                         .map((position, i) => ({ team: i + 1, position }))
@@ -125,12 +137,19 @@ export function BoardTrack({
                     return (
                         <li
                             key={index}
-                            className={`relative flex flex-col items-center rounded-xl p-1.5 ${SPACE_STYLES[kind]} ${teams.includes(activeTeam ?? 0) ? "ring-4 ring-accent" : ""}`}
+                            className={`relative flex flex-col items-center rounded-xl p-1.5 ${spaceStyle(track, index)} ${teams.includes(activeTeam ?? 0) ? "ring-4 ring-accent" : ""}`}
                             style={{ gridRow: row, gridColumn: column }}
                         >
-                            <span className="text-center font-display text-lg">
-                                {SPACE_LABELS[kind]}
-                            </span>
+                            {/* Plain spaces show their number, large: a pawn's place is its score. */}
+                            {kind ? (
+                                <span className="text-center font-display text-lg">
+                                    {SPACE_LABELS[kind]}
+                                </span>
+                            ) : (
+                                <span className="self-start pl-1 font-display text-3xl leading-none">
+                                    {index}
+                                </span>
+                            )}
                             {/* Pawns take the illustration's place so they stay visible. */}
                             {teams.length === 0 ? (
                                 <Image
