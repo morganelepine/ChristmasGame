@@ -29,9 +29,7 @@ export function JoinNameForm({ code, taken, join, action, children }: Props) {
 
     return (
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            <h1 className="text-3xl font-bold">
-                Rejoindre la partie « {code} »
-            </h1>
+            <h1 className="text-3xl font-bold">Rejoindre la partie {code}</h1>
             <NameField value={name} onChange={setName} taken={taken} />
             <Button type="submit" pending={busy}>
                 {busy ? "Connexion…" : "Rejoindre"}

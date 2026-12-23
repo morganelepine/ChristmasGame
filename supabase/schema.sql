@@ -253,6 +253,21 @@ begin
 end;
 $$;
 
+-- Sans écran partagé, personne ne peut remplacer un·e hôte·sse dont le téléphone s'est éteint :
+-- chaque joueur·euse peut alors reprendre le rôle. La base ne sait pas qui est connecté : c'est
+-- le téléphone qui ne le propose qu'après 30 secondes d'absence de l'hôte·sse.
+create or replace function take_host(p_room_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update rooms r set host_player_id = p.id
+  from players p
+  where r.id = p_room_id and p.room_id = r.id and p.user_id = auth.uid();
+  if not found then
+    raise exception 'Accès refusé.' using errcode = '42501';
+  end if;
+end;
+$$;
+
 create function server_now() returns timestamptz language sql stable as $$ select now() $$;
 
 -- Lecture : uniquement les parties dont on a saisi le code.
@@ -291,11 +306,13 @@ grant insert (room_id, round, player_id, most, least) on answers to authenticate
 
 revoke execute on function
   is_member(uuid), can_control(uuid), create_room(text, text[]), enter_room(text), join_room(uuid, text),
-  request_claim(uuid), answer_claim(uuid, boolean), start_round(uuid, int), restart_game(uuid, text[])
+  request_claim(uuid), answer_claim(uuid, boolean), start_round(uuid, int), restart_game(uuid, text[]),
+  take_host(uuid)
 from public, anon;
 grant execute on function
   is_member(uuid), can_control(uuid), create_room(text, text[]), enter_room(text), join_room(uuid, text),
-  request_claim(uuid), answer_claim(uuid, boolean), start_round(uuid, int), restart_game(uuid, text[])
+  request_claim(uuid), answer_claim(uuid, boolean), start_round(uuid, int), restart_game(uuid, text[]),
+  take_host(uuid)
 to authenticated;
 grant execute on function server_now() to anon, authenticated;
 

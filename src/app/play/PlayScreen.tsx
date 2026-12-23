@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { CardPrompt } from "@/components/CardPrompt";
 import { ClaimRequests } from "@/components/ClaimRequests";
 import {
@@ -10,22 +11,28 @@ import {
     HOST_REVIEWING,
 } from "@/data/cards";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
-import { Confetti } from "@/components/Confetti";
-import { Crown } from "@/components/Crown";
+import { GameOver } from "@/components/GameOver";
+import { PlayerChips } from "@/components/PlayerChips";
+import { RevealBoard, revealDurationMs } from "@/components/RevealBoard";
 import { rankPlayers, Scoreboard } from "@/components/Scoreboard";
 import { useAutoReveal } from "@/hooks/useAutoReveal";
 import { useRememberGame } from "@/hooks/useLastGame";
+import { usePlayedCards } from "@/hooks/usePlayedCards";
 import { usePresence } from "@/hooks/usePresence";
 import { myPlayer } from "@/hooks/useRealtimeRoom";
 import { useRoom } from "@/hooks/useRoom";
 import { useServerOffset } from "@/hooks/useServerClock";
 import { countOf } from "@/lib/format";
-import { pendingPoints, roundResult } from "@/lib/room";
+import { unlockAudioOnFirstGesture } from "@/lib/sound";
+import { GAME_PATHS } from "@/lib/games";
+import { pendingPoints, restartGame, roundResult, takeHost } from "@/lib/room";
 import type { RoundResult } from "@/lib/scoring";
 import type { Answer, Player, Room } from "@/lib/types";
 import { AnswerForm } from "./AnswerForm";
+import { HostRescue } from "@/components/HostRescue";
 import { HostControls } from "./HostControls";
 import { JoinForm } from "./JoinForm";
+import { PhoneLobby } from "@/components/PhoneLobby";
 
 function MyRoundResult({
     room,
@@ -66,7 +73,6 @@ function MyRoundResult({
             <p className="text-2xl font-bold text-accent">
                 +{countOf(total, "point")}
             </p>
-            <p className="text-sm text-ink-muted">Le détail est sur la TV.</p>
         </div>
     );
 }
@@ -108,6 +114,7 @@ function announcementFor(
 export function PlayScreen({ code }: { code: string }) {
     const state = useRoom(code);
     const offset = useServerOffset();
+    const { played } = usePlayedCards();
     const me = myPlayer(state);
     const isHost =
         state.status === "ready" && !!me && state.room.host_player_id === me.id;
@@ -115,6 +122,8 @@ export function PlayScreen({ code }: { code: string }) {
         state.status === "ready" ? state.room.id : undefined,
         me?.id ?? null,
     );
+    // The last seconds tick; the phone's volume turns it down.
+    useEffect(unlockAudioOnFirstGesture, []);
     useAutoReveal(state, offset, isHost, presence);
     useRememberGame(
         state.status === "ready" ? state.room.game : "common",
@@ -123,7 +132,8 @@ export function PlayScreen({ code }: { code: string }) {
         !!me,
     );
 
-    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
+    if (state.status !== "ready")
+        return <RoomStatusScreen state={state} retryGame="common" />;
     const { room, players, answers } = state;
     const iWon =
         room.status === "ended" &&
@@ -132,6 +142,8 @@ export function PlayScreen({ code }: { code: string }) {
     // Computed once for the announcement, the result card and the scoreboard.
     const result = room.status === "reveal" ? roundResult(room, answers) : null;
     const roundPoints = pendingPoints(room, result);
+    const iAnswered =
+        !!me && answers.some((answer) => answer.player_id === me.id);
 
     return (
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
@@ -154,11 +166,21 @@ export function PlayScreen({ code }: { code: string }) {
             ) : (
                 <>
                     {isHost && <ClaimRequests players={players} />}
+                    {!isHost && (
+                        <HostRescue
+                            hostId={room.host_player_id}
+                            players={players}
+                            presence={presence}
+                            takeOver={() => takeHost(room)}
+                        />
+                    )}
 
                     {room.status !== "answering" && (
                         <p className="text-ink-muted">
                             Vous jouez en tant que{" "}
                             <strong className="text-ink">{me.name}</strong>
+                            {/* Kept in sight so people can (re)join. */}
+                            {` ~ partie ${room.code}`}
                         </p>
                     )}
 
@@ -168,6 +190,16 @@ export function PlayScreen({ code }: { code: string }) {
                                 ? "Lancez la partie quand tout le monde est là."
                                 : "En attente du lancement par l'hôte·sse…"}
                         </p>
+                    )}
+
+                    {room.status === "lobby" && (
+                        <PhoneLobby
+                            game={room.game}
+                            code={room.code}
+                            players={players}
+                            hostId={room.host_player_id}
+                            presence={presence}
+                        />
                     )}
 
                     {room.status === "answering" && (
@@ -181,9 +213,24 @@ export function PlayScreen({ code }: { code: string }) {
                         />
                     )}
 
+                    {room.status === "answering" && iAnswered && (
+                        <PlayerChips
+                            players={players}
+                            hostId={room.host_player_id}
+                            answered={
+                                new Set(
+                                    answers.map((answer) => answer.player_id),
+                                )
+                            }
+                            presence={presence}
+                            size="phone"
+                            centered
+                        />
+                    )}
+
                     {room.status === "grouping" && (
                         <>
-                            <CardPrompt room={room} size="phone" />
+                            <CardPrompt room={room} />
                             {!isHost && (
                                 <p className="text-xl">{HOST_REVIEWING}</p>
                             )}
@@ -192,39 +239,46 @@ export function PlayScreen({ code }: { code: string }) {
 
                     {result && (
                         <>
-                            <CardPrompt room={room} size="phone" />
+                            <CardPrompt room={room} />
                             <MyRoundResult
                                 room={room}
                                 me={me}
                                 answers={answers}
                                 result={result}
                             />
+                            <RevealBoard
+                                result={result}
+                                answers={answers}
+                                players={players}
+                                type={currentCardType(room)}
+                            />
                         </>
                     )}
 
                     {room.status === "ended" && (
-                        <>
-                            {iWon && (
-                                <div className="pop-in flex flex-col items-center gap-2">
-                                    <Crown className="w-24" />
-                                    <p className="font-display text-4xl text-accent">
-                                        Vous avez gagné !
-                                    </p>
-                                    <Confetti />
-                                </div>
-                            )}
-                            <h1 className="text-3xl font-bold">
-                                Classement final
-                            </h1>
+                        <GameOver
+                            won={iWon}
+                            homeHref={GAME_PATHS[room.game].home}
+                            replay={
+                                isHost
+                                    ? () =>
+                                          restartGame(
+                                              room,
+                                              new Set(Object.keys(played)),
+                                          )
+                                    : undefined
+                            }
+                        >
                             <Scoreboard players={players} highlightId={me.id} />
-                        </>
+                        </GameOver>
                     )}
 
-                    {room.status === "reveal" && !isHost && (
+                    {result && (
                         <Scoreboard
                             players={players}
                             roundPoints={roundPoints}
                             highlightId={me.id}
+                            revealDelayMs={revealDurationMs(result)}
                         />
                     )}
 

@@ -25,7 +25,8 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Que faut-il pour jouer ?",
                 answer: [
-                    "Un écran que tout le monde voit (TV avec un navigateur, ou ordinateur), un téléphone par personne et une connexion internet. Il n'y a ni compte à créer, ni application à installer.",
+                    "Un téléphone par personne et une connexion internet. Il n'y a ni compte à créer, ni application à installer.",
+                    "Le plateau de Noël se joue en plus sur un écran que tout le monde voit (TV avec un navigateur, ou ordinateur). Les autres jeux se jouent seulement sur les téléphones : chacun affiche le code, les réponses de tout le monde et le classement.",
                 ],
             },
             {
@@ -38,13 +39,13 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Peut-on jouer à distance ?",
                 answer: [
-                    "Oui. Partagez le grand écran dans un appel vidéo : chaque personne rejoint la partie avec le code et répond sur son téléphone.",
+                    "Oui. Chaque personne rejoint la partie avec le code et répond sur son téléphone. Pour le plateau, partagez aussi le grand écran dans l'appel vidéo.",
                 ],
             },
             {
                 question: "Que fait l'hôte·sse ?",
                 answer: [
-                    "C'est la première personne inscrite. Elle choisit les cartes et le temps de réponse (de 20 à 90 secondes), lance la partie, vérifie les réponses et passe à la carte suivante. Elle joue aussi, comme tout le monde.",
+                    "C'est la première personne inscrite. Elle choisit le nombre de cartes, tirées au hasard pour qu'elle ne les connaisse pas, et le temps de réponse (de 20 à 90 secondes), lance la partie, vérifie les réponses et passe à la carte suivante. Elle joue aussi, comme tout le monde.",
                     "Elle peut donner son rôle à quelqu'un d'autre à tout moment, depuis son téléphone.",
                 ],
             },
@@ -150,7 +151,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Les votes sont-ils anonymes ?",
                 answer: [
-                    "Au jeu de cartes, non : le grand écran montre qui a voté pour qui, une fois que tout le monde a répondu ou que le temps est écoulé.",
+                    "Au jeu de cartes, non : chaque téléphone montre qui a voté pour qui, une fois que tout le monde a répondu ou que le temps est écoulé.",
                     "Sur le plateau, le grand écran montre seulement le nombre de votes reçus par chaque prénom.",
                 ],
             },
@@ -261,7 +262,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Peut-on arriver en cours de partie ?",
                 answer: [
-                    "Au jeu de cartes, oui, tant que le classement final n'est pas affiché. Le code reste visible en haut du grand écran. On commence avec 0 point.",
+                    "Au jeu de cartes, oui, tant que le classement final n'est pas affiché. Le code reste visible en haut de chaque téléphone. On commence avec 0 point.",
                     "Sur le plateau, non : les équipes sont fixées au lancement. Pour accueillir quelqu'un, attendez la fin de la partie : l'hôte·sse peut alors la relancer.",
                 ],
             },
@@ -270,13 +271,13 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                     "J'ai fermé la page ou changé de téléphone, que faire ?",
                 answer: [
                     "Sur le même téléphone, rouvrez la partie avec son code : vous retrouvez votre place. Au jeu de cartes, vous pouvez aussi toucher « Jouer », puis « Reprendre la partie ».",
-                    "Au jeu de cartes, sur un autre téléphone, entrez le code de la partie et touchez votre prénom. La demande doit être acceptée sur le téléphone de l'hôte·sse ou sur le grand écran. Sur le plateau, ce n'est pas encore possible : votre équipe peut continuer à jouer depuis le téléphone d'un·e coéquipier·ère.",
+                    "Au jeu de cartes, sur un autre téléphone, entrez le code de la partie et touchez votre prénom. La demande doit être acceptée sur le téléphone de l'hôte·sse. Sur le plateau, ce n'est pas encore possible : votre équipe peut continuer à jouer depuis le téléphone d'un·e coéquipier·ère.",
                 ],
             },
             {
                 question: "Et si l'hôte·sse n'a plus de batterie ?",
                 answer: [
-                    "Après 30 secondes d'absence, le grand écran propose de donner son rôle à une autre personne connectée, dans les deux jeux.",
+                    "Après 30 secondes d'absence, les téléphones des autres personnes proposent de devenir l'hôte·sse. Sur le plateau, c'est le grand écran qui propose de donner son rôle à une autre personne connectée.",
                 ],
             },
             {

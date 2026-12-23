@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "@/hooks/useAction";
 import { useLastGame } from "@/hooks/useLastGame";
-import { roomPath, type Game } from "@/lib/games";
+import { creationScreen, roomPath, type Game } from "@/lib/games";
 import { Button } from "./Button";
 import { ErrorMessage } from "./ErrorMessage";
 import { RoomCodeForm } from "./RoomCodeForm";
@@ -23,10 +23,11 @@ export function GameActions({
     const router = useRouter();
     const { run, busy, error } = useAction();
     const lastGame = useLastGame(game);
+    const screen = creationScreen(game);
 
     const onCreate = () =>
         void run(async () =>
-            router.push(roomPath(game, "tv", (await create()).code)),
+            router.push(roomPath(game, screen, (await create()).code)),
         );
 
     return (
@@ -51,24 +52,38 @@ export function GameActions({
             <RoomCodeForm game={game} />
 
             <div className="flex flex-col gap-3 border-t border-ink/15 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-12">
-                {/* Phones often open this page first, but the game starts on the big screen. */}
-                <p className="text-lg md:hidden">
-                    Pour créer une partie, ouvrez{" "}
-                    <strong className="break-words text-accent">
-                        {siteHost}
-                    </strong>{" "}
-                    sur une TV ou un ordinateur.
-                </p>
-                <p className="hidden text-ink-muted md:block">
-                    Sur l&apos;écran partagé (TV, ordinateur) :
-                </p>
+                {screen === "tv" ? (
+                    <>
+                        {/* Phones often open this page first, but the board starts on the big screen. */}
+                        <p className="text-lg md:hidden">
+                            Pour créer une partie, ouvrez{" "}
+                            <strong className="break-words text-accent">
+                                {siteHost}
+                            </strong>{" "}
+                            sur une TV ou un ordinateur.
+                        </p>
+                        <p className="hidden text-ink-muted md:block">
+                            Sur l&apos;écran partagé (TV, ordinateur) :
+                        </p>
+                    </>
+                ) : (
+                    <p className="text-ink-muted">
+                        Sur votre téléphone, sans écran partagé : vous serez
+                        l&apos;hôte·sse.
+                    </p>
+                )}
                 <Button variant="secondary" pending={busy} onClick={onCreate}>
                     {busy ? (
                         "Création…"
                     ) : (
                         <>
                             Créer une partie
-                            <span className="md:hidden"> sur cet écran</span>
+                            {screen === "tv" && (
+                                <span className="md:hidden">
+                                    {" "}
+                                    sur cet écran
+                                </span>
+                            )}
                         </>
                     )}
                 </Button>

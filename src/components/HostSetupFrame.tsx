@@ -16,6 +16,8 @@ type Props = {
     action: ReturnType<typeof useAction>;
     canCreate?: boolean;
     nameClassName?: string;
+    // false: this phone shows the QR code itself.
+    sharedScreen?: boolean;
     // The game's settings, kept on the phone until "Créer la partie".
     children: ReactNode;
 };
@@ -28,6 +30,7 @@ export function HostSetupFrame({
     action,
     canCreate = true,
     nameClassName,
+    sharedScreen = true,
     children,
 }: Props) {
     const [name, setName] = useState("");
@@ -43,7 +46,8 @@ export function HostSetupFrame({
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <h1 className="text-3xl font-bold">Vous êtes l&apos;hôte·sse</h1>
             <p className="text-ink-muted">
-                Réglez la partie, puis créez-la : l&apos;écran partagé affichera
+                Réglez la partie, puis créez-la :{" "}
+                {sharedScreen ? "l'écran partagé" : "ce téléphone"} affichera
                 ensuite le QR code pour les autres joueur·euse·s.
             </p>
             <div className={nameClassName}>

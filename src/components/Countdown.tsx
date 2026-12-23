@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { createContext, use, useEffect } from "react";
 import { useSecondsLeft } from "@/hooks/useServerClock";
 import { playTick } from "@/lib/sound";
 
@@ -11,15 +11,18 @@ const SIZES = {
 
 const URGENT_SECONDS = 5;
 
+// The last seconds tick: always on the phones, the board's TV has a toggle.
+export const TickingContext = createContext(true);
+
 type Props = {
     endsAt: string | null;
     offset: number;
     size: keyof typeof SIZES;
-    ticking?: boolean;
 };
 
-export function Countdown({ endsAt, offset, size, ticking = false }: Props) {
+export function Countdown({ endsAt, offset, size }: Props) {
     const secondsLeft = useSecondsLeft(endsAt, offset);
+    const ticking = use(TickingContext);
 
     useEffect(() => {
         if (

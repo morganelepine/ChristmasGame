@@ -1,19 +1,30 @@
 "use client";
 
-import { ErrorMessage } from "@/components/ErrorMessage";
+import { Button } from "./Button";
+import { ErrorMessage } from "./ErrorMessage";
 import { useAction } from "@/hooks/useAction";
 import type { Presence } from "@/hooks/usePresence";
-import { HostCandidates } from "../play/HostCandidates";
+import { HostCandidates } from "./HostCandidates";
 
 type Props = {
     hostId: string | null;
     players: { id: string; name: string }[];
     presence: Presence;
-    transfer: (playerId: string) => Promise<unknown>;
-};
+} & (
+    | { transfer: (playerId: string) => Promise<unknown>; takeOver?: never }
+    // Phones without a shared screen: this player takes the role.
+    | { takeOver: () => Promise<unknown>; transfer?: never }
+);
 
-// When the host's phone is gone, the TV lets someone else take over the controls.
-export function HostRescue({ hostId, players, presence, transfer }: Props) {
+// When the host's phone is gone, the TV (or, without one, each phone) lets someone else
+// take over the controls.
+export function HostRescue({
+    hostId,
+    players,
+    presence,
+    transfer,
+    takeOver,
+}: Props) {
     const { run, busy, error } = useAction();
     if (!hostId || !presence.isAbsent(hostId)) return null;
 
@@ -29,7 +40,15 @@ export function HostRescue({ hostId, players, presence, transfer }: Props) {
             <h2 id="host-rescue-title" className="text-2xl">
                 L&apos;hôte·sse semble déconnecté·e
             </h2>
-            {candidates.length > 0 ? (
+            {takeOver ? (
+                <Button
+                    variant="secondary"
+                    pending={busy}
+                    onClick={() => void run(takeOver)}
+                >
+                    Devenir l&apos;hôte·sse
+                </Button>
+            ) : candidates.length > 0 ? (
                 <>
                     <p className="text-ink-muted">
                         Donner le rôle d&apos;hôte·sse à :

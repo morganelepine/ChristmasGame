@@ -8,8 +8,6 @@ import { AnimatedNumber } from "./AnimatedNumber";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
-const SIZES = { phone: "text-lg", tv: "text-2xl" } as const;
-
 // Medal emoji for the eye, plain rank for screen readers.
 export function RankLabel({ rank }: { rank: number }) {
     return (
@@ -85,7 +83,6 @@ type Props = {
     players: ScoredPlayer[];
     roundPoints?: Record<string, number>;
     highlightId?: string | null;
-    size?: keyof typeof SIZES;
     // When set, the ranking is first shown without the round's points, which are added after this delay.
     revealDelayMs?: number;
 };
@@ -94,7 +91,6 @@ export function Scoreboard({
     players,
     roundPoints = {},
     highlightId,
-    size = "phone",
     revealDelayMs,
 }: Props) {
     const [pointsAdded, setPointsAdded] = useState(revealDelayMs === undefined);
@@ -109,7 +105,7 @@ export function Scoreboard({
     const ranked = rankPlayers(players, pointsAdded ? roundPoints : {});
 
     return (
-        <ol className={`flex flex-col gap-2 ${SIZES[size]}`}>
+        <ol className="flex flex-col gap-2 text-lg">
             {ranked.map((player) => {
                 const gained = pointsAdded ? roundPoints[player.id] : 0;
                 return (

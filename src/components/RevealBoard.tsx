@@ -31,10 +31,10 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
     const pointsDelay = { animationDelay: `${delayMs + POINTS_DELAY_MS}ms` };
     return (
         <li
-            className={`flip-in flex items-center gap-4 rounded-2xl surface px-5 py-2 ${group.rejected ? "opacity-60" : ""}`}
+            className={`flip-in flex items-center gap-3 rounded-2xl surface px-4 py-2 ${group.rejected ? "opacity-60" : ""}`}
             style={{ animationDelay: `${delayMs}ms` }}
         >
-            <span className="min-w-12 rounded-full bg-ink/10 px-3 py-1 text-center text-xl font-bold tabular-nums">
+            <span className="min-w-10 rounded-full bg-ink/10 px-3 py-1 text-center font-bold tabular-nums">
                 <span aria-hidden>×{count}</span>
                 <span className="sr-only">
                     {countOf(count, "joueur·euse", "joueur·euse·s")} :
@@ -42,17 +42,17 @@ function GroupRow({ group, names, delayMs, sparkles }: RowProps) {
             </span>
             <div className="flex-1">
                 <p
-                    className={`text-2xl font-semibold ${group.rejected ? "line-through" : ""}`}
+                    className={`text-lg font-semibold ${group.rejected ? "line-through" : ""}`}
                 >
                     {group.label}
                 </p>
-                <p className="text-lg text-ink">{names}</p>
+                <p className="text-sm text-ink">{names}</p>
             </div>
             {group.rejected ? (
                 <RejectedBadge className="points-pop" style={pointsDelay} />
             ) : (
                 <span
-                    className={`points-pop relative text-3xl font-bold tabular-nums ${group.points ? "text-accent" : "text-ink-muted"}`}
+                    className={`points-pop relative text-2xl font-bold tabular-nums ${group.points ? "text-accent" : "text-ink-muted"}`}
                     style={pointsDelay}
                 >
                     +{group.points}
@@ -85,17 +85,14 @@ export function RevealBoard({ result, answers, players, type }: Props) {
 
     return (
         <div className="flex flex-col gap-6">
-            {/* Shared rows: the answers start at the same height even if one hint is longer. */}
-            <div className="grid grid-cols-2 grid-rows-[auto_auto_auto] gap-x-8 gap-y-3">
+            {/* One column under the other: phones are too narrow for two. */}
+            <div className="flex flex-col gap-8 text-left">
                 {COLUMNS.map((column) => (
-                    <section
-                        key={column}
-                        className="row-span-3 grid grid-rows-subgrid"
-                    >
-                        <h3 className="text-3xl font-bold">
+                    <section key={column} className="flex flex-col gap-3">
+                        <h3 className="text-2xl font-bold">
                             {COLUMN_LABELS[type][column].title}
                         </h3>
-                        <p className="text-lg text-ink-muted">
+                        <p className="text-sm text-ink-muted">
                             {COLUMN_LABELS[type][column].scoring}
                         </p>
                         <div className="flex flex-col gap-3">
@@ -118,7 +115,7 @@ export function RevealBoard({ result, answers, players, type }: Props) {
                                 ))}
                             </ul>
                             {result.silentPlayerIds[column].length > 0 && (
-                                <p className="text-xl text-ink-muted">
+                                <p className="text-ink-muted">
                                     Sans réponse :{" "}
                                     {result.silentPlayerIds[column]
                                         .map(nameOf)
@@ -130,7 +127,7 @@ export function RevealBoard({ result, answers, players, type }: Props) {
                 ))}
             </div>
             {absent.length > 0 && (
-                <p className="text-xl text-ink-muted">
+                <p className="text-ink-muted">
                     N&apos;ont pas répondu : {absent.join(", ")}
                 </p>
             )}

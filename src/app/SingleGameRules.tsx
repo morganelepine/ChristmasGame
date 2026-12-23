@@ -20,11 +20,11 @@ const RULES: Record<SingleBoardGame, { round: ReactNode; points: ReactNode }> =
             points: `La bonne réponse la plus rapide rapporte ${best}, les autres bonnes réponses ${correct}.`,
         },
         mime: {
-            round: `À tour de rôle, une personne reçoit une scène de Noël sur son téléphone et la mime sans parler pendant ${MIME_SECONDS} secondes. Les autres devinent à voix haute, puis l'hôte·sse indique qui a trouvé.`,
+            round: `À tour de rôle, une personne reçoit une scène de Noël sur son téléphone, lance son chrono et la mime sans parler pendant ${MIME_SECONDS} secondes. Les autres devinent à voix haute, puis l'hôte·sse indique qui a trouvé.`,
             points: `Trouvé à temps : ${best} pour qui mime, ${correct} pour qui a trouvé. Sinon, personne ne marque.`,
         },
         list: {
-            round: `À tour de rôle, une personne cite ${LIST_TARGET} réponses à voix haute sur un thème de Noël, en ${LIST_SECONDS} secondes. L'hôte·sse compte les bonnes réponses.`,
+            round: `À tour de rôle, une personne lance son chrono et cite ${LIST_TARGET} réponses à voix haute sur un thème de Noël, en ${LIST_SECONDS} secondes. L'hôte·sse compte les bonnes réponses.`,
             points: `${LIST_TARGET} bonnes réponses : ${best}. ${LIST_PARTIAL} ou ${LIST_TARGET - 1} : ${correct}.`,
         },
         impostor: {
@@ -40,14 +40,14 @@ export function SingleGameRules({ game }: { game: SingleBoardGame }) {
         <GameRules id="regles" title="Comment jouer ?">
             <ol className="grid max-w-3xl list-decimal gap-4 pl-6 marker:font-display marker:text-accent">
                 <li>
-                    Créez la partie sur le grand écran. La première personne qui
-                    scanne le QR code devient l&apos;hôte·sse&nbsp;: elle
-                    choisit le nombre de cartes et lance la partie.
+                    Créez la partie sur votre téléphone&nbsp;: vous êtes
+                    l&apos;hôte·sse. Choisissez le nombre de cartes, faites
+                    scanner le QR code aux autres, puis lancez la partie.
                 </li>
                 <li>{round}</li>
                 <li>
-                    Les points et le classement s&apos;affichent sur le grand
-                    écran, puis on passe à la carte suivante.
+                    Les points et le classement s&apos;affichent sur chaque
+                    téléphone, puis on passe à la carte suivante.
                 </li>
             </ol>
             <div className="max-w-3xl">

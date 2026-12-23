@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { CardCountField, defaultCardCount } from "@/components/CardCountField";
 import { HostSetupFrame } from "@/components/HostSetupFrame";
 import { SelectField } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
 import { usePlayedCards } from "@/hooks/usePlayedCards";
-import { joinRoom, setDeck, setTimer } from "@/lib/room";
+import { cardsOf } from "@/data/cards";
+import { drawCardDeck, joinRoom, setDeck, setTimer } from "@/lib/room";
 import type { Player, Room } from "@/lib/types";
-import { CardPicker } from "./CardPicker";
 import { TIMER_OPTIONS } from "./HostControls";
 
 export function HostSetupForm({
@@ -17,7 +18,8 @@ export function HostSetupForm({
     room: Room;
     players: Player[];
 }) {
-    const [deck, setDeckIds] = useState(room.deck);
+    const total = cardsOf(room.game).length;
+    const [count, setCount] = useState(() => defaultCardCount(total));
     const [seconds, setSeconds] = useState(room.timer_seconds);
     const { played } = usePlayedCards();
     const action = useAction();
@@ -29,11 +31,18 @@ export function HostSetupForm({
                 await joinRoom(room.id, name);
                 await Promise.all([
                     setTimer(room, seconds),
-                    setDeck(room, deck),
+                    setDeck(
+                        room,
+                        drawCardDeck(
+                            room.game,
+                            count,
+                            new Set(Object.keys(played)),
+                        ),
+                    ),
                 ]);
             }}
             action={action}
-            canCreate={deck.length > 0}
+            sharedScreen={false}
         >
             <SelectField
                 label="Temps par carte"
@@ -41,13 +50,7 @@ export function HostSetupForm({
                 options={TIMER_OPTIONS}
                 onChange={setSeconds}
             />
-            <CardPicker
-                game={room.game}
-                deck={deck}
-                onChange={setDeckIds}
-                played={played}
-                busy={action.busy}
-            />
+            <CardCountField total={total} value={count} onChange={setCount} />
         </HostSetupFrame>
     );
 }

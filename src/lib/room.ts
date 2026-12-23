@@ -1,6 +1,6 @@
 import { cardsOf, currentCardType, type CardType } from "@/data/cards";
 import { execute, rpc } from "./db";
-import { drawDeck, shuffle } from "./random";
+import { drawDeck } from "./random";
 import { computeRound, type Review, type RoundResult } from "./scoring";
 import { ensureUserId, getSupabase } from "./supabase";
 import type { Answer, Player, Room, RoomStatus } from "./types";
@@ -54,11 +54,11 @@ export const answerClaim = (playerId: string, accept: boolean) =>
 export const setTimer = (room: Room, seconds: number) =>
     execute(rooms().update({ timer_seconds: seconds }).eq("id", room.id));
 
-// The chosen cards, played in random order.
+// Cards from drawCardDeck(), already in play order: those never played first.
 export const setDeck = (room: Room, cardIds: string[]) =>
     execute(
         rooms()
-            .update({ deck: shuffle(cardIds) })
+            .update({ deck: cardIds })
             .eq("id", room.id)
             .eq("status", "lobby"),
     );
@@ -182,3 +182,7 @@ export const restartGame = (room: Room, playedIds: ReadonlySet<string>) =>
 
 export const transferHost = (room: Room, playerId: string) =>
     execute(rooms().update({ host_player_id: playerId }).eq("id", room.id));
+
+// No shared screen to hand the role over: any player can take it from an absent host.
+export const takeHost = (room: Room) =>
+    rpc("take_host", { p_room_id: room.id });

@@ -1,6 +1,4 @@
-import { countOf } from "@/lib/format";
-import type { Player } from "@/lib/types";
-import { RankLabel, rankPlayers } from "./Scoreboard";
+import { RankLabel } from "./Scoreboard";
 
 // rank starts at 0; entries with the same rank stand at the same height.
 export type PodiumEntry = {
@@ -21,14 +19,6 @@ const HEIGHTS = ["h-80", "h-56", "h-40"];
 const REST_DELAY_MS = 2200;
 // Confetti is rendered by the parent: position: fixed breaks inside a scaled (transformed) ancestor.
 export const PODIUM_CONFETTI_DELAY_MS = 1700;
-
-export const playerPodium = (players: Player[]): PodiumEntry[] =>
-    rankPlayers(players).map((player) => ({
-        id: player.id,
-        name: player.name,
-        rank: player.rank,
-        score: countOf(player.total, "pt"),
-    }));
 
 function Step({ entry, delayMs }: { entry: PodiumEntry; delayMs: number }) {
     return (

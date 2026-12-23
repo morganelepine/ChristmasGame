@@ -11,6 +11,21 @@ export function unlockAudio() {
     void getContext()?.resume();
 }
 
+// The first tap or key press anywhere on the page unlocks it (joining, answering…).
+// Returns the cleanup that removes the listeners.
+export function unlockAudioOnFirstGesture() {
+    const events = ["pointerdown", "keydown"] as const;
+    const stop = () => {
+        for (const event of events) document.removeEventListener(event, unlock);
+    };
+    const unlock = () => {
+        unlockAudio();
+        stop();
+    };
+    for (const event of events) document.addEventListener(event, unlock);
+    return stop;
+}
+
 // Synthesized "tic" (high) / "tac" (low): no audio file to download.
 export function playTick(high: boolean) {
     const audio = getContext();

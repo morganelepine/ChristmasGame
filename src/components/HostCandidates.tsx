@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/Button";
+import { Button } from "./Button";
 
 type Candidate = { id: string; name: string };
 
@@ -50,7 +50,7 @@ export function GiveHostRole({
 }) {
     if (players.length === 0) return null;
     return (
-        <details className="surface rounded-2xl p-4">
+        <details className="surface rounded-3xl">
             <summary className="min-h-11 cursor-pointer content-center font-semibold">
                 Donner le rôle d&apos;hôte·sse
             </summary>

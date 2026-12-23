@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import type { Game, Screen } from "@/lib/games";
+import { creationScreen, type Game, type Screen } from "@/lib/games";
 import { useStoredValue } from "./useStoredValue";
 
 // One per game, so each home page offers its own game back. The first ones keep their
@@ -22,7 +22,10 @@ export type LastGame = { screen: Screen; code: string };
 export function useLastGame(game: Game): LastGame | null {
     const [value] = useStoredValue(KEYS[game]);
     const [screen, code] = value?.split(":") ?? [];
-    return (screen === "tv" || screen === "play") && code
+    // A game played alone stored on a shared screen dates from before they were phone-only.
+    return (screen === "play" ||
+        (screen === "tv" && creationScreen(game) === "tv")) &&
+        code
         ? { screen, code }
         : null;
 }

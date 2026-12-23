@@ -76,7 +76,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                     offset={offset}
                     size="phone"
                 />
-                <CardPrompt room={room} size="phone" showLabel={false} />
+                <CardPrompt room={room} showLabel={false} />
             </div>
 
             {myAnswer ? (

@@ -28,7 +28,12 @@ export function RoomQrCode({
     }, [game, code]);
 
     if (!qr)
-        return <div className="size-80 rounded-2xl bg-ink/10" aria-hidden />;
+        return (
+            <div
+                className="aspect-square w-80 max-w-full rounded-2xl bg-ink/10"
+                aria-hidden
+            />
+        );
     return (
         <figure className="flex flex-col items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- data URL, nothing for next/image to optimize */}
@@ -41,7 +46,7 @@ export function RoomQrCode({
                 }
                 width={320}
                 height={320}
-                className="rounded-2xl"
+                className="h-auto max-w-full rounded-2xl"
             />
             {!forHost && (
                 <figcaption className="text-xl text-ink-muted">

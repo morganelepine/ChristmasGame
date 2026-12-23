@@ -2,6 +2,7 @@
 
 import { useEffect, useId } from "react";
 import { Button } from "@/components/Button";
+import { CardCountField } from "@/components/CardCountField";
 import { EndGameButton } from "@/components/EndGameButton";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { SelectField } from "@/components/SelectField";
@@ -11,18 +12,18 @@ import {
     endGame,
     goToNextCard,
     hasNextCard,
-    restartGame,
     transferHost,
     closeAnswers,
+    drawCardDeck,
     setDeck,
     setTimer,
     showScores,
     startNextRound,
     updateReview,
 } from "@/lib/room";
+import { cardsOf } from "@/data/cards";
 import type { Answer, Player, Room } from "@/lib/types";
-import { CardPicker } from "./CardPicker";
-import { GiveHostRole } from "./HostCandidates";
+import { GiveHostRole } from "@/components/HostCandidates";
 import { ReviewPanel } from "./ReviewPanel";
 
 export const TIMER_OPTIONS = [20, 30, 45, 60, 90].map((seconds) => ({
@@ -57,14 +58,22 @@ export function HostControls({ room, players, answers }: Props) {
 
             {room.status === "lobby" && (
                 <>
-                    <CardPicker
-                        game={room.game}
-                        deck={room.deck}
-                        onChange={(cardIds) =>
-                            void run(() => setDeck(room, cardIds))
+                    <CardCountField
+                        total={cardsOf(room.game).length}
+                        value={room.deck.length}
+                        pending={busy}
+                        onChange={(count) =>
+                            void run(() =>
+                                setDeck(
+                                    room,
+                                    drawCardDeck(
+                                        room.game,
+                                        count,
+                                        new Set(Object.keys(played)),
+                                    ),
+                                ),
+                            )
                         }
-                        played={played}
-                        busy={busy}
                     />
                     <SelectField
                         label="Temps par carte"
@@ -128,19 +137,6 @@ export function HostControls({ room, players, answers }: Props) {
                             : "Voir le classement final"}
                     </Button>
                 </>
-            )}
-
-            {room.status === "ended" && (
-                <Button
-                    pending={busy}
-                    onClick={() =>
-                        void run(() =>
-                            restartGame(room, new Set(Object.keys(played))),
-                        )
-                    }
-                >
-                    Rejouer
-                </Button>
             )}
 
             {room.status !== "lobby" && room.status !== "ended" && (

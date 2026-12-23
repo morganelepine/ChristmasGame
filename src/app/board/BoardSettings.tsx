@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { PENDING_CLASS } from "@/components/Button";
+import { CardCountField, defaultCardCount } from "@/components/CardCountField";
 import { HostSetupFrame } from "@/components/HostSetupFrame";
 import { SelectField } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
@@ -184,26 +185,15 @@ export const saveBoardSettings = (
 // Each group of fields in its own box: name and game settings (also in the lobby).
 export const PANEL_CLASS = "rounded-2xl surface p-5 text-left";
 
-// Games played without the board: a number of cards drawn at random (a list to tick would
-// spoil the mimes, words and answers to the host, who plays too), and the time for Culture G.
+// Games played without the board: a number of cards drawn at random, and the time for Culture G.
 export type SingleGameSettingsValue = { count: number; seconds: number };
-
-const DEFAULT_COUNT = 10;
-
-function countOptions(total: number) {
-    const counts = [5, 10, 15, 20, 30].filter((count) => count < total);
-    return [...counts, total].map((count) => ({
-        value: count,
-        label: count === total ? `Toutes (${total})` : `${count} cartes`,
-    }));
-}
 
 export function singleGameSettings(
     room: BoardRoom & { game: SingleBoardGame },
 ): SingleGameSettingsValue {
     const total = cardIdsOf(room.game).length;
     return {
-        count: room.deck.length || Math.min(DEFAULT_COUNT, total),
+        count: room.deck.length || defaultCardCount(total),
         seconds: room.timer_seconds,
     };
 }
@@ -242,15 +232,14 @@ export function SingleGameSettingsFields({
 }) {
     return (
         <div className="flex flex-col gap-4">
-            <SelectField
-                label="Nombre de cartes"
+            <CardCountField
+                total={cardIdsOf(game).length}
                 hint={
                     game === "mime" || game === "list"
                         ? "Chacun·e joue à son tour : un multiple du nombre de joueur·euse·s fait jouer tout le monde autant."
-                        : "Les cartes jamais jouées sur ce téléphone passent en premier."
+                        : undefined
                 }
                 value={value.count}
-                options={countOptions(cardIdsOf(game).length)}
                 pending={busy}
                 onChange={(count) => onChange({ count })}
             />
@@ -304,6 +293,7 @@ function SingleGameHostSetupForm({
             }}
             action={action}
             nameClassName={PANEL_CLASS}
+            sharedScreen={false}
         >
             <div className={PANEL_CLASS}>
                 <SingleGameSettingsFields

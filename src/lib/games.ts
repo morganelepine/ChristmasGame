@@ -20,28 +20,34 @@ export const SINGLE_GAMES: SingleGame[] = [
 export const isCardGame = (game: Game): game is CardType =>
     game === "common" || game === "who";
 
-type GamePaths = Record<"rules" | "home" | Screen, string>;
+type GamePaths = Record<"rules" | "home" | "play", string>;
 
-const CARD_SCREENS = { tv: "/tv", play: "/play" };
-const BOARD_SCREENS = { tv: "/board/tv", play: "/board/play" };
+// Phones of the card engine (Esprit commun, Qui de nous ?) and of the board's.
+const CARD_PLAY = "/play";
+const BOARD_PLAY = "/board/play";
+// Only the board has a shared screen: the games played alone are on the phones only.
+const BOARD_TV = "/board/tv";
 
-const single = (path: string, screens: typeof CARD_SCREENS): GamePaths => ({
+const single = (path: string, play: string): GamePaths => ({
     rules: path,
     home: `${path}/jouer`,
-    ...screens,
+    play,
 });
 
-// Pages of each game: its rules, its home page, then the shared screen and the phones,
-// followed by /CODE.
+// Pages of each game: its rules, its home page, then its phones, followed by /CODE.
 export const GAME_PATHS: Record<Game, GamePaths> = {
-    quiz: single("/culture-g", BOARD_SCREENS),
-    common: single("/esprit-commun", CARD_SCREENS),
-    who: single("/qui-de-nous", CARD_SCREENS),
-    mime: single("/mime", BOARD_SCREENS),
-    list: single("/cite-5", BOARD_SCREENS),
-    impostor: single("/imposteur", BOARD_SCREENS),
-    board: { rules: "/", home: "/board", ...BOARD_SCREENS },
+    quiz: single("/culture-g", BOARD_PLAY),
+    common: single("/esprit-commun", CARD_PLAY),
+    who: single("/qui-de-nous", CARD_PLAY),
+    mime: single("/mime", BOARD_PLAY),
+    list: single("/cite-5", BOARD_PLAY),
+    impostor: single("/imposteur", BOARD_PLAY),
+    board: { rules: "/", home: "/board", play: BOARD_PLAY },
 };
 
+// Where a game is created: the board on the shared screen, the others on a phone.
+export const creationScreen = (game: Game): Screen =>
+    game === "board" ? "tv" : "play";
+
 export const roomPath = (game: Game, screen: Screen, code: string) =>
-    `${GAME_PATHS[game][screen]}/${code}`;
+    `${screen === "tv" ? BOARD_TV : GAME_PATHS[game].play}/${code}`;

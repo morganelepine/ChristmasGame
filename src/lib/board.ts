@@ -270,6 +270,10 @@ export const transferBoardHost = (room: BoardRoom, playerId: string) =>
             .eq("id", room.id),
     );
 
+// Without the board there is no TV to hand the role over: any player can take it.
+export const takeBoardHost = (room: BoardRoom) =>
+    rpc("board_take_host", { p_room_id: room.id });
+
 // Back to the lobby with the same players and teams; gifts stay where they are.
 // Without the board, deck: the new cards, drawn as in the card games.
 export async function restartBoardGame(room: BoardRoom, deck?: string[]) {

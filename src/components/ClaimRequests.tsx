@@ -14,8 +14,9 @@ export function ClaimRequests({ players }: { players: Player[] }) {
     const claimed = players.filter((player) => player.claimed_by);
 
     return (
-        // Stays mounted so that screen readers announce new requests.
-        <div role="status">
+        // Stays mounted so that screen readers announce new requests; sr-only while empty
+        // so it takes no room (and no gap) in the page's flex column.
+        <div role="status" className={claimed.length ? undefined : "sr-only"}>
             {claimed.length > 0 && (
                 <section
                     aria-labelledby={titleId}

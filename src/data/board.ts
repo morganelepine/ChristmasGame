@@ -100,7 +100,6 @@ export const MIMES: ChallengeCard[] = [
     "Un bonhomme de neige qui fond",
     "L'ouverture d'un calendrier de l'Avent",
     "La découverte des cadeaux sous le sapin le matin du 25 décembre",
-    "Un lutin à la chaîne de fabrication des jouets",
     "Ouvrir une huître pour la première fois",
     "Faire du patin à glace pour la première fois",
     "Emballer un cadeau avec beaucoup trop de scotch",

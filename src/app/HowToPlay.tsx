@@ -19,7 +19,7 @@ const EXAMPLE = [
 
 const CREATE_STEP: Step = {
     title: "Créez la partie",
-    text: "Le grand écran affiche un QR code. La première personne qui le scanne devient l'hôte·sse\u00a0: elle choisit les cartes et lance la partie.",
+    text: "Créez la partie sur votre téléphone\u00a0: vous êtes l'hôte·sse. Choisissez le nombre de cartes, faites scanner le QR code aux autres, puis lancez la partie.",
     image: tvLobby,
     alt: "Sur la TV : le QR code, le code de la partie et les prénoms des six personnes inscrites, dont Morgane, l'hôte·sse.",
 };
@@ -29,7 +29,7 @@ const ANSWER_TEXT =
     "À chaque carte, tout le monde répond sur son téléphone avant la fin du temps. Une réponse envoyée ne se change plus.";
 const REVEAL_TITLE = "Comparez vos réponses";
 const REVEAL_TEXT =
-    "Les réponses, les points et le classement s'affichent sur le grand écran. Puis on passe à la carte suivante.";
+    "Les réponses, les points et le classement s'affichent sur chaque téléphone. Puis on passe à la carte suivante.";
 
 // Each game shows its own cards.
 const STEPS: Record<CardType, Step[]> = {

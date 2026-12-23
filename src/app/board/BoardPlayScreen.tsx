@@ -3,8 +3,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Countdown } from "@/components/Countdown";
+import { unlockAudioOnFirstGesture } from "@/lib/sound";
 import { EndGameButton } from "@/components/EndGameButton";
 import { ErrorMessage } from "@/components/ErrorMessage";
+import { GameOver } from "@/components/GameOver";
 import { RoomStatusScreen } from "@/components/RoomStatusScreen";
 import {
     PLACEHOLDER_OPTION,
@@ -14,7 +16,6 @@ import {
 import { JoinNameForm } from "@/components/JoinNameForm";
 import { LockedAnswers } from "@/components/LockedAnswers";
 import { TextField } from "@/components/TextField";
-import { TextLink } from "@/components/TextLink";
 import {
     cases,
     CHOICE_LETTERS,
@@ -32,7 +33,11 @@ import { usePlayedCards } from "@/hooks/usePlayedCards";
 import { useRememberGame } from "@/hooks/useLastGame";
 import { usePresence, type Presence } from "@/hooks/usePresence";
 import { myPlayer } from "@/hooks/useRealtimeRoom";
-import { GiveHostRole } from "../play/HostCandidates";
+import { GiveHostRole } from "@/components/HostCandidates";
+import { HostRescue } from "@/components/HostRescue";
+import { PhoneLobby } from "@/components/PhoneLobby";
+import { PlayerChips } from "@/components/PlayerChips";
+import { Scoreboard } from "@/components/Scoreboard";
 import { DieFace, RollingDie } from "./Die";
 import { useServerOffset } from "@/hooks/useServerClock";
 import {
@@ -52,6 +57,7 @@ import {
     startBoardGame,
     submitBoardAnswer,
     updateBoardReview,
+    takeBoardHost,
     transferBoardHost,
 } from "@/lib/board";
 import {
@@ -88,9 +94,15 @@ import {
 } from "./BoardSettings";
 import { ReviewPanel } from "../play/ReviewPanel";
 import { FateControls } from "./FateControls";
+import {
+    ChallengeOutcome,
+    challengeScoring,
+    QuizChoices,
+    singleGameScores,
+} from "./Results";
 import { BoardLabels, roundMoves, TeamName, unitOf } from "./shared";
 
-// Without the board, long enough to see on the TV that a new card is coming.
+// Without the board, long enough to see that a new card is coming.
 const QUESTION_DELAY_MS = 3000;
 
 function MyMoves({ room, steps }: { room: BoardRoom; steps: number }) {
@@ -121,9 +133,54 @@ function MyMoves({ room, steps }: { room: BoardRoom; steps: number }) {
     );
 }
 
-// The mime team already sees its scene: only the timer is left to start.
-const drawLabel = (space: GameKind) =>
-    space === "mime" ? "Lancer le chrono" : "Tirer la carte";
+// Without the board, what the TV shows on the board: the card's results, then the ranking.
+function SingleGameResults({
+    room,
+    players,
+    answers,
+    me,
+}: {
+    room: BoardRoom;
+    players: BoardPlayer[];
+    answers: BoardAnswer[];
+    me: BoardPlayer;
+}) {
+    const question = activeSpace(room) === "quiz" ? currentQuiz(room) : null;
+    const { scored, roundPoints } = singleGameScores(room, answers, players);
+    return (
+        <>
+            {question ? (
+                <div className="flex flex-col gap-3">
+                    <h2 className="text-2xl font-bold text-balance">
+                        {question.prompt}
+                    </h2>
+                    <QuizChoices room={room} answers={answers} size="phone" />
+                </div>
+            ) : (
+                <ChallengeOutcome
+                    room={room}
+                    answers={answers}
+                    players={players}
+                    size="phone"
+                />
+            )}
+            <Scoreboard
+                players={scored}
+                roundPoints={roundPoints}
+                highlightId={me.id}
+            />
+        </>
+    );
+}
+
+// The mime team already sees its scene: only the timer is left to start. Without the
+// board, everyone knows the game: drawing the card just starts the person's timer.
+const drawLabel = (space: GameKind, single: boolean) =>
+    space === "mime" || single ? "Lancer le chrono" : "Tirer la carte";
+
+// Without the board, Mime and Cite 5 are played in turn: the person starts their own timer.
+const playedInTurn = (space: GameKind | null) =>
+    space === "mime" || space === "list";
 
 // Only the miming team's phones show the scene to act out.
 function MimeCard({ text, solo }: { text: string; solo: boolean }) {
@@ -641,11 +698,11 @@ function HostControls({
     }, [allVoted, room, players, answers]);
 
     // Without the board, cards start on their own: everyone already knows the game.
-    // A mime waits for the host, so the person can read the scene first.
+    // In Mime and Cite 5, the person whose turn it is starts it when ready.
     useEffect(() => {
         if (room.status !== "landed" || room.game === "board") return;
         const { game } = room;
-        if (game === "mime") return;
+        if (playedInTurn(game)) return;
         const timer = setTimeout(
             () => void run(() => drawCard(room, game)),
             QUESTION_DELAY_MS,
@@ -726,33 +783,21 @@ function HostControls({
                     Lancer le dé pour <TeamName team={room.active_team ?? 1} />
                 </Button>
             )}
+            {/* The team (or person) draws its own card; the host can do it for them. */}
             {room.status === "landed" &&
-                (singleRoom
-                    ? space === "mime" && (
-                          <Button
-                              pending={busy}
-                              onClick={() =>
-                                  void run(() => drawCard(room, space))
-                              }
-                          >
-                              {drawLabel(space)}
-                          </Button>
-                      )
-                    : // The team draws its own card; the host can do it for them.
-                      space &&
-                      space !== "fate" &&
-                      !myTurn && (
-                          <Button
-                              variant="secondary"
-                              pending={busy}
-                              onClick={() =>
-                                  void run(() => drawCard(room, space))
-                              }
-                          >
-                              {drawLabel(space)} pour{" "}
-                              <TeamName team={room.active_team ?? 1} />
-                          </Button>
-                      ))}
+                space &&
+                space !== "fate" &&
+                (!singleRoom || playedInTurn(space)) &&
+                !myTurn && (
+                    <Button
+                        variant="secondary"
+                        pending={busy}
+                        onClick={() => void run(() => drawCard(room, space))}
+                    >
+                        {drawLabel(space, !!singleRoom)} pour{" "}
+                        <TeamName team={room.active_team ?? 1} />
+                    </Button>
+                )}
             {room.status === "answering" && (
                 <Button
                     variant="secondary"
@@ -858,6 +903,8 @@ export function BoardPlayScreen({ code }: { code: string }) {
         state.status === "ready" ? state.room.id : undefined,
         me?.id ?? null,
     );
+    // The last seconds tick; the phone's volume turns it down.
+    useEffect(unlockAudioOnFirstGesture, []);
     useRememberGame(
         state.status === "ready" ? state.room.game : "board",
         "play",
@@ -865,7 +912,8 @@ export function BoardPlayScreen({ code }: { code: string }) {
         !!me,
     );
 
-    if (state.status !== "ready") return <RoomStatusScreen state={state} />;
+    if (state.status !== "ready")
+        return <RoomStatusScreen state={state} retryGame="board" />;
     const { room, players, answers } = state;
     if (!me)
         return (
@@ -887,12 +935,35 @@ export function BoardPlayScreen({ code }: { code: string }) {
         room.status === "mime" && space === "list"
             ? currentChallenge(room, "list")
             : undefined;
+    // Without the board there is no TV: each phone shows the code, who answered and the results.
+    const single = isSingleGame(room);
+    const answered = new Set(answers.map((answer) => answer.player_id));
+    const answeredChips = (
+        <PlayerChips
+            players={players}
+            hostId={room.host_player_id}
+            answered={answered}
+            presence={presence}
+            size="phone"
+            centered
+        />
+    );
 
     return (
         <BoardLabels room={room} players={players}>
             <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
+                {single && !isHost && (
+                    <HostRescue
+                        hostId={room.host_player_id}
+                        players={players}
+                        presence={presence}
+                        takeOver={() => takeBoardHost(room)}
+                    />
+                )}
                 <p className="text-ink-muted">
                     <strong className="text-ink">{me.name}</strong>
+                    {/* Kept in sight so people can (re)join. */}
+                    {single && ` ~ partie ${room.code}`}
                     {me.team && !room.solo && (
                         <>
                             {" "}
@@ -921,7 +992,15 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 .
                             </p>
                         )}
-                        {room.solo ? (
+                        {single ? (
+                            <PhoneLobby
+                                game={room.game}
+                                code={room.code}
+                                players={players}
+                                hostId={room.host_player_id}
+                                presence={presence}
+                            />
+                        ) : room.solo ? (
                             !isHost && (
                                 <p className="text-lg">
                                     On attend que tout le monde soit là pour que
@@ -988,7 +1067,8 @@ export function BoardPlayScreen({ code }: { code: string }) {
                 )}
                 {room.status === "landed" && room.die && (
                     <p className="text-xl">
-                        <TeamName team={activeTeam} /> fait {room.die}&nbsp;:
+                        <TeamName team={activeTeam} /> fait {room.die}
+                        &nbsp;:
                         <br />
                         <strong>{space ? SPACE_LABELS[space] : ""}</strong>
                     </p>
@@ -1041,6 +1121,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                     run={run}
                                     busy={busy}
                                 />
+                                {single && answeredChips}
                             </>
                         ) : (
                             !myTurn && (
@@ -1058,10 +1139,16 @@ export function BoardPlayScreen({ code }: { code: string }) {
                     mime &&
                     myTurn && <MimeCard text={mime.text} solo={room.solo} />}
 
+                {room.status === "mime" && single && (
+                    <p className="text-sm text-ink-muted">
+                        {challengeScoring(room)}
+                    </p>
+                )}
+
                 {room.status === "landed" &&
-                    !isSingleGame(room) &&
                     space &&
                     space !== "fate" &&
+                    (!single || playedInTurn(space)) &&
                     myTurn && (
                         <Button
                             pending={busy}
@@ -1069,7 +1156,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 void run(() => drawCard(room, space))
                             }
                         >
-                            {drawLabel(space)}
+                            {drawLabel(space, single)}
                         </Button>
                     )}
 
@@ -1110,6 +1197,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 busy={busy}
                             />
                         )}
+                        {single && answered.has(me.id) && answeredChips}
                     </>
                 )}
 
@@ -1127,9 +1215,22 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 ] ?? 0
                             }
                         />
-                        <br />
-                        Le détail est sur la TV.
+                        {!single && (
+                            <>
+                                <br />
+                                Le détail est sur la TV.
+                            </>
+                        )}
                     </p>
+                )}
+
+                {room.status === "reveal" && single && (
+                    <SingleGameResults
+                        room={room}
+                        players={players}
+                        answers={answers}
+                        me={me}
+                    />
                 )}
 
                 {room.status === "fate" && fate && (
@@ -1153,8 +1254,33 @@ export function BoardPlayScreen({ code }: { code: string }) {
                 )}
 
                 {room.status === "ended" && (
-                    <>
-                        <h1 className="text-3xl font-bold">Classement final</h1>
+                    <GameOver
+                        won={
+                            !!me.team &&
+                            teamRanking(room).some(
+                                ({ team, rank }) =>
+                                    team === me.team && rank === 1,
+                            )
+                        }
+                        homeHref={GAME_PATHS[room.game].home}
+                        replay={
+                            isHost
+                                ? () =>
+                                      restartBoardGame(
+                                          room,
+                                          room.game === "board"
+                                              ? undefined
+                                              : drawDeck(
+                                                    cardIdsOf(room.game),
+                                                    room.deck.length,
+                                                    new Set(
+                                                        Object.keys(played),
+                                                    ),
+                                                ),
+                                      )
+                                : undefined
+                        }
+                    >
                         <ol className="flex flex-col gap-2 text-xl">
                             {teamRanking(room).map(
                                 ({ team, position, rank }) => (
@@ -1165,37 +1291,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                 ),
                             )}
                         </ol>
-                        {isHost ? (
-                            <Button
-                                pending={busy}
-                                onClick={() =>
-                                    void run(() =>
-                                        restartBoardGame(
-                                            room,
-                                            room.game === "board"
-                                                ? undefined
-                                                : drawDeck(
-                                                      cardIdsOf(room.game),
-                                                      room.deck.length,
-                                                      new Set(
-                                                          Object.keys(played),
-                                                      ),
-                                                  ),
-                                        ),
-                                    )
-                                }
-                            >
-                                Rejouer avec les mêmes joueur·euse·s
-                            </Button>
-                        ) : (
-                            <p className="text-ink-muted">
-                                L&apos;hôte·sse peut relancer une partie.
-                            </p>
-                        )}
-                        <TextLink href={GAME_PATHS[room.game].home}>
-                            Quitter la partie
-                        </TextLink>
-                    </>
+                    </GameOver>
                 )}
 
                 <ErrorMessage message={error} />

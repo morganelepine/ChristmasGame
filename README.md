@@ -4,7 +4,7 @@ Des jeux d'ambiance de Noël qui se jouent à plusieurs : la TV (ou un ordinateu
 
 ## Les jeux de cartes (Esprit commun, Qui de nous ?)
 
-Deux jeux distincts qui partagent le même moteur (`rooms`, `/tv`, `/play`) : chaque partie n'utilise que les cartes de son jeu (colonne `rooms.game`). Règles sur `/esprit-commun` et `/qui-de-nous`, création et reprise d'une partie sur `/esprit-commun/jouer` et `/qui-de-nous/jouer`.
+Deux jeux distincts qui partagent le même moteur (`rooms`, `/play`), sur les téléphones seulement : chaque partie n'utilise que les cartes de son jeu (colonne `rooms.game`). Règles sur `/esprit-commun` et `/qui-de-nous`, création et reprise d'une partie sur `/esprit-commun/jouer` et `/qui-de-nous/jouer`.
 
 ### Esprit commun
 
@@ -21,21 +21,20 @@ Pour chaque carte (« Ouvrir ses cadeaux en avance »), chaque joueur·euse choi
 
 ### Déroulé d'une partie
 
-1. **Sur la TV**, « Créer une partie » affiche d'abord un QR code **réservé à l'hôte·sse**, sans le code de la partie.
-2. **L'hôte·sse** le scanne et arrive sur l'écran « Vous êtes l'hôte·sse » : son prénom, le temps par carte et les cartes (à la main, « Toutes », « Aucune », « Non jouées » ou 5 / 10 / 15 au hasard). Au plateau : son prénom, son équipe, le mode (en équipes ou chacun pour soi), la durée et le temps par question. Rien n'est enregistré avant « Créer la partie ».
-3. La TV affiche alors le QR code et le code à 4 lettres pour **les autres joueur·euse·s**, qui s'inscrivent avec leur prénom ou un surnom tiré au hasard. L'hôte·sse peut encore modifier les réglages, puis lance la partie.
-4. Pour chaque carte : tout le monde répond, à Esprit commun, l'hôte·sse vérifie les réponses (fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet), puis la TV affiche les réponses, les points et le classement. L'hôte·sse passe à la carte suivante ou termine la partie.
-5. Au classement final, l'hôte·sse peut **rejouer** avec les mêmes joueur·euse·s : scores à zéro, nouvelles cartes.
+1. **Sur un téléphone**, « Créer une partie » ouvre l'écran « Vous êtes l'hôte·sse » : son prénom, le temps par carte et le nombre de cartes, tirées au hasard en commençant par celles jamais jouées sur ce téléphone (une liste à cocher dévoilerait les cartes à l'hôte·sse, qui joue aussi). Rien n'est enregistré avant « Créer la partie ».
+2. Chaque téléphone affiche alors le QR code et le code à 4 lettres pour **les autres joueur·euse·s**, qui s'inscrivent avec leur prénom ou un surnom tiré au hasard. L'hôte·sse peut encore modifier les réglages, puis lance la partie.
+3. Pour chaque carte : tout le monde répond, à Esprit commun, l'hôte·sse vérifie les réponses (fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet), puis chaque téléphone affiche les réponses, les points et le classement. L'hôte·sse passe à la carte suivante ou termine la partie.
+4. Au classement final, l'hôte·sse peut **rejouer** avec les mêmes joueur·euse·s : scores à zéro, nouvelles cartes.
 
-L'hôte·sse peut **donner son rôle** à un·e autre joueur·euse à tout moment. S'il ou elle est déconnecté·e depuis plus de 30 secondes, la TV le signale et permet de choisir un·e remplaçant·e parmi les joueur·euse·s connecté·e·s. Les joueur·euse·s absent·e·s sont grisé·e·s sur la TV et ne bloquent pas la fin d'une question. Le téléphone de l'hôte·sse retient les cartes déjà jouées (avec leur date) pour éviter de reposer les mêmes questions lors d'une autre partie, plateau compris (`board_rooms.deck`, préparé au lancement).
+L'hôte·sse peut **donner son rôle** à un·e autre joueur·euse à tout moment. S'il ou elle est déconnecté·e depuis plus de 30 secondes, les téléphones des autres proposent de devenir l'hôte·sse (fonction `take_host`). Les joueur·euse·s absent·e·s sont grisé·e·s et ne bloquent pas la fin d'une question. Le téléphone de l'hôte·sse retient les cartes déjà jouées (avec leur date) pour éviter de reposer les mêmes questions lors d'une autre partie, plateau compris (`board_rooms.deck`, préparé au lancement).
 
-Une page fermée par erreur se rouvre depuis « Jouer » (« Reprendre la partie ») : le téléphone retrouve automatiquement son·a joueur·euse. Depuis un autre navigateur, le formulaire d'inscription permet de reprendre son nom (seul·e·s les joueur·euse·s déconnecté·e·s sont proposé·e·s), avec l'accord de l'hôte·sse. Pendant la partie, le code reste affiché au-dessus de la question sur la TV.
+Une page fermée par erreur se rouvre depuis « Jouer » (« Reprendre la partie ») : le téléphone retrouve automatiquement son·a joueur·euse. Depuis un autre navigateur, le formulaire d'inscription permet de reprendre son nom (seul·e·s les joueur·euse·s déconnecté·e·s sont proposé·e·s), avec l'accord de l'hôte·sse. Pendant la partie, le code reste affiché en haut de chaque téléphone.
 
 Les parties de plus de 7 jours sont supprimées automatiquement chaque lundi (tâche `pg_cron` `delete-old-rooms`).
 
 ## Les jeux sans plateau (Culture G, Mime, Cite 5, Imposteur)
 
-Les autres cases du plateau se jouent aussi seules, sur le moteur du plateau (`board_rooms`, `/board/tv`, `/board/play`) avec `board_rooms.game` à `quiz`, `mime`, `list` ou `impostor` : chacun pour soi (16 personnes au plus), ni dé ni Coup du sort. L'hôte·sse choisit un nombre de cartes, tirées au hasard en commençant par celles jamais jouées sur son téléphone (`board_rooms.deck`, jouées dans l'ordre) : une liste à cocher dévoilerait les mimes, les mots et les questions. `positions` sert de score (en points), et la partie s'arrête après la dernière carte. Mime et Cite 5 se jouent à tour de rôle. Règles sur `/culture-g`, `/mime`, `/cite-5` et `/imposteur`, parties sur `…/jouer`.
+Les autres cases du plateau se jouent aussi seules, sur le moteur du plateau (`board_rooms`, `/board/play`), sur les téléphones seulement comme les jeux de cartes (`board_take_host` pour remplacer l'hôte·sse) avec `board_rooms.game` à `quiz`, `mime`, `list` ou `impostor` : chacun pour soi (16 personnes au plus), ni dé ni Coup du sort. L'hôte·sse choisit un nombre de cartes, tirées au hasard en commençant par celles jamais jouées sur son téléphone (`board_rooms.deck`, jouées dans l'ordre) : une liste à cocher dévoilerait les mimes, les mots et les questions. `positions` sert de score (en points), et la partie s'arrête après la dernière carte. Mime et Cite 5 se jouent à tour de rôle : la personne dont c'est le tour lance son chrono (l'hôte·sse peut le faire à sa place), les autres cartes démarrent seules. Règles sur `/culture-g`, `/mime`, `/cite-5` et `/imposteur`, parties sur `…/jouer`.
 
 ## Le jeu de plateau
 
@@ -108,7 +107,6 @@ src/
     screenshots/                captures d'écran de l'accueil
     faq/                        questions fréquentes (textes dans data/faq.ts)
     jouer/                      créer, rejoindre ou reprendre une partie
-    tv/                         écran partagé (TV)
     play/                       écran joueur·euse (téléphone) et contrôles de l'hôte·sse
   components/                   composants d'interface et animations
   data/cards.ts                 liste des cartes
