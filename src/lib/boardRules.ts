@@ -19,7 +19,7 @@ import {
     type GameKind,
     type QuizQuestion,
 } from "@/data/board";
-import { computeRound, type Column, type Group } from "./scoring";
+import { COLUMNS, computeRound, type Column, type Group } from "./scoring";
 import type {
     BoardAnswer,
     BoardPlayer,
@@ -265,8 +265,6 @@ export const teamAnswers = (answers: BoardAnswer[]) =>
 
 const commonRound = (room: BoardRoom, answers: BoardAnswer[]) =>
     computeRound(teamAnswers(answers), room);
-
-const COLUMNS = ["most", "least"] as const;
 
 // Cases won by a team in one column (indexed by team - 1): one per right column, no points.
 export type ColumnMove = { steps: number; rejected: boolean };

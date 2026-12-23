@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import type { Column } from "@/lib/scoring";
+import { COLUMNS, type Column } from "@/lib/scoring";
 
 type Props = {
     title: string;
@@ -19,7 +19,7 @@ export function LockedAnswers({ title, labels, answer, ref, children }: Props) {
             className="flex flex-col gap-2 rounded-2xl surface p-5 focus:outline-none"
         >
             <p className="font-semibold text-accent">{title}</p>
-            {(["most", "least"] as const).map((column) => (
+            {COLUMNS.map((column) => (
                 <p key={column}>
                     {labels[column].title} :{" "}
                     <strong>{answer[column] || "—"}</strong>

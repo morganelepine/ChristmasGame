@@ -34,8 +34,6 @@ export function PhoneLobby({
                 players={players}
                 hostId={hostId}
                 presence={presence}
-                size="phone"
-                centered
             />
             <RoomQrCode game={game} code={code} size="phone" />
         </section>

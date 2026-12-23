@@ -44,6 +44,7 @@ import {
 } from "@/lib/boardRules";
 import { transferBoardHost } from "@/lib/board";
 import { countOf, plural } from "@/lib/format";
+import { COLUMNS } from "@/lib/scoring";
 import { GAME_PATHS, roomPath } from "@/lib/games";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 import { HostRescue } from "@/components/HostRescue";
@@ -478,7 +479,7 @@ function WhoResults({
     return (
         <div className="flex flex-col items-center gap-8 text-2xl">
             <div className="grid grid-cols-2 gap-16">
-                {(["most", "least"] as const).map((column) => (
+                {COLUMNS.map((column) => (
                     <section key={column} className="flex flex-col gap-2">
                         <h3 className="text-3xl text-accent">
                             {COLUMN_LABELS.who[column].title}

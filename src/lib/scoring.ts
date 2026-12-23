@@ -38,7 +38,8 @@ export type Group = {
     rejected: boolean;
 };
 
-export type Column = "most" | "least";
+export const COLUMNS = ["most", "least"] as const;
+export type Column = (typeof COLUMNS)[number];
 
 export type RoundResult = {
     most: Group[];

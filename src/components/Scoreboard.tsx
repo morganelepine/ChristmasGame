@@ -48,7 +48,8 @@ export function rankPlayers<P extends ScoredPlayer>(
 }
 
 // FLIP: rows slide from their previous position to the new one when the order changes.
-function useReorderAnimation() {
+// order: the rows' ids in order; offsets are only read when it changes.
+function useReorderAnimation(order: string) {
     const rows = useRef(new Map<string, HTMLLIElement>());
     const previousTops = useRef(new Map<string, number>());
 
@@ -71,7 +72,7 @@ function useReorderAnimation() {
             }
             previousTops.current.set(id, top);
         }
-    });
+    }, [order]);
 
     return (id: string) => (row: HTMLLIElement | null) => {
         if (row) rows.current.set(id, row);
@@ -98,7 +99,6 @@ export function Scoreboard({
 }: Props) {
     const titleId = useId();
     const [pointsAdded, setPointsAdded] = useState(revealDelayMs === undefined);
-    const rowRef = useReorderAnimation();
 
     useEffect(() => {
         if (revealDelayMs === undefined) return;
@@ -107,6 +107,9 @@ export function Scoreboard({
     }, [revealDelayMs]);
 
     const ranked = rankPlayers(players, pointsAdded ? roundPoints : {});
+    const rowRef = useReorderAnimation(
+        ranked.map((player) => player.id).join(),
+    );
 
     const list = (
         <ol

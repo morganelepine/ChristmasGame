@@ -13,14 +13,12 @@ export function GameOver({
     won,
     homeHref,
     replay,
-    replayLabel = "Rejouer avec les mêmes joueur·euse·s",
     children,
 }: {
     won: boolean;
     homeHref: string;
     // Given to the host only.
     replay?: () => Promise<unknown>;
-    replayLabel?: string;
     children: ReactNode;
 }) {
     const { run, busy, error } = useAction();
@@ -47,7 +45,7 @@ export function GameOver({
             {children}
             {replay ? (
                 <Button pending={busy} onClick={() => void run(replay)}>
-                    {replayLabel}
+                    Rejouer avec les mêmes joueur·euse·s
                 </Button>
             ) : (
                 <p className="text-ink-muted">

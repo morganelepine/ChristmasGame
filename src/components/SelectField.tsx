@@ -4,6 +4,12 @@ import { FIELD_CLASS, FieldHint, hintIdOf } from "./TextField";
 
 export const PLACEHOLDER_OPTION = { value: "", label: "Choisir…" };
 
+export const timerOptions = (choices: number[]) =>
+    choices.map((seconds) => ({
+        value: seconds,
+        label: `${seconds} secondes`,
+    }));
+
 type Props<T extends string | number> = {
     label: string;
     hint?: string;

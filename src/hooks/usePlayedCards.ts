@@ -20,6 +20,8 @@ function parse(raw: string | null): PlayedCards {
 export function usePlayedCards() {
     const [raw, save] = useStoredValue(KEY);
     const played = useMemo(() => parse(raw), [raw]);
+    // What the deck draws take.
+    const playedIds = useMemo(() => new Set(Object.keys(played)), [played]);
     const markPlayed = useCallback(
         (cardId: string) => {
             const current = parse(localStorage.getItem(KEY));
@@ -28,5 +30,5 @@ export function usePlayedCards() {
         },
         [save],
     );
-    return { played, markPlayed };
+    return { playedIds, markPlayed };
 }

@@ -44,7 +44,7 @@ export const joinRoom = (roomId: string, name: string) =>
         { "23505": "Ce nom est déjà pris dans cette partie." },
     );
 
-// Ask to play as an existing player from this device; the host or the TV must accept.
+// Ask to play as an existing player from this device; the host must accept.
 export const requestClaim = (playerId: string) =>
     rpc("request_claim", { p_player_id: playerId });
 
@@ -54,11 +54,15 @@ export const answerClaim = (playerId: string, accept: boolean) =>
 export const setTimer = (room: Room, seconds: number) =>
     execute(rooms().update({ timer_seconds: seconds }).eq("id", room.id));
 
-// Cards from drawCardDeck(), already in play order: those never played first.
-export const setDeck = (room: Room, cardIds: string[]) =>
+// Drawn in play order: cards never played on this phone first.
+export const setDeck = (
+    room: Room,
+    count: number,
+    playedIds: ReadonlySet<string>,
+) =>
     execute(
         rooms()
-            .update({ deck: cardIds })
+            .update({ deck: drawCardDeck(room.game, count, playedIds) })
             .eq("id", room.id)
             .eq("status", "lobby"),
     );

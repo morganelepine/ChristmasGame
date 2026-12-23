@@ -1,11 +1,15 @@
+import { answeredIds } from "@/lib/answered";
 import { countOf } from "@/lib/format";
-import type { Column, Group, RoundResult } from "@/lib/scoring";
+import {
+    COLUMNS,
+    type Column,
+    type Group,
+    type RoundResult,
+} from "@/lib/scoring";
 import { RejectedBadge } from "./RejectedBadge";
 import { Sparkles } from "./Sparkles";
 import { COLUMN_LABELS, type CardType } from "@/data/cards";
 import type { Answer, Player } from "@/lib/types";
-
-const COLUMNS: Column[] = ["most", "least"];
 
 const STAGGER_MS = 350;
 const POINTS_DELAY_MS = 400;
@@ -78,7 +82,7 @@ export function RevealBoard({ result, answers, players, type }: Props) {
         (column === "most" ? index : result.most.length + index) * STAGGER_MS;
     const nameOf = (id: string) =>
         players.find((player) => player.id === id)?.name ?? "?";
-    const answered = new Set(answers.map((answer) => answer.player_id));
+    const answered = answeredIds(answers);
     const absent = players
         .filter((player) => !answered.has(player.id))
         .map((player) => player.name);
@@ -95,34 +99,32 @@ export function RevealBoard({ result, answers, players, type }: Props) {
                         <p className="text-sm text-ink-muted">
                             {COLUMN_LABELS[type][column].scoring}
                         </p>
-                        <div className="flex flex-col gap-3">
-                            <ul className="flex flex-col gap-3">
-                                {result[column].map((group, index) => (
-                                    <GroupRow
-                                        key={group.key}
-                                        group={group}
-                                        names={group.playerIds
-                                            .map(nameOf)
-                                            .join(", ")}
-                                        delayMs={delayOf(column, index)}
-                                        sparkles={
-                                            type === "common" &&
-                                            column === "least" &&
-                                            !group.rejected &&
-                                            group.points === 2
-                                        }
-                                    />
-                                ))}
-                            </ul>
-                            {result.silentPlayerIds[column].length > 0 && (
-                                <p className="text-ink-muted">
-                                    Sans réponse :{" "}
-                                    {result.silentPlayerIds[column]
+                        <ul className="flex flex-col gap-3">
+                            {result[column].map((group, index) => (
+                                <GroupRow
+                                    key={group.key}
+                                    group={group}
+                                    names={group.playerIds
                                         .map(nameOf)
                                         .join(", ")}
-                                </p>
-                            )}
-                        </div>
+                                    delayMs={delayOf(column, index)}
+                                    sparkles={
+                                        type === "common" &&
+                                        column === "least" &&
+                                        !group.rejected &&
+                                        group.points === 2
+                                    }
+                                />
+                            ))}
+                        </ul>
+                        {result.silentPlayerIds[column].length > 0 && (
+                            <p className="text-ink-muted">
+                                Sans réponse :{" "}
+                                {result.silentPlayerIds[column]
+                                    .map(nameOf)
+                                    .join(", ")}
+                            </p>
+                        )}
                     </section>
                 ))}
             </div>

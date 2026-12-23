@@ -7,7 +7,7 @@ import type { Player } from "@/lib/types";
 import { Button } from "./Button";
 import { ErrorMessage } from "./ErrorMessage";
 
-// Shown to the host and on the TV when someone wants their seat back from another device.
+// Shown on the host's phone when someone wants their seat back from another device.
 export function ClaimRequests({ players }: { players: Player[] }) {
     const titleId = useId();
     const { run, busy, error } = useAction();

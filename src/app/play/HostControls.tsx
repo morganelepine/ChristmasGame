@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { CardCountField } from "@/components/CardCountField";
 import { EndGameButton } from "@/components/EndGameButton";
 import { ErrorMessage } from "@/components/ErrorMessage";
-import { SelectField } from "@/components/SelectField";
+import { SelectField, timerOptions } from "@/components/SelectField";
 import { useAction } from "@/hooks/useAction";
 import { usePlayedCards } from "@/hooks/usePlayedCards";
 import {
@@ -14,7 +14,6 @@ import {
     hasNextCard,
     transferHost,
     closeAnswers,
-    drawCardDeck,
     setDeck,
     setTimer,
     showScores,
@@ -26,26 +25,20 @@ import type { Answer, Player, Room } from "@/lib/types";
 import { GiveHostRole } from "@/components/HostCandidates";
 import { ReviewPanel } from "./ReviewPanel";
 
-export const TIMER_OPTIONS = [20, 30, 45, 60, 90].map((seconds) => ({
-    value: seconds,
-    label: `${seconds} secondes`,
-}));
+export const TIMER_OPTIONS = timerOptions([20, 30, 45, 60, 90]);
 
 type Props = { room: Room; players: Player[]; answers: Answer[] };
 
 export function HostControls({ room, players, answers }: Props) {
     const { run, busy, error } = useAction();
     const titleId = useId();
-    const { played, markPlayed } = usePlayedCards();
+    const { playedIds, markPlayed } = usePlayedCards();
     const currentCardId =
         room.status === "answering" ? room.deck[room.round - 1] : undefined;
 
     useEffect(() => {
         if (currentCardId) markPlayed(currentCardId);
     }, [currentCardId, markPlayed]);
-    const otherPlayers = players.filter(
-        (player) => player.id !== room.host_player_id,
-    );
 
     return (
         <section
@@ -63,16 +56,7 @@ export function HostControls({ room, players, answers }: Props) {
                         value={room.deck.length}
                         pending={busy}
                         onChange={(count) =>
-                            void run(() =>
-                                setDeck(
-                                    room,
-                                    drawCardDeck(
-                                        room.game,
-                                        count,
-                                        new Set(Object.keys(played)),
-                                    ),
-                                ),
-                            )
+                            void run(() => setDeck(room, count, playedIds))
                         }
                     />
                     <SelectField
@@ -125,18 +109,16 @@ export function HostControls({ room, players, answers }: Props) {
             )}
 
             {room.status === "reveal" && (
-                <>
-                    <Button
-                        pending={busy}
-                        onClick={() =>
-                            void run(() => goToNextCard(room, players, answers))
-                        }
-                    >
-                        {hasNextCard(room)
-                            ? "Carte suivante"
-                            : "Voir le classement final"}
-                    </Button>
-                </>
+                <Button
+                    pending={busy}
+                    onClick={() =>
+                        void run(() => goToNextCard(room, players, answers))
+                    }
+                >
+                    {hasNextCard(room)
+                        ? "Carte suivante"
+                        : "Voir le classement final"}
+                </Button>
             )}
 
             {room.status !== "lobby" && room.status !== "ended" && (
@@ -149,7 +131,8 @@ export function HostControls({ room, players, answers }: Props) {
             )}
 
             <GiveHostRole
-                players={otherPlayers}
+                players={players}
+                hostId={room.host_player_id}
                 busy={busy}
                 onGive={(playerId) =>
                     void run(() => transferHost(room, playerId))

@@ -4,9 +4,8 @@ import { useId, useState } from "react";
 import { PENDING_CLASS } from "@/components/Button";
 import { CardCountField, defaultCardCount } from "@/components/CardCountField";
 import { HostSetupFrame } from "@/components/HostSetupFrame";
-import { SelectField } from "@/components/SelectField";
-import { useAction } from "@/hooks/useAction";
-import { usePlayedCards, type PlayedCards } from "@/hooks/usePlayedCards";
+import { SelectField, timerOptions } from "@/components/SelectField";
+import { usePlayedCards } from "@/hooks/usePlayedCards";
 import {
     chooseTeam,
     joinBoardRoom,
@@ -32,10 +31,7 @@ const ROUND_OPTIONS = [2, 3, 4, 6, 8, 10].map((rounds) => ({
     value: rounds,
     label: `${rounds} tours`,
 }));
-const TIMER_OPTIONS = [20, 30, 45, 60].map((seconds) => ({
-    value: seconds,
-    label: `${seconds} secondes`,
-}));
+const TIMER_OPTIONS = timerOptions([20, 30, 45, 60]);
 
 export type BoardSettingsValue = {
     solo: boolean;
@@ -202,17 +198,13 @@ export function singleGameSettings(
 export function saveSingleGameSettings(
     room: BoardRoom & { game: SingleBoardGame },
     { count, seconds }: Partial<SingleGameSettingsValue>,
-    played: PlayedCards,
+    playedIds: ReadonlySet<string>,
 ) {
     return Promise.all([
         count !== undefined &&
             setBoardDeck(
                 room,
-                drawDeck(
-                    cardIdsOf(room.game),
-                    count,
-                    new Set(Object.keys(played)),
-                ),
+                drawDeck(cardIdsOf(room.game), count, playedIds),
             ),
         seconds !== undefined &&
             setBoardSettings(room, { timer_seconds: seconds }),
@@ -281,17 +273,15 @@ function SingleGameHostSetupForm({
     players: BoardPlayer[];
 }) {
     const [settings, setSettings] = useState(() => singleGameSettings(room));
-    const { played } = usePlayedCards();
-    const action = useAction();
+    const { playedIds } = usePlayedCards();
 
     return (
         <HostSetupFrame
             taken={players.map((player) => player.name)}
             create={async (name) => {
                 await joinBoardRoom(room.id, name);
-                await saveSingleGameSettings(room, settings, played);
+                await saveSingleGameSettings(room, settings, playedIds);
             }}
-            action={action}
             nameClassName={PANEL_CLASS}
             sharedScreen={false}
         >
@@ -322,7 +312,6 @@ function BoardGameHostSetupForm({
         rounds: room.rounds,
         seconds: room.timer_seconds,
     });
-    const action = useAction();
 
     return (
         <HostSetupFrame
@@ -336,7 +325,6 @@ function BoardGameHostSetupForm({
                     !settings.solo && chooseTeam(room, 1),
                 ]);
             }}
-            action={action}
             nameClassName={PANEL_CLASS}
         >
             <div className={PANEL_CLASS}>

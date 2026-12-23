@@ -39,6 +39,7 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
     const timeUp = secondsLeft === 0;
     const type = currentCardType(room);
     const labels = COLUMN_LABELS[type];
+    const names = nameOptions(players);
 
     const leastRef = useRef<HTMLInputElement>(null);
     const lockedRef = useRef<HTMLDivElement>(null);
@@ -103,14 +104,14 @@ export function AnswerForm({ room, me, players, answers, offset }: Props) {
                                 label={labels.most.title}
                                 hint={labels.most.hint}
                                 value={most}
-                                options={nameOptions(players)}
+                                options={names}
                                 onChange={setMost}
                             />
                             <ChoiceField
                                 label={labels.least.title}
                                 hint={labels.least.hint}
                                 value={least}
-                                options={nameOptions(players)}
+                                options={names}
                                 onChange={setLeast}
                             />
                         </>

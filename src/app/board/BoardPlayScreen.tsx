@@ -77,6 +77,7 @@ import {
     teamRanking,
 } from "@/lib/boardRules";
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
+import { answeredIds } from "@/lib/answered";
 import { countOf } from "@/lib/format";
 import { drawDeck } from "@/lib/random";
 import { GAME_PATHS } from "@/lib/games";
@@ -655,7 +656,7 @@ function HostControls({
     // Own error message, under these buttons: the one above them is out of sight from here.
     const { run, busy, error } = useAction();
     const space = activeSpace(room);
-    const { played, markPlayed } = usePlayedCards();
+    const { playedIds, markPlayed } = usePlayedCards();
     const singleRoom =
         room.game === "board" ? null : { ...room, game: room.game };
     // Remembered so a later game can avoid repeats (as in the card games).
@@ -741,7 +742,7 @@ function HostControls({
                                         saveSingleGameSettings(
                                             singleRoom,
                                             change,
-                                            played,
+                                            playedIds,
                                         ),
                                     )
                                 }
@@ -753,11 +754,7 @@ function HostControls({
                         pending={busy}
                         onClick={() =>
                             void run(() =>
-                                startBoardGame(
-                                    room,
-                                    players.length,
-                                    new Set(Object.keys(played)),
-                                ),
+                                startBoardGame(room, players.length, playedIds),
                             )
                         }
                     >
@@ -870,9 +867,8 @@ function HostControls({
                 />
             )}
             <GiveHostRole
-                players={players.filter(
-                    (player) => player.id !== room.host_player_id,
-                )}
+                players={players}
+                hostId={room.host_player_id}
                 busy={busy}
                 onGive={(playerId) =>
                     void run(() => transferBoardHost(room, playerId))
@@ -887,7 +883,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const state = useBoardRoom(code);
     const offset = useServerOffset();
     const { run, busy, error } = useAction();
-    const { played } = usePlayedCards();
+    const { playedIds } = usePlayedCards();
     const me = myPlayer(state);
     // Announced so the TV can offer the host role to someone else if the host leaves,
     // and read by the host's phone to stop waiting for absent people.
@@ -897,11 +893,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
     );
     // The last seconds tick; the phone's volume turns it down.
     useEffect(unlockAudioOnFirstGesture, []);
-    useScrollToTop(
-        state.status === "ready"
-            ? `${state.room.status}:${state.room.turn}`
-            : null,
-    );
+    useScrollToTop(state, (room) => room.turn);
     useRememberGame(
         state.status === "ready" ? state.room.game : "board",
         "play",
@@ -934,15 +926,13 @@ export function BoardPlayScreen({ code }: { code: string }) {
             : undefined;
     // Without the board there is no TV: each phone shows the code, who answered and the results.
     const single = isSingleGame(room);
-    const answered = new Set(answers.map((answer) => answer.player_id));
+    const answered = answeredIds(answers);
     const answeredChips = (
         <PlayerChips
             players={players}
             hostId={room.host_player_id}
             answered={answered}
             presence={presence}
-            size="phone"
-            centered
         />
     );
 
@@ -1270,9 +1260,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                                               : drawDeck(
                                                     cardIdsOf(room.game),
                                                     room.deck.length,
-                                                    new Set(
-                                                        Object.keys(played),
-                                                    ),
+                                                    playedIds,
                                                 ),
                                       )
                                 : undefined

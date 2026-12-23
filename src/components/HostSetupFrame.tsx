@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import type { useAction } from "@/hooks/useAction";
+import { useAction } from "@/hooks/useAction";
 import { chosenName } from "@/lib/nicknames";
 import { Button } from "./Button";
 import { ErrorMessage } from "./ErrorMessage";
@@ -12,9 +12,6 @@ type Props = {
     // Joins under this name, then saves the settings: joining first makes this
     // phone the host, allowed to save them.
     create: (name: string) => Promise<unknown>;
-    // Owned by the parent so that its settings fields share the busy state.
-    action: ReturnType<typeof useAction>;
-    canCreate?: boolean;
     nameClassName?: string;
     // false: this phone shows the QR code itself.
     sharedScreen?: boolean;
@@ -22,19 +19,16 @@ type Props = {
     children: ReactNode;
 };
 
-// First phone to scan the shared screen's QR code, in both games; the shared screen
-// then shows the QR code for the other players.
+// The phone that creates the game, in both engines: it becomes the host.
 export function HostSetupFrame({
     taken,
     create,
-    action,
-    canCreate = true,
     nameClassName,
     sharedScreen = true,
     children,
 }: Props) {
     const [name, setName] = useState("");
-    const { run, busy, error } = action;
+    const { run, busy, error } = useAction();
 
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
@@ -54,7 +48,7 @@ export function HostSetupFrame({
                 <NameField value={name} onChange={setName} taken={taken} />
             </div>
             {children}
-            <Button type="submit" pending={busy} disabled={!canCreate}>
+            <Button type="submit" pending={busy}>
                 {busy ? "Création…" : "Créer la partie"}
             </Button>
             <ErrorMessage message={error} />

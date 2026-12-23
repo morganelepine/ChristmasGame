@@ -27,7 +27,8 @@ import { countOf } from "@/lib/format";
 import { unlockAudioOnFirstGesture } from "@/lib/sound";
 import { GAME_PATHS } from "@/lib/games";
 import { pendingPoints, restartGame, roundResult, takeHost } from "@/lib/room";
-import type { RoundResult } from "@/lib/scoring";
+import { COLUMNS, type Column, type RoundResult } from "@/lib/scoring";
+import { answeredIds } from "@/lib/answered";
 import type { Answer, Player, Room } from "@/lib/types";
 import { AnswerForm } from "./AnswerForm";
 import { HostRescue } from "@/components/HostRescue";
@@ -48,7 +49,7 @@ function MyRoundResult({
 }) {
     const myAnswer = answers.find((answer) => answer.player_id === me.id);
     const type = currentCardType(room);
-    const pointsFor = (column: "most" | "least") =>
+    const pointsFor = (column: Column) =>
         result[column].find((group) => group.playerIds.includes(me.id))
             ?.points ?? 0;
     const total = result.points[me.id] ?? 0;
@@ -56,18 +57,13 @@ function MyRoundResult({
     return (
         <div className="flex flex-col gap-3 rounded-2xl surface p-5">
             {myAnswer ? (
-                <>
-                    <p>
-                        {COLUMN_LABELS[type].most.title} :{" "}
-                        <strong>{myAnswer.most || "—"}</strong> → +
-                        {pointsFor("most")}
+                COLUMNS.map((column) => (
+                    <p key={column}>
+                        {COLUMN_LABELS[type][column].title} :{" "}
+                        <strong>{myAnswer[column] || "—"}</strong> → +
+                        {pointsFor(column)}
                     </p>
-                    <p>
-                        {COLUMN_LABELS[type].least.title} :{" "}
-                        <strong>{myAnswer.least || "—"}</strong> → +
-                        {pointsFor("least")}
-                    </p>
-                </>
+                ))
             ) : (
                 <p>Pas de réponse pour cette carte.</p>
             )}
@@ -84,12 +80,12 @@ function announcementFor(
     room: Room,
     me: Player,
     iWon: boolean,
-    answers: Answer[],
+    iAnswered: boolean,
     roundPoints: Record<string, number>,
 ): string {
     switch (room.status) {
         case "answering": {
-            if (answers.some((answer) => answer.player_id === me.id)) {
+            if (iAnswered) {
                 return "Réponses verrouillées. En attente des autres joueur·euse·s.";
             }
             const card = currentCard(room);
@@ -115,7 +111,7 @@ function announcementFor(
 export function PlayScreen({ code }: { code: string }) {
     const state = useRoom(code);
     const offset = useServerOffset();
-    const { played } = usePlayedCards();
+    const { playedIds } = usePlayedCards();
     const me = myPlayer(state);
     const isHost =
         state.status === "ready" && !!me && state.room.host_player_id === me.id;
@@ -126,11 +122,7 @@ export function PlayScreen({ code }: { code: string }) {
     // The last seconds tick; the phone's volume turns it down.
     useEffect(unlockAudioOnFirstGesture, []);
     useAutoReveal(state, offset, isHost, presence);
-    useScrollToTop(
-        state.status === "ready"
-            ? `${state.room.status}:${state.room.round}`
-            : null,
-    );
+    useScrollToTop(state, (room) => room.round);
     useRememberGame(
         state.status === "ready" ? state.room.game : "common",
         "play",
@@ -148,14 +140,14 @@ export function PlayScreen({ code }: { code: string }) {
     // Computed once for the announcement, the result card and the scoreboard.
     const result = room.status === "reveal" ? roundResult(room, answers) : null;
     const roundPoints = pendingPoints(room, result);
-    const iAnswered =
-        !!me && answers.some((answer) => answer.player_id === me.id);
+    const answered = answeredIds(answers);
+    const iAnswered = !!me && answered.has(me.id);
 
     return (
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
             <p aria-live="polite" className="sr-only">
                 {me
-                    ? announcementFor(room, me, iWon, answers, roundPoints)
+                    ? announcementFor(room, me, iWon, iAnswered, roundPoints)
                     : ""}
             </p>
             {!me ? (
@@ -191,47 +183,41 @@ export function PlayScreen({ code }: { code: string }) {
                     )}
 
                     {room.status === "lobby" && (
-                        <p className="text-xl">
-                            {isHost
-                                ? "Lancez la partie quand tout le monde est là."
-                                : "En attente du lancement par l'hôte·sse…"}
-                        </p>
-                    )}
-
-                    {room.status === "lobby" && (
-                        <PhoneLobby
-                            game={room.game}
-                            code={room.code}
-                            players={players}
-                            hostId={room.host_player_id}
-                            presence={presence}
-                        />
+                        <>
+                            <p className="text-xl">
+                                {isHost
+                                    ? "Lancez la partie quand tout le monde est là."
+                                    : "En attente du lancement par l'hôte·sse…"}
+                            </p>
+                            <PhoneLobby
+                                game={room.game}
+                                code={room.code}
+                                players={players}
+                                hostId={room.host_player_id}
+                                presence={presence}
+                            />
+                        </>
                     )}
 
                     {room.status === "answering" && (
-                        <AnswerForm
-                            key={room.round}
-                            room={room}
-                            me={me}
-                            players={players}
-                            answers={answers}
-                            offset={offset}
-                        />
-                    )}
-
-                    {room.status === "answering" && iAnswered && (
-                        <PlayerChips
-                            players={players}
-                            hostId={room.host_player_id}
-                            answered={
-                                new Set(
-                                    answers.map((answer) => answer.player_id),
-                                )
-                            }
-                            presence={presence}
-                            size="phone"
-                            centered
-                        />
+                        <>
+                            <AnswerForm
+                                key={room.round}
+                                room={room}
+                                me={me}
+                                players={players}
+                                answers={answers}
+                                offset={offset}
+                            />
+                            {iAnswered && (
+                                <PlayerChips
+                                    players={players}
+                                    hostId={room.host_player_id}
+                                    answered={answered}
+                                    presence={presence}
+                                />
+                            )}
+                        </>
                     )}
 
                     {room.status === "grouping" && (
@@ -258,6 +244,13 @@ export function PlayScreen({ code }: { code: string }) {
                                 players={players}
                                 type={currentCardType(room)}
                             />
+                            <Scoreboard
+                                players={players}
+                                roundPoints={roundPoints}
+                                highlightId={me.id}
+                                revealDelayMs={revealDurationMs(result)}
+                                title="Classement"
+                            />
                         </>
                     )}
 
@@ -267,26 +260,12 @@ export function PlayScreen({ code }: { code: string }) {
                             homeHref={GAME_PATHS[room.game].home}
                             replay={
                                 isHost
-                                    ? () =>
-                                          restartGame(
-                                              room,
-                                              new Set(Object.keys(played)),
-                                          )
+                                    ? () => restartGame(room, playedIds)
                                     : undefined
                             }
                         >
                             <Scoreboard players={players} highlightId={me.id} />
                         </GameOver>
-                    )}
-
-                    {result && (
-                        <Scoreboard
-                            players={players}
-                            roundPoints={roundPoints}
-                            highlightId={me.id}
-                            revealDelayMs={revealDurationMs(result)}
-                            title="Classement"
-                        />
                     )}
 
                     {isHost && (

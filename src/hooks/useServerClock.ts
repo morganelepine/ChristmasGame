@@ -42,14 +42,18 @@ export function useSecondsLeft(
     useEffect(() => {
         if (!endsAt) return;
         const end = new Date(endsAt).getTime();
-        const tick = () =>
-            setLeft({
-                endsAt,
-                seconds: Math.max(
-                    0,
-                    Math.ceil((end - Date.now() - offset) / 1000),
-                ),
-            });
+        const tick = () => {
+            const seconds = Math.max(
+                0,
+                Math.ceil((end - Date.now() - offset) / 1000),
+            );
+            // Same object between two seconds: no re-render at each 250 ms tick.
+            setLeft((previous) =>
+                previous?.endsAt === endsAt && previous.seconds === seconds
+                    ? previous
+                    : { endsAt, seconds },
+            );
+        };
         const timer = setInterval(tick, 250);
         const first = setTimeout(tick, 0);
         return () => {
