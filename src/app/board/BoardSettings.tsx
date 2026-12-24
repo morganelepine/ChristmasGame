@@ -15,6 +15,7 @@ import {
 import {
     CARD_KINDS,
     dieKinds,
+    MAX_PAWNS,
     SPACE_LABELS,
     type CardKind,
 } from "@/data/board";
@@ -24,8 +25,8 @@ import { drawDeck } from "@/lib/random";
 import { Term } from "@/app/HowToPlay";
 
 const MODE_OPTIONS = [
-    { value: "teams", label: "En équipes" },
-    { value: "solo", label: "Chacun pour soi (8 au plus)" },
+    { value: "teams", label: `En équipes (${MAX_PAWNS} au plus)` },
+    { value: "solo", label: `Chacun pour soi (${MAX_PAWNS} au plus)` },
 ];
 const ROUND_OPTIONS = [2, 3, 4, 6, 8, 10].map((rounds) => ({
     value: rounds,

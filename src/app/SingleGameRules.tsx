@@ -25,7 +25,7 @@ const RULES: Record<SingleBoardGame, { round: ReactNode; points: ReactNode }> =
         },
         list: {
             round: `À tour de rôle, une personne lance son chrono et cite ${LIST_TARGET} réponses à voix haute sur un thème de Noël, en ${LIST_SECONDS} secondes. L'hôte·sse compte les bonnes réponses.`,
-            points: `${LIST_TARGET} bonnes réponses : ${best}. ${LIST_PARTIAL} ou ${LIST_TARGET - 1} : ${correct}.`,
+            points: `${LIST_TARGET} bonnes réponses : ${best}.\n${LIST_PARTIAL} ou ${LIST_TARGET - 1} bonnes réponses : ${correct}.`,
         },
         impostor: {
             round: "Tout le monde reçoit le même mot sur son téléphone, sauf l'imposteur·ice, qui en a un proche sans le savoir. À tour de rôle, chacun·e dit un mot qui évoque le sien, puis chacun·e vote sur son téléphone pour démasquer l'imposteur·ice.",

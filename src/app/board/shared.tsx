@@ -17,7 +17,7 @@ import {
 import type { BoardAnswer, BoardPlayer, BoardRoom } from "@/lib/boardTypes";
 
 // Name shown for each pawn: the team name, or the player's name when everyone plays alone
-// (up to 16 people without the board, more than there are team names).
+// (up to 20 people without the board, more than there are team names).
 const LabelsContext = createContext<(team: number) => string>(
     (team) => TEAMS[team - 1]?.name ?? "",
 );

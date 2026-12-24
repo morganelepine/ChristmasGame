@@ -70,10 +70,7 @@ export default function Home() {
                 <h2 id="single-game-title" className="text-2xl lg:text-4xl">
                     Envie de jouer à un seul jeu&nbsp;?
                 </h2>
-                <p>
-                    Sans plateau ni cadeaux, chacun·e pour soi, à quatre
-                    personnes ou plus&nbsp;:
-                </p>
+                <p>Sans plateau ni cadeaux, chacun·e pour soi&nbsp;:</p>
                 <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {SINGLE_GAMES.map((game) => (
                         <li key={game} className="flex">

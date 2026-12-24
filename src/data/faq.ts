@@ -1,5 +1,7 @@
 import {
     IMPOSTOR_MIN_PLAYERS,
+    MAX_PAWNS,
+    MAX_PLAYERS,
     LIST_PARTIAL,
     LIST_SECONDS,
     LIST_TARGET,
@@ -26,14 +28,14 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Que faut-il pour jouer ?",
                 answer: [
                     "Un téléphone par personne et une connexion internet. Il n'y a ni compte à créer, ni application à installer.",
-                    "Le plateau de Noël se joue en plus sur un écran que tout le monde voit (TV avec un navigateur, ou ordinateur). Les autres jeux se jouent seulement sur les téléphones : chacun affiche le code, les réponses de tout le monde et le classement.",
+                    "Le plateau de Noël se joue en plus sur un écran que tout le monde voit (TV avec un navigateur, ou ordinateur).",
                 ],
             },
             {
                 question: "À combien peut-on jouer ?",
                 answer: [
-                    "Idéalement à quatre ou plus. À deux ou trois, les réponses se recoupent peu et les égalités sont fréquentes.",
-                    "Tous les jeux acceptent jusqu'à 16 personnes. Sur le plateau de Noël, ce sont jusqu'à 8 équipes, ou 8 personnes en chacun pour soi.",
+                    `Culture G, Mime et Cite ${LIST_TARGET} se jouent dès 2 personnes, Imposteur à partir de ${IMPOSTOR_MIN_PLAYERS}. Esprit commun et Qui de nous ? sont plus intéressants à partir de 3 : à deux, les réponses se recoupent peu et les égalités sont fréquentes.`,
+                    `Tous les jeux acceptent jusqu'à ${MAX_PLAYERS} personnes. Sur le plateau de Noël, ce sont jusqu'à ${MAX_PAWNS} équipes, ou ${MAX_PAWNS} personnes en chacun pour soi.`,
                 ],
             },
             {
@@ -87,6 +89,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                         ["4", "6 tours", "4 tours"],
                         ["5", "4 tours", "3 tours"],
                         ["8", "3 tours", "2 tours"],
+                        ["10", "2 tours", "Trop court"],
                     ],
                 },
             },
@@ -115,12 +118,6 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 answer: [
                     "Oui. Le jeu ignore les majuscules, les accents, l'article du début et le pluriel.",
                     "Pour le reste, comme « bûche » et « bûche glacée », l'hôte·sse peut fusionner les réponses avant l'affichage des scores.",
-                ],
-            },
-            {
-                question: "Et sur le plateau ?",
-                answer: [
-                    "Chaque équipe donne une réponse par colonne. Il n'y a pas de points : une colonne qui rapporterait au moins 1 point au jeu de cartes fait avancer d'une case, donc de 2 cases au plus.",
                 ],
             },
             {
@@ -153,12 +150,6 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 answer: [
                     "Au jeu de cartes, non : chaque téléphone montre qui a voté pour qui, une fois que tout le monde a répondu ou que le temps est écoulé.",
                     "Sur le plateau, le grand écran montre seulement le nombre de votes reçus par chaque prénom.",
-                ],
-            },
-            {
-                question: "Et sur le plateau ?",
-                answer: [
-                    "Comme pour les autres questions, chaque équipe se met d'accord et vote une seule fois. Il n'y a pas de points : l'équipe avance d'une case par colonne où elle a voté pour le prénom en tête (ou l'un d'eux, en cas d'égalité), donc de 2 cases au plus.",
                 ],
             },
         ],
@@ -195,7 +186,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Comment avance-t-on ?",
                 answer: [
                     `L'équipe qui a lancé le dé a ${LIST_SECONDS} secondes pour donner ${LIST_TARGET} réponses sur le thème affiché. L'hôte·sse compte les bonnes réponses.`,
-                    `${LIST_TARGET} bonnes réponses : ${cases(REWARDS.best)}. ${LIST_PARTIAL} ou plus : ${cases(REWARDS.correct)}. Moins : l'équipe n'avance pas. Les autres équipes n'avancent pas.`,
+                    `${LIST_TARGET} bonnes réponses : ${cases(REWARDS.best)}.\n${LIST_PARTIAL} bonnes réponses ou plus : ${cases(REWARDS.correct)}.\nMoins : l'équipe n'avance pas.\nLes autres équipes n'avancent pas.`,
                 ],
             },
         ],
@@ -232,7 +223,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Que font les cartes Coup du sort ?",
                 answer: [
                     "Une case sur trois du plateau est un Coup du sort. Quand les cases gagnées par l'équipe dont c'est le tour arrêtent son pion dessus, elle tire une carte depuis son téléphone. Sans l'option cadeaux, les cartes font avancer ou reculer une équipe d'1 ou 2 cases, ou relancer le dé pour jouer un autre jeu.",
-                    "Avec l'option cadeaux, d'autres cartes font aussi circuler les cadeaux : échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner, en geler un pour quelques tours… Certaines ne sont tirées qu'à partir de 3 ou 4 personnes, quand elles ont un sens.",
+                    "Avec l'option cadeaux, d'autres cartes font aussi circuler les cadeaux : échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner, en geler un pour quelques tours…",
                 ],
             },
             {

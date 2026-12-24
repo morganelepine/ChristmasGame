@@ -22,7 +22,7 @@ export function TvLobby({
     return (
         <div className="flex flex-1 items-center justify-center gap-20">
             <RoomQrCode game={game} code={code} forHost={!hostJoined} />
-            <div className="flex max-w-2xl flex-col gap-8">
+            <div className="flex max-h-full max-w-2xl flex-col gap-8">
                 <h1 className="text-7xl font-bold">{title}</h1>
                 {hostJoined ? (
                     <p className="text-3xl">

@@ -1,4 +1,4 @@
-import { LIST_SECONDS, LIST_TARGET } from "@/data/board";
+import { LIST_SECONDS, LIST_TARGET, MAX_PAWNS } from "@/data/board";
 import { GameRules, Steps, Term, type Step } from "./HowToPlay";
 import boardFate from "./screenshots/board-tv-fate.webp";
 import boardLobby from "./screenshots/board-tv-lobby.webp";
@@ -9,12 +9,13 @@ import boardWho from "./screenshots/board-tv-who.webp";
 
 const STEPS: Step[] = [
     {
-        title: "Rejoignez la partie",
+        title: "Créez puis rejoignez la partie",
         text: (
             <>
-                Chacun·e scanne le QR code de l&apos;écran partagé avec son
-                téléphone. On joue seul·e ou en équipes (jusqu&apos;à 8
-                personnes ou 8 équipes).
+                Une personne crée la partie puis chaque joueur·euse scanne le QR
+                code de l&apos;écran partagé avec son téléphone. On joue seul·e
+                ou en équipes (jusqu&apos;à {MAX_PAWNS} personnes ou {MAX_PAWNS}{" "}
+                équipes).
                 {"\n"}Avec l&apos;<Term>option cadeaux</Term>, chaque personne
                 apporte un vrai cadeau emballé qui sera utilisé dans le jeu.
             </>
@@ -24,7 +25,7 @@ const STEPS: Step[] = [
     },
     {
         title: "Lancez le dé",
-        text: "À tour de rôle, chaque équipe lance le dé sur son téléphone. Le dé décide du mini-jeu (1 Culture G, 2 Esprit commun, 3 Qui de nous ?, 4 Mime, 5 Cite 5, 6 Imposteur), et chaque jeu sort une fois avant qu'un jeu revienne : elle tire la carte quand tout le monde est prêt. Les pions n'avancent qu'avec les cases gagnées.",
+        text: "À tour de rôle, chaque équipe lance le dé sur son téléphone. Le dé décide du mini-jeu : 1 Culture G, 2 Esprit commun, 3 Qui de nous ?, 4 Mime, 5 Cite 5, 6 Imposteur. On tire ensuite la carte quand tout le monde est prêt.",
         image: boardRolling,
         alt: "Sur la TV : le plateau aux cases colorées et numérotées, avec ses cases Coup du sort roses et, au centre, « Au tour de Sucre d'orge : lancez le dé ! » et le jeu de chaque face du dé.",
     },
@@ -32,25 +33,23 @@ const STEPS: Step[] = [
         title: "Toutes les équipes répondent",
         text: (
             <>
-                À <Term>Culture G</Term>, <Term>Qui de nous ?</Term> ou{" "}
-                <Term>Esprit commun</Term>, tous·tes les joueur·euse·s
-                répondent, pas seulement l&apos;équipe qui a lancé le dé.
+                À <Term>Culture G</Term>, l&apos;<Term>Imposteur</Term>,
+                <Term>Qui de nous ?</Term> ou <Term>Esprit commun</Term>,
+                tous·tes les joueur·euse·s répondent, pas seulement
+                l&apos;équipe qui a lancé le dé.
             </>
         ),
         image: boardWho,
         alt: "Sur la TV : le plateau et, au centre, les votes Qui de nous ? pour « Prendre la dernière part de bûche » : Arthur le plus désigné, Kiwi le moins, et les cases gagnées par chaque équipe.",
     },
     {
-        title: "Mimez, citez, démasquez",
+        title: "Jouez en solo",
         text: (
             <>
                 Au <Term>Mime</Term>, l&apos;équipe qui a lancé le dé mime une
                 scène de Noël, les autres équipes doivent deviner.
                 {"\n"}À <Term>Cite {LIST_TARGET}</Term>, elle a {LIST_SECONDS}{" "}
                 secondes pour donner {LIST_TARGET} réponses sur le thème donné.
-                {"\n"}À l&apos;<Term>Imposteur</Term>, chacun·e reçoit un mot,
-                sauf l&apos;imposteur·ice qui en a un autre sans le savoir, puis
-                vote sur son téléphone.
             </>
         ),
         image: boardMime,

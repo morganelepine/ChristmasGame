@@ -67,16 +67,18 @@ import {
 function GiftList({
     room,
     players,
+    className = "flex flex-col",
 }: {
     room: BoardRoom;
     players: BoardPlayer[];
+    className?: string;
 }) {
     const teams = TEAMS.map((_, i) => i + 1).filter((team) =>
         players.some((player) => player.team === team),
     );
     const unplaced = players.filter((player) => !player.team);
     return (
-        <div className="flex flex-col gap-4">
+        <div className={`gap-4 ${className}`}>
             {teams.map((team) => (
                 <section key={team} className="flex flex-col gap-1">
                     <h3 className="flex items-center gap-2 text-xl">
@@ -193,11 +195,19 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
                 <p className="text-2xl text-ink-muted">{lobbyHint(room)}</p>
             )}
             {players.length > 0 && (
-                <section className="flex flex-col gap-4">
+                <section className="flex min-h-0 flex-col gap-4">
                     <h2 className="text-3xl font-bold">
                         {room.gifts ? "Cadeaux" : "Joueur·euse·s"}
                     </h2>
-                    <GiftList room={room} players={players} />
+                    <FitToHeight>
+                        <GiftList
+                            room={room}
+                            players={players}
+                            className={
+                                room.solo ? undefined : "grid grid-cols-2"
+                            }
+                        />
+                    </FitToHeight>
                 </section>
             )}
         </TvLobby>
@@ -416,7 +426,11 @@ function CommonPanel({
                 className="text-6xl"
             />
             {reveal ? (
-                <CommonResults room={room} answers={answers} />
+                <FitToHeight className="w-full">
+                    <div className="flex justify-center">
+                        <CommonResults room={room} answers={answers} />
+                    </div>
+                </FitToHeight>
             ) : (
                 <>
                     <p className="text-3xl text-ink-muted">
@@ -452,7 +466,9 @@ function WhoPanel({
                 className="text-6xl"
             />
             {reveal ? (
-                <WhoResults room={room} answers={answers} />
+                <FitToHeight className="w-full">
+                    <WhoResults room={room} answers={answers} />
+                </FitToHeight>
             ) : (
                 <>
                     <p className="text-3xl text-ink-muted">

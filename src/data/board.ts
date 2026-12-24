@@ -138,10 +138,10 @@ export const LISTS: ChallengeCard[] = [
 }));
 
 export const GAME_DESCRIPTIONS: Record<GameKind, string> = {
-    quiz: "trouver la bonne réponse la plus rapidement",
+    quiz: "trouver la bonne réponse le plus rapidement",
     common: "deviner ce que les autres vont répondre",
     who: "désigner qui serait le·a plus susceptible de faire ça",
-    mime: "faire deviner une scène de Noël sans parler",
+    mime: "faire deviner une scène sans parler",
     list: `trouver ${LIST_TARGET} réponses en ${LIST_SECONDS} secondes`,
     impostor: "démasquer qui n'a pas le même mot",
 };
@@ -179,17 +179,25 @@ export const IMPOSTORS: ImpostorCard[] = [
     ["Marrons glacés", "Pâtes de fruits"],
 ].map(([text, decoy], i) => ({ id: `impostor-${i + 1}`, text, decoy }));
 
-// Colours of the illustrations, used as the pawn's ring; the name always goes with the colour.
+// Used as the pawn's ring; the name always goes with the colour.
 export const TEAMS = [
     { name: "Sucre d'orge", color: "#de7a1b" },
-    { name: "Pain d'épices", color: "#947dc9" },
-    { name: "Lait de poule", color: "#f24106" },
-    { name: "Vin chaud", color: "#a39901" },
     { name: "Étoile filante", color: "#4588e6" },
+    { name: "Pain d'épices", color: "#947dc9" },
+    { name: "Boule de neige", color: "#168f8f" },
+    { name: "Vin chaud", color: "#a39901" },
+    { name: "Lait de poule", color: "#f24106" },
     { name: "Papier cadeau", color: "#f582aa" },
     { name: "Marrons glacés", color: "#5e2a18" },
     { name: "Pull de Noël", color: "#2f6b4f" },
+    { name: "Fruits confits", color: "#b0187a" },
 ] as const;
+
+// Both limits are also checked by the database (supabase/migrations/031_20_players.sql).
+// Every game:
+export const MAX_PLAYERS = 20;
+// On the board: one pawn per team, or per person in solo mode.
+export const MAX_PAWNS = TEAMS.length;
 
 export type QuizQuestion = {
     id: string;

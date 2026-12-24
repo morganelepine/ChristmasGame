@@ -1,11 +1,24 @@
 import { TextLink } from "@/components/TextLink";
-import { SPACE_LABELS } from "@/data/board";
+import { IMPOSTOR_MIN_PLAYERS, MAX_PLAYERS, SPACE_LABELS } from "@/data/board";
 import { isCardGame, type SingleGame } from "@/lib/games";
 import { HowToPlay } from "./HowToPlay";
 import { PlayLink } from "./PlayLink";
 import { PhonePair, type PhoneShot } from "./ScreenPair";
 import { SetupList } from "./SetupList";
 import { SingleGameRules } from "./SingleGameRules";
+
+const FROM_TWO = `De 2 à ${MAX_PLAYERS} personnes`;
+// Playable with two, but the answers then hardly ever match.
+const IDEALLY_THREE = `Idéalement à partir de 3 personnes, ${MAX_PLAYERS} au plus`;
+
+const PLAYER_COUNTS: Record<SingleGame, string> = {
+    quiz: FROM_TWO,
+    mime: FROM_TWO,
+    list: FROM_TWO,
+    impostor: `De ${IMPOSTOR_MIN_PLAYERS} à ${MAX_PLAYERS} personnes`,
+    common: IDEALLY_THREE,
+    who: IDEALLY_THREE,
+};
 
 // Rules page of a game played alone, without the board.
 export function SingleGamePage({
@@ -29,13 +42,7 @@ export function SingleGamePage({
                         </h1>
                         <p className="text-2xl text-balance">{tagline}</p>
                         <PlayLink game={game} />
-                        <SetupList
-                            players={
-                                isCardGame(game)
-                                    ? "Chacun·e pour soi, idéalement à quatre ou plus"
-                                    : "Chacun·e pour soi, idéalement à quatre ou plus, 16 au plus"
-                            }
-                        />
+                        <SetupList players={`${PLAYER_COUNTS[game]}`} />
                     </div>
                     <PhonePair shots={screens} eager />
                 </div>
