@@ -16,7 +16,9 @@ import {
     cases,
     GAME_DESCRIPTIONS,
     kindOfDie,
+    SACK_SIZE,
     SPACE_LABELS,
+    streakTarget,
     TEAMS,
     type CardKind,
 } from "@/data/board";
@@ -35,6 +37,10 @@ import {
     currentFateCard,
     currentQuiz,
     currentWhoCard,
+    giftMoves,
+    fateReason,
+    voteCards,
+    streakTeam,
     whoMoves,
     whoRound,
     majorityGroups,
@@ -42,6 +48,7 @@ import {
     type ColumnMove,
 } from "@/lib/boardRules";
 import { transferBoardHost } from "@/lib/board";
+import { answeredIds } from "@/lib/answered";
 import { countOf, plural } from "@/lib/format";
 import { COLUMNS } from "@/lib/scoring";
 import { GAME_PATHS, roomPath } from "@/lib/games";
@@ -57,7 +64,10 @@ import {
 import { DieFace } from "./Die";
 import {
     BoardLabels,
+    FATE_REASONS,
     gameLabel,
+    StreakReward,
+    SwapNames,
     TeamName,
     unitOf,
     useTeamLabel,
@@ -213,19 +223,17 @@ function Lobby({ room, players }: { room: BoardRoom; players: BoardPlayer[] }) {
 // Who has voted, never for whom.
 function Voters({
     players,
-    answers,
+    voted,
 }: {
     players: BoardPlayer[];
-    answers: BoardAnswer[];
+    voted: ReadonlySet<string>;
 }) {
     return (
         <AnswerChipList
             label="Votes"
             centered
             items={players.map((player) => {
-                const done = answers.some(
-                    (answer) => answer.player_id === player.id,
-                );
+                const done = voted.has(player.id);
                 return {
                     id: player.id,
                     done,
@@ -558,6 +566,55 @@ function DieLegend({ excluded }: { excluded: CardKind[] }) {
     );
 }
 
+// Rolls since the last Coup du sort: one comes out when the sack is full.
+function Sack({ filled }: { filled: number }) {
+    return (
+        <p className="flex items-center gap-2 text-xl text-ink-muted">
+            Hotte
+            <span className="sr-only">
+                {" "}
+                : {filled} sur {SACK_SIZE}
+            </span>
+            {Array.from({ length: SACK_SIZE }, (_, i) => (
+                <span
+                    key={i}
+                    aria-hidden
+                    className={`size-5 rounded-full border-2 border-red ${i < filled ? "bg-red" : ""}`}
+                />
+            ))}
+        </p>
+    );
+}
+
+// Who swaps with whom and takes which gift: once the card is applied, and before for the
+// cards left to chance or to the ranking.
+function GiftMoves({
+    room,
+    players,
+}: {
+    room: BoardRoom;
+    players: BoardPlayer[];
+}) {
+    const moves = giftMoves(room, players);
+    if (!moves) return null;
+    return (
+        <>
+            {room.gift_moves.length > 0 && (
+                <div className="pop-in text-5xl font-bold text-balance">
+                    <SwapNames moves={moves} />
+                </div>
+            )}
+            <ul className="flex flex-wrap justify-center gap-x-8 gap-y-1 text-2xl">
+                {moves.map(({ player, gift }) => (
+                    <li key={player.id}>
+                        {player.name} prend le <strong>n° {gift}</strong>
+                    </li>
+                ))}
+            </ul>
+        </>
+    );
+}
+
 function CenterPanel({
     room,
     players,
@@ -572,6 +629,8 @@ function CenterPanel({
     const team = room.active_team ?? 1;
     const space = activeSpace(room);
     const fate = currentFateCard(room);
+    const reason = fate && fateReason(room, players.length);
+    const rewarded = streakTeam(room.streaks);
 
     switch (room.status) {
         case "rolling":
@@ -631,8 +690,61 @@ function CenterPanel({
         case "fate":
             return fate ? (
                 <div className="m-auto flex max-w-3xl flex-col items-center gap-6 rounded-2xl bg-red p-10 text-center text-white">
+                    {reason && (
+                        <p className="text-3xl">{FATE_REASONS[reason]}</p>
+                    )}
                     <h2 className="text-6xl font-bold">{fate.title}</h2>
                     <p className="text-4xl">{fate.text}</p>
+                    <GiftMoves room={room} players={players} />
+                </div>
+            ) : null;
+        case "vote":
+            return (
+                <div className="m-auto flex flex-col items-center gap-6 text-center">
+                    <h2 className="text-6xl font-bold">
+                        Votez pour un Coup du sort !
+                    </h2>
+                    <ul className="grid grid-cols-2 gap-6">
+                        {voteCards(room, players.length).map((card) => (
+                            <li
+                                key={card.id}
+                                className="flex max-w-md flex-col gap-3 rounded-2xl bg-red p-6 text-white"
+                            >
+                                <h3 className="text-4xl font-bold">
+                                    {card.title}
+                                </h3>
+                                <p className="text-2xl">{card.text}</p>
+                            </li>
+                        ))}
+                    </ul>
+                    <Voters
+                        players={players}
+                        voted={
+                            new Set(
+                                players
+                                    .filter((player) => player.vote !== null)
+                                    .map((player) => player.id),
+                            )
+                        }
+                    />
+                </div>
+            );
+        case "streak":
+            return rewarded || room.gift_moves.length ? (
+                <div className="m-auto flex max-w-3xl flex-col items-center gap-6 rounded-2xl bg-red p-10 text-center text-white">
+                    <h2 className="text-6xl font-bold">
+                        {streakTarget(room.positions.length)} jeux gagnés de
+                        suite !
+                    </h2>
+                    {rewarded && !room.gift_moves.length && (
+                        <p className="text-4xl">
+                            <StreakReward
+                                team={rewarded}
+                                playerCount={players.length}
+                            />
+                        </p>
+                    )}
+                    <GiftMoves room={room} players={players} />
                 </div>
             ) : null;
         case "challenge": {
@@ -658,7 +770,10 @@ function CenterPanel({
                             votez sur votre téléphone pour démasquer
                             l&apos;imposteur·ice.
                         </p>
-                        <Voters players={players} answers={answers} />
+                        <Voters
+                            players={players}
+                            voted={answeredIds(answers)}
+                        />
                         <p className="text-3xl text-ink-muted">
                             {challengeScoring(room)}
                         </p>
@@ -804,6 +919,9 @@ export function BoardTvScreen({ code }: { code: string }) {
                                     Partie {room.code} ~ lancer {room.turn}/
                                     {totalTurns}
                                 </p>
+                                {!room.excluded_kinds.includes("fate") && (
+                                    <Sack filled={room.sack} />
+                                )}
                                 <GiftsDrawer room={room} players={players} />
                             </div>
                             <div className="min-h-0 flex-1">

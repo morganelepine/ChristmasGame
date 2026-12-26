@@ -7,12 +7,26 @@ import {
     kindOfDie,
     trackOf,
     FATE_CARDS,
+    COLLISION_CARD,
+    GIFT_FATE_CARDS,
+    SACK_SIZE,
+    VOTE_CARDS,
     PAWN_FATE_CARDS,
     QUIZ,
     REWARDS,
 } from "@/data/board";
 import {
     choiceOrder,
+    drawnGiftChange,
+    giftMoves,
+    collides,
+    everyoneVotedCard,
+    fateReason,
+    nextFate,
+    voteCards,
+    votedCard,
+    nextStreaks,
+    streakTeam,
     commonColumnMoves,
     commonMoves,
     everyoneAnswered,
@@ -55,6 +69,9 @@ const room = (changes: Partial<BoardRoom> = {}): BoardRoom => ({
     excluded_kinds: [],
     rounds: 8,
     positions: [0, 0, 0],
+    streaks: [0, 0, 0],
+    sack: 0,
+    gift_moves: [],
     turn: 5,
     active_team: 1,
     die: null,
@@ -78,6 +95,7 @@ const player = (name: string, gift: number): BoardPlayer => ({
     user_id: null,
     team: 1,
     gift,
+    vote: null,
     created_at: `2026-12-24T20:00:0${gift}.000000+00:00`,
 });
 
@@ -186,10 +204,10 @@ describe("single games, without the board", () => {
     });
 });
 
-test("the roll-again card keeps the id the server checks (migration 027)", () => {
+test("the roll-again card keeps the id the server checks (migration 035)", () => {
     expect(
         FATE_CARDS.find((card) => card.effect.kind === "rollAgain")?.id,
-    ).toBe("fate-13");
+    ).toBe("roll-again");
 });
 
 describe("nextFateCard", () => {
@@ -219,8 +237,33 @@ describe("nextFateCard", () => {
         }
     });
 
-    test("with gifts, every card can be drawn", () => {
-        expect(new Set(drawn(true)).size).toBe(FATE_CARDS.length);
+    test("with gifts, every gift card can be drawn, and no other", () => {
+        expect(new Set(drawn(true))).toEqual(
+            new Set(GIFT_FATE_CARDS.map((card) => card.id)),
+        );
+        expect(GIFT_FATE_CARDS.every((card) => /cadeau/.test(card.text))).toBe(
+            true,
+        );
+    });
+
+    test("everyone alone: no card about swapping teams", () => {
+        const ids = FATE_CARDS.map(
+            (_, i) =>
+                nextFateCard(room({ gifts: true, solo: true, round: i + 1 }), 8)
+                    .id,
+        );
+        const teamCard = FATE_CARDS.find((card) => card.teamsOnly)!.id;
+        expect(ids).not.toContain(teamCard);
+    });
+
+    test("another start gives another order", () => {
+        const order = (deck: string[]) =>
+            FATE_CARDS.map(
+                (_, i) =>
+                    nextFateCard(room({ gifts: true, deck, round: i + 1 }), 8)
+                        .id,
+            );
+        expect(order(["quiz-1"])).not.toEqual(order(["quiz-2"]));
     });
 });
 
@@ -355,6 +398,221 @@ describe("gifts", () => {
             const other = randomOther(players, ana, () => value);
             expect(["ben", "cleo", "dan"]).toContain(other?.id);
         }
+    });
+});
+
+describe("gifts moved by chance or by the ranking", () => {
+    const players = Array.from({ length: 7 }, (_, i) => ({
+        ...player(`p${i + 1}`, i + 1),
+        team: (i % 3) + 1,
+    }));
+    const change = (kind: string, changes: Partial<BoardRoom> = {}) =>
+        drawnGiftChange(
+            room({
+                gifts: true,
+                fate_card: FATE_CARDS.find((card) => card.effect.kind === kind)!
+                    .id,
+                ...changes,
+            }),
+            players,
+        )!;
+    const giftOf = (id: string) =>
+        players.find((player) => player.id === id)!.gift;
+    const teamOf = (gift: number) =>
+        players.find((player) => player.gift === gift)!.team;
+
+    test.each(["shuffleAll", "swapPairs", "swapExtremes", "swapTeams"])(
+        "%s: gifts only change hands, and nobody listed keeps their own",
+        (kind) => {
+            for (let turn = 1; turn <= 30; turn++) {
+                const { players: ids, gifts } = change(kind, { turn });
+                expect(ids.length).toBeGreaterThan(0);
+                expect([...gifts].sort()).toEqual(ids.map(giftOf).sort());
+                ids.forEach((id, i) => expect(gifts[i]).not.toBe(giftOf(id)));
+            }
+        },
+    );
+
+    test("everyone moves in a shuffle, all but one in pairs when odd", () => {
+        expect(change("shuffleAll").players).toHaveLength(7);
+        expect(change("swapPairs").players).toHaveLength(6);
+    });
+
+    test("the first and last teams swap, member by member", () => {
+        const { players: ids, gifts } = change("swapExtremes", {
+            positions: [2, 9, 5],
+        });
+        // Team 1 has three members, team 2 two: one gift stays.
+        expect(ids).toHaveLength(4);
+        expect(new Set(gifts.map(teamOf))).toEqual(new Set([1, 2]));
+    });
+
+    test("the team swaps with another one", () => {
+        for (let turn = 1; turn <= 10; turn++) {
+            const teams = new Set(
+                change("swapTeams", { turn }).gifts.map(teamOf),
+            );
+            expect(teams.size).toBe(2);
+            expect(teams).toContain(1);
+        }
+    });
+
+    test("the screens show the draw before, then who holds what", () => {
+        const drawn = room({
+            gifts: true,
+            fate_card: FATE_CARDS.find(
+                (card) => card.effect.kind === "shuffleAll",
+            )!.id,
+        });
+        const before = giftMoves(drawn, players)!;
+        const { players: ids, gifts } = drawnGiftChange(drawn, players)!;
+        expect(before.map(({ player }) => player.id)).toEqual(ids);
+        expect(before.map(({ gift }) => gift)).toEqual(gifts);
+
+        // Once applied, the gifts in hand are the new ones: nothing is drawn again.
+        const after = giftMoves(
+            { ...drawn, gift_moves: ["p2", "p1"] },
+            players,
+        );
+        expect(after?.map(({ player, gift }) => [player.id, gift])).toEqual([
+            ["p2", 2],
+            ["p1", 1],
+        ]);
+        expect(giftMoves(room({ fate_card: "fate-5" }), players)).toBeNull();
+    });
+
+    test("nothing is drawn for the other cards", () => {
+        expect(change("steal")).toBeNull();
+    });
+});
+
+describe("what comes before the next turn", () => {
+    // Three pawns: a vote every six rolls.
+    const gifts = (changes: Partial<BoardRoom> = {}) =>
+        room({ gifts: true, turn: 5, positions: [1, 7, 8], ...changes });
+
+    test("nothing, until the sack is full", () => {
+        expect(nextFate(gifts({ sack: 0 }), [1, 0, 0], 6)).toBeNull();
+        const full = gifts({ sack: SACK_SIZE - 1 });
+        const card = nextFate(full, [0, 0, 0], 6);
+        expect(GIFT_FATE_CARDS).toContain(card);
+    });
+
+    test("the sack also works without gifts, not without Coups du sort", () => {
+        const full = room({ sack: SACK_SIZE - 1, turn: 6 });
+        expect(PAWN_FATE_CARDS).toContain(nextFate(full, [0, 0, 0], 6));
+        expect(
+            nextFate({ ...full, excluded_kinds: ["fate"] }, [0, 0, 0], 6),
+        ).toBeNull();
+        expect(nextFate({ ...full, game: "quiz" }, [0, 0, 0], 6)).toBeNull();
+    });
+
+    test("a pawn that joins another one collides, with gifts only", () => {
+        const near = gifts({ positions: [5, 7, 0] });
+        expect(nextFate(near, [2, 0, 0], 6)).toBe(COLLISION_CARD);
+        expect(nextFate({ ...near, gifts: false }, [2, 0, 0], 6)).toBeNull();
+    });
+
+    test("no collision when joined by another, already together or at the start", () => {
+        expect(collides(gifts({ positions: [7, 5, 0] }), [7, 7, 0])).toBe(
+            false,
+        );
+        expect(collides(gifts({ positions: [4, 4, 0] }), [5, 5, 0])).toBe(
+            false,
+        );
+        expect(collides(gifts({ positions: [28, 0, 5] }), [30, 0, 5])).toBe(
+            false,
+        );
+        // One lap ahead, on the same space.
+        expect(collides(gifts({ positions: [35, 7, 0] }), [37, 7, 0])).toBe(
+            true,
+        );
+    });
+
+    test("a collision swaps with a team on the same space", () => {
+        const players = [1, 2, 3].map((n) => ({
+            ...player(`p${n}`, n),
+            team: n,
+        }));
+        const crash = gifts({
+            positions: [37, 5, 7],
+            fate_card: COLLISION_CARD.id,
+        });
+        expect(drawnGiftChange(crash, players)).toEqual({
+            players: ["p1", "p3"],
+            gifts: [3, 1],
+        });
+    });
+
+    test("a vote once every pawn has rolled, four rolls apart at least", () => {
+        const turns = (pawns: number) =>
+            Array.from({ length: 24 }, (_, i) => i + 1).filter(
+                (turn) =>
+                    voteCards(
+                        gifts({ turn, positions: Array(pawns).fill(0) }),
+                        8,
+                    ).length === 2,
+            );
+        expect(turns(8)).toEqual([8, 16, 24]);
+        expect(turns(4)).toEqual([4, 8, 12, 16, 20, 24]);
+        expect(turns(2)).toEqual([4, 8, 12, 16, 20, 24]);
+        expect(turns(3)).toEqual([6, 12, 18, 24]);
+        expect(nextFate(gifts({ turn: 6, sack: 2 }), [0, 0, 0], 6)).toBe(
+            "vote",
+        );
+        expect(voteCards(gifts({ turn: 6 }), 2)).toEqual([]);
+        expect(voteCards(gifts({ turn: 6, gifts: false }), 6)).toEqual([]);
+    });
+
+    test("the most chosen card wins, a tie still picks one", () => {
+        const voting = gifts({ turn: 6 });
+        const voters = (...votes: (number | null)[]) =>
+            votes.map((vote, i) => ({ ...player(`p${i}`, i + 1), vote }));
+        const cards = voteCards(voting, 3);
+        expect(VOTE_CARDS).toEqual(expect.arrayContaining(cards));
+        expect(votedCard(voting, voters(1, 1, 0))).toBe(cards[1]);
+        expect(votedCard(voting, voters(0, 1, 0))).toBe(cards[0]);
+        expect(cards).toContain(votedCard(voting, voters(0, 1, null)));
+        expect(everyoneVotedCard(voters(0, null), () => false)).toBe(false);
+        expect(everyoneVotedCard(voters(0, null), () => true)).toBe(true);
+        expect(everyoneVotedCard(voters(null, null), () => true)).toBe(false);
+    });
+
+    test("screens say when the card comes from the vote or the sack", () => {
+        const shown = (changes: Partial<BoardRoom>) =>
+            fateReason(gifts({ fate_card: "fate-1", ...changes }), 6);
+        expect(shown({ turn: 6 })).toBe("vote");
+        expect(shown({ positions: [4, 0, 0] })).toBe("sack");
+        expect(shown({ positions: [3, 0, 0] })).toBeNull();
+        expect(shown({ fate_card: COLLISION_CARD.id })).toBeNull();
+    });
+});
+
+describe("streaks", () => {
+    const playing = (changes: Partial<BoardRoom> = {}) =>
+        room({ gifts: true, die: 1, streaks: [2, 1, 0], ...changes });
+
+    test("a game won adds one, a game lost starts again", () => {
+        expect(nextStreaks(playing(), [1, 0, 2])).toEqual([3, 0, 1]);
+    });
+
+    test("Cite 5 only counts for the team that plays it", () => {
+        expect(nextStreaks(playing({ die: 5 }), [0, 0, 0])).toEqual([0, 1, 0]);
+    });
+
+    test("not counted without gifts", () => {
+        expect(nextStreaks(playing({ gifts: false }), [1, 0, 0])).toBeNull();
+    });
+
+    test("teams that earned it go one after the other", () => {
+        expect(streakTeam([2, 3, 3])).toBe(2);
+        expect(streakTeam([2, 0, 3])).toBe(3);
+        expect(streakTeam([2, 0, 0])).toBeNull();
+    });
+
+    test("from four pawns, it takes one more game", () => {
+        expect(streakTeam([3, 3, 0, 0])).toBeNull();
+        expect(streakTeam([3, 4, 0, 0])).toBe(2);
     });
 });
 

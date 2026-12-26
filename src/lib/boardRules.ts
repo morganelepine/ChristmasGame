@@ -1,6 +1,8 @@
 import {
     COMMON_CARDS,
     FATE_CARDS,
+    COLLISION_CARD,
+    GIFT_FATE_CARDS,
     PAWN_FATE_CARDS,
     IMPOSTORS,
     LIST_PARTIAL,
@@ -9,13 +11,18 @@ import {
     MIMES,
     QUIZ,
     REWARDS,
+    SACK_SIZE,
+    VOTE_CARDS,
+    VOTE_MIN_ROLLS,
     WHO_CARDS,
     BOARD,
     dieKinds,
+    streakTarget,
     kindOfDie,
     trackOf,
     type CardKind,
     type ChallengeCard,
+    type FateCard,
     type GameKind,
     type QuizQuestion,
 } from "@/data/board";
@@ -47,11 +54,14 @@ function seededRandom(seed: string): () => number {
 export const seededShuffle = <T>(items: readonly T[], seed: string): T[] =>
     shuffle(items, seededRandom(seed));
 
+// The deck is reshuffled at each start: a restarted room gets other draws.
+const gameSeed = (room: BoardRoom) => `${room.id}:${room.deck[0] ?? ""}`;
+
 // Game bag: every game comes out once before any comes back, and never twice in a row.
 // The deck is reshuffled at each start, so the order changes from one game to the next.
 export function nextGame(room: BoardRoom): GameKind {
     const kinds = dieKinds(room.excluded_kinds);
-    const seed = `${room.id}:${room.deck[0] ?? ""}:bag`;
+    const seed = `${gameSeed(room)}:bag`;
     let order: GameKind[] = [];
     for (
         let cycle = 0;
@@ -92,7 +102,7 @@ export function activeSpace(room: BoardRoom) {
 // moved by a Coup du sort, or by another team's game, does not draw one.
 export function landsOnFate(room: BoardRoom, positions: number[]) {
     const team = room.active_team;
-    if (!team) return false;
+    if (!team || isSingleGame(room)) return false;
     const position = positions[team - 1];
     return (
         position > room.positions[team - 1] &&
@@ -163,12 +173,94 @@ export function everyoneAnswered(
 
 export const nextFateCard = (room: BoardRoom, playerCount: number) =>
     nth(
-        (room.gifts ? FATE_CARDS : PAWN_FATE_CARDS).filter(
-            (card) => playerCount >= (card.minPlayers ?? 0),
+        (room.gifts ? GIFT_FATE_CARDS : PAWN_FATE_CARDS).filter(
+            (card) =>
+                playerCount >= (card.minPlayers ?? 0) &&
+                !(card.teamsOnly && room.solo),
         ),
-        `${room.id}:fate`,
+        `${gameSeed(room)}:fate`,
         room.round,
     );
+
+const spaceOf = (position: number) => position % BOARD.length;
+
+// The pawn whose turn it is moved onto a space where another one is (the start aside), and
+// they were not already together.
+export function collides(room: BoardRoom, positions: number[]) {
+    const team = room.active_team;
+    if (!team) return false;
+    const from = room.positions[team - 1];
+    const to = positions[team - 1];
+    return (
+        to > from &&
+        spaceOf(to) !== 0 &&
+        positions.some(
+            (position, i) =>
+                i !== team - 1 &&
+                spaceOf(position) === spaceOf(to) &&
+                spaceOf(room.positions[i]) !== spaceOf(from),
+        )
+    );
+}
+
+// The two cards the table votes on at the end of this turn; none when no vote is due.
+export function voteCards(room: BoardRoom, playerCount: number): FateCard[] {
+    const pawns = room.positions.length;
+    // With two people, every card is the same swap.
+    if (!room.gifts || !pawns || !room.turn || playerCount < 3) return [];
+    const every = pawns * Math.ceil(VOTE_MIN_ROLLS / pawns);
+    if (room.turn % every !== 0) return [];
+    const cards = seededShuffle(
+        VOTE_CARDS.filter((card) => playerCount >= (card.minPlayers ?? 0)),
+        `${gameSeed(room)}:vote:${room.turn}`,
+    ).slice(0, 2);
+    return cards.length === 2 ? cards : [];
+}
+
+// Chance decides a tie, the same way on every screen.
+export function votedCard(
+    room: BoardRoom,
+    players: BoardPlayer[],
+): FateCard | undefined {
+    const cards = voteCards(room, players.length);
+    const votes = cards.map(
+        (_, i) => players.filter((player) => player.vote === i).length,
+    );
+    return seededShuffle(cards, `${gameSeed(room)}:tie:${room.turn}`).find(
+        (card) => votes[cards.indexOf(card)] === Math.max(...votes),
+    );
+}
+
+export const everyoneVotedCard = (players: BoardPlayer[], isAbsent: IsAbsent) =>
+    players.some((player) => player.vote !== null) &&
+    players.every((player) => player.vote !== null || isAbsent(player.id));
+
+// What comes before the next turn, one at most: the table's vote, a collision, the space
+// the pawn stopped on, or the sack that overflows.
+export function nextFate(
+    room: BoardRoom,
+    moves: number[],
+    playerCount: number,
+): "vote" | FateCard | null {
+    if (isSingleGame(room) || room.excluded_kinds.includes("fate")) return null;
+    if (voteCards(room, playerCount).length) return "vote";
+    const positions = addMoves(room.positions, moves);
+    if (room.gifts && collides(room, positions)) return COLLISION_CARD;
+    return landsOnFate(room, positions) || room.sack + 1 >= SACK_SIZE
+        ? nextFateCard(room, playerCount)
+        : null;
+}
+
+// Why the current card came out, when the pawn's space does not show it.
+export function fateReason(
+    room: BoardRoom,
+    playerCount: number,
+): "vote" | "sack" | null {
+    if (room.fate_card === COLLISION_CARD.id) return null;
+    if (voteCards(room, playerCount).length) return "vote";
+    const position = room.positions[(room.active_team ?? 1) - 1];
+    return BOARD[spaceOf(position)] === "fate" ? null : "sack";
+}
 
 export type ChallengeKind = "mime" | "list" | "impostor";
 
@@ -218,7 +310,7 @@ export const currentChallenge = <K extends ChallengeKind>(
 export const impostorOf = (room: BoardRoom, players: BoardPlayer[]) =>
     seededShuffle(
         seatingOrder(players),
-        `${room.id}:${room.deck[0] ?? ""}:impostor:${room.round}`,
+        `${gameSeed(room)}:impostor:${room.round}`,
     ).at(0);
 
 export const currentFateCard = (room: BoardRoom) =>
@@ -420,6 +512,25 @@ export function moveTeam(positions: number[], team: number, steps: number) {
     );
 }
 
+// Games won in a row, once this one is counted. Only the team whose turn it is plays
+// Cite 5: the others keep their streak. Null when streaks do not count.
+export function nextStreaks(room: BoardRoom, moves: number[]): number[] | null {
+    if (!room.gifts || isSingleGame(room)) return null;
+    const aloneInPlay = activeSpace(room) === "list";
+    return room.positions.map((_, i) => {
+        const streak = room.streaks[i] ?? 0;
+        if (aloneInPlay && i + 1 !== room.active_team) return streak;
+        return moves[i] > 0 ? streak + 1 : 0;
+    });
+}
+
+// The team that moves the gifts now; several can earn it in the same turn, one after the other.
+export function streakTeam(streaks: readonly number[]): number | null {
+    const target = streakTarget(streaks.length);
+    const index = streaks.findIndex((streak) => streak >= target);
+    return index === -1 ? null : index + 1;
+}
+
 // Highest distance first; equal distances share a rank.
 export function teamRanking(room: BoardRoom) {
     const sorted = room.positions
@@ -440,10 +551,13 @@ export type GiftChange = { players: string[]; gifts: number[] };
 
 const noChange: GiftChange = { players: [], gifts: [] };
 
-export function swapGifts(a: BoardPlayer, b: BoardPlayer): GiftChange {
-    if (a.id === b.id) return noChange;
-    return { players: [a.id, b.id], gifts: [b.gift, a.gift] };
-}
+const swapPairs = (pairs: [BoardPlayer, BoardPlayer][]): GiftChange => ({
+    players: pairs.flatMap(([a, b]) => [a.id, b.id]),
+    gifts: pairs.flatMap(([a, b]) => [b.gift, a.gift]),
+});
+
+export const swapGifts = (a: BoardPlayer, b: BoardPlayer): GiftChange =>
+    a.id === b.id ? noChange : swapPairs([[a, b]]);
 
 export function neighbor(
     players: BoardPlayer[],
@@ -457,19 +571,107 @@ export function neighbor(
     return seats[(start + step + seats.length) % seats.length];
 }
 
-// Gifts pass to the left (1) or right (-1).
-export function rotateGifts(
-    players: BoardPlayer[],
-    direction: 1 | -1,
-): GiftChange {
-    const seats = seatingOrder(players);
-    if (seats.length < 2) return noChange;
+// Every gift moves on by some seats, around the given order.
+function passGifts(seats: BoardPlayer[], steps: number): GiftChange {
+    const count = seats.length;
+    if (count < 2) return noChange;
     return {
         players: seats.map((player) => player.id),
         gifts: seats.map(
-            (_, i) => seats[(i - direction + seats.length) % seats.length].gift,
+            (_, i) => seats[(((i - steps) % count) + count) % count].gift,
         ),
     };
+}
+
+// Gifts pass to the left (positive) or right (negative).
+export const rotateGifts = (players: BoardPlayer[], steps: number) =>
+    passGifts(seatingOrder(players), steps);
+
+// Member by member; in uneven teams, the extra people keep their gift.
+function swapTeamGifts(players: BoardPlayer[], a: number, b: number) {
+    const [first, second] = [a, b].map((team) =>
+        seatingOrder(players.filter((player) => player.team === team)),
+    );
+    return swapPairs(
+        first
+            .slice(0, second.length)
+            .map((player, i): [BoardPlayer, BoardPlayer] => [
+                player,
+                second[i],
+            ]),
+    );
+}
+
+// Cards whose result is left to chance or to the ranking: the same on every screen, so
+// people see who takes which gift before it is applied. Null for the other cards.
+export function drawnGiftChange(
+    room: BoardRoom,
+    players: BoardPlayer[],
+): GiftChange | null {
+    const seed = `${gameSeed(room)}:gifts:${room.turn}`;
+    const mixed = seededShuffle(seatingOrder(players), seed);
+    const teams = seededShuffle(
+        room.positions.map((_, i) => i + 1),
+        seed,
+    );
+    switch (currentFateCard(room)?.effect.kind) {
+        case "shuffleAll":
+            // One big circle: nobody can get their own gift back.
+            return passGifts(mixed, 1);
+        case "swapPairs":
+            // With an odd number, the last person keeps their gift.
+            return swapPairs(
+                Array.from(
+                    { length: Math.floor(mixed.length / 2) },
+                    (_, i): [BoardPlayer, BoardPlayer] => [
+                        mixed[2 * i],
+                        mixed[2 * i + 1],
+                    ],
+                ),
+            );
+        case "swapExtremes": {
+            // Shuffled first: chance decides between teams level on the board.
+            const ranked = teams.sort(
+                (a, b) => room.positions[b - 1] - room.positions[a - 1],
+            );
+            return swapTeamGifts(players, ranked[0], ranked[ranked.length - 1]);
+        }
+        case "collide": {
+            // With several pawns on the space, chance picks one.
+            const team = room.active_team ?? 1;
+            const space = spaceOf(room.positions[team - 1]);
+            const other = teams.find(
+                (candidate) =>
+                    candidate !== team &&
+                    spaceOf(room.positions[candidate - 1]) === space,
+            );
+            return other ? swapTeamGifts(players, team, other) : noChange;
+        }
+        case "swapTeams": {
+            const team = room.active_team ?? 1;
+            const other = teams.find((candidate) => candidate !== team);
+            return other ? swapTeamGifts(players, team, other) : noChange;
+        }
+        default:
+            return null;
+    }
+}
+
+// Who holds which gift once the card is applied, or will: for the cards left to chance,
+// known before. Null when the screens have nothing to show yet.
+export function giftMoves(
+    room: BoardRoom,
+    players: BoardPlayer[],
+): { player: BoardPlayer; gift: number }[] | null {
+    const done = room.gift_moves.length > 0;
+    const change = done ? null : drawnGiftChange(room, players);
+    if (!done && !change) return null;
+    return (change?.players ?? room.gift_moves).flatMap((id, i) => {
+        const player = players.find((other) => other.id === id);
+        return player
+            ? [{ player, gift: change?.gifts[i] ?? player.gift }]
+            : [];
+    });
 }
 
 export function randomOther(

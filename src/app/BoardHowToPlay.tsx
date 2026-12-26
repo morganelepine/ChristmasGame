@@ -1,4 +1,11 @@
-import { LIST_SECONDS, LIST_TARGET, MAX_PAWNS } from "@/data/board";
+import {
+    LIST_SECONDS,
+    LIST_TARGET,
+    MAX_PAWNS,
+    SACK_SIZE,
+    STREAK_LONG_PAWNS,
+    streakTarget,
+} from "@/data/board";
 import { GameRules, Steps, Term, type Step } from "./HowToPlay";
 import boardFate from "./screenshots/board-tv-fate.webp";
 import boardLobby from "./screenshots/board-tv-lobby.webp";
@@ -61,10 +68,16 @@ const STEPS: Step[] = [
             <>
                 Un pion qui s&apos;arrête sur une case <Term>Coup du sort</Term>{" "}
                 grâce à ses cases gagnées tire une carte&nbsp;: avancer,
-                reculer, relancer le dé…{"\n"}
-                Avec l&apos;<Term>option cadeaux</Term>, les cartes{" "}
-                <Term>Coup du sort</Term> font aussi circuler les cadeaux&nbsp;:
-                échanger le sien avec un·e voisin·e, en voler un…
+                reculer, relancer le dé… Après {SACK_SIZE} lancers sans carte,
+                la hotte déborde et en sort une.{"\n"}
+                Avec l&apos;<Term>option cadeaux</Term>, toutes les cartes font
+                circuler les cadeaux&nbsp;: en voler un, tous les mélanger…
+                Rejoindre un autre pion fait échanger les deux équipes, et la
+                table vote régulièrement pour une carte. Gagner{" "}
+                {streakTarget(1)} jeux de suite (
+                {streakTarget(STREAK_LONG_PAWNS)} à partir de{" "}
+                {STREAK_LONG_PAWNS} pions) permet aussi de prendre celui de son
+                choix.
             </>
         ),
         image: boardFate,

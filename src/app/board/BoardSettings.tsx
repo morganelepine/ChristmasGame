@@ -67,8 +67,7 @@ function CardKindsField({
         <fieldset aria-describedby={hintId}>
             <legend className="font-semibold">Types de cartes</legend>
             <p id={hintId} className="text-sm text-ink-muted">
-                Décochez ceux que vous ne voulez pas. Gardez au moins un jeu
-                pour le dé.
+                Décochez les types de jeux que vous ne voulez pas.
             </p>
             <div className="grid grid-cols-2 gap-x-4">
                 {CARD_KINDS.map((kind) => {
@@ -159,7 +158,7 @@ export function BoardSettingsFields({
                             className={`size-5 shrink-0 accent-red ${PENDING_CLASS}`}
                         />
                         <span id={giftsHintId} className="text-ink-muted">
-                            Chacun·e apporte un cadeau emballé, que les cartes
+                            Chacun·e apporte un cadeau emballé, que les cartes{" "}
                             <Term>Coup du sort</Term> font circuler.
                         </span>
                     </span>

@@ -10,14 +10,16 @@ import {
 import type { Review } from "./scoring";
 import {
     activeSpace,
+    addMoves,
     boardDeck,
     faceOf,
     impostorOf,
     isUnmasked,
-    landsOnFate,
-    nextFateCard,
+    nextFate,
+    votedCard,
     nextChallenge,
     nextGame,
+    nextStreaks,
     type ChallengeKind,
     nextQuestionId,
     type GiftChange,
@@ -214,22 +216,64 @@ export const drawCard = (room: BoardRoom, kind: GameKind) =>
         ? startQuestion(room, kind)
         : startChallenge(room, kind);
 
-// The pawns move by the cases won; if the team whose turn it is stops on a Coup du sort,
-// it draws it before the turn ends.
+// The pawns move by the cases won, then a vote or a Coup du sort may come before the turn ends.
 export function advancePawns(
     room: BoardRoom,
-    positions: number[],
+    moves: number[],
     playerCount: number,
 ) {
-    if (!landsOnFate(room, positions)) return nextTurn(room, positions);
-    return rpc("board_land_on_fate", {
+    const positions = addMoves(room.positions, moves);
+    const streaks = nextStreaks(room, moves);
+    const fate = nextFate(room, moves, playerCount);
+    if (!fate) return nextTurn(room, positions, streaks);
+    if (fate === "vote")
+        return rpc("board_start_vote", {
+            p_room_id: room.id,
+            p_expected_turn: room.turn,
+            p_positions: positions,
+            p_streaks: streaks,
+        });
+    return playFate(room, fate.id, positions, streaks);
+}
+
+const playFate = (
+    room: BoardRoom,
+    cardId: string,
+    positions: number[] | null = null,
+    streaks: number[] | null = null,
+) =>
+    rpc("board_land_on_fate", {
         p_room_id: room.id,
         p_expected_turn: room.turn,
         p_positions: positions,
-        p_card: nextFateCard(room, playerCount).id,
+        p_card: cardId,
+        p_streaks: streaks,
     });
+
+export const voteForCard = (room: BoardRoom, choice: number) =>
+    rpc("board_vote_card", { p_room_id: room.id, p_choice: choice });
+
+export async function closeCardVote(room: BoardRoom, players: BoardPlayer[]) {
+    const card = votedCard(room, players);
+    if (card) await playFate(room, card.id);
 }
 
+// Moves the gifts, or none, and ends the team's streak in the same server call. The result
+// stays on the screens until nextTurn.
+export const spendStreak = (
+    room: BoardRoom,
+    team: number,
+    change: GiftChange,
+) =>
+    rpc("board_use_streak", {
+        p_room_id: room.id,
+        p_expected_turn: room.turn,
+        p_team: team,
+        p_players: change.players,
+        p_gifts: change.gifts,
+    });
+
+// Applies the card once; the result stays on the screens until nextTurn.
 export async function setGifts(room: BoardRoom, change: GiftChange) {
     if (!change.players.length) return;
     await rpc("board_set_gifts", {
@@ -248,11 +292,17 @@ export const rollAgain = (room: BoardRoom) =>
     });
 
 // Cases won during this turn are added in the same server call that ends it.
-export const nextTurn = (room: BoardRoom, positions: number[] | null = null) =>
+// The server holds the turn while a team has a streak to spend.
+export const nextTurn = (
+    room: BoardRoom,
+    positions: number[] | null = null,
+    streaks: number[] | null = null,
+) =>
     rpc("board_next_turn", {
         p_room_id: room.id,
         p_expected_turn: room.turn,
         p_positions: positions,
+        p_streaks: streaks,
     });
 
 export const transferBoardHost = (room: BoardRoom, playerId: string) =>

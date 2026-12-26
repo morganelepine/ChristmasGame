@@ -545,11 +545,17 @@ export const WHO_CARDS = CARDS.filter((card) => card.type === "who");
 // "member": the card targets one person of the team that drew it, chosen by the team.
 export type FateEffect =
     | { kind: "swapNeighbor"; side: "left" | "right" }
-    | { kind: "rotateAll"; direction: 1 | -1 }
+    // To the left when positive, to the right when negative.
+    | { kind: "rotateAll"; steps: number }
     | { kind: "steal" }
     | { kind: "swapRandom" }
     | { kind: "swapTwoOthers" }
     | { kind: "shakeThenSwap" }
+    | { kind: "shuffleAll" }
+    | { kind: "swapPairs" }
+    | { kind: "swapExtremes" }
+    | { kind: "swapTeams" }
+    | { kind: "collide" }
     | { kind: "move"; steps: number }
     | { kind: "moveOther"; steps: number }
     | { kind: "rollAgain" };
@@ -562,39 +568,36 @@ export type FateCard = {
     // Fewer people would make the card pointless (same neighbour on both sides, no one
     // else to pick).
     minPlayers?: number;
+    // Same as another card when everyone plays alone.
+    teamsOnly?: boolean;
 };
 
-// The ids come from the positions: the server checks the one of "Rennes en forme".
-const fate: Omit<FateCard, "id">[] = [
+// The ids come from the positions, except the one the server checks (board_roll_again).
+const fate: (Omit<FateCard, "id"> & { id?: string })[] = [
     {
         title: "Bon voisinage",
         text: "Échangez votre cadeau avec celui de votre voisin·e de gauche.",
         effect: { kind: "swapNeighbor", side: "left" },
-        minPlayers: 3,
     },
     {
         title: "Changement de cap",
         text: "Échangez votre cadeau avec celui de votre voisin·e de droite.",
         effect: { kind: "swapNeighbor", side: "right" },
-        minPlayers: 3,
     },
     {
         title: "La ronde des paquets",
         text: "Tous les cadeaux passent à la personne de gauche.",
-        effect: { kind: "rotateAll", direction: 1 },
-        minPlayers: 3,
+        effect: { kind: "rotateAll", steps: 1 },
     },
     {
         title: "Retour à l'envoyeur",
         text: "Tous les cadeaux passent à la personne de droite.",
-        effect: { kind: "rotateAll", direction: -1 },
-        minPlayers: 3,
+        effect: { kind: "rotateAll", steps: -1 },
     },
     {
         title: "Main de lutin",
         text: "Choisissez un cadeau et prenez-le : son ou sa propriétaire reçoit le vôtre.",
         effect: { kind: "steal" },
-        minPlayers: 3,
     },
     {
         title: "Lutin farceur",
@@ -612,6 +615,42 @@ const fate: Omit<FateCard, "id">[] = [
         text: "Échangez votre cadeau avec celui d'une personne tirée au hasard.",
         effect: { kind: "swapRandom" },
         minPlayers: 3,
+    },
+    {
+        title: "Avalanche de cadeaux",
+        text: "Tous les cadeaux sont mélangés : personne ne garde le sien !",
+        effect: { kind: "shuffleAll" },
+        minPlayers: 3,
+    },
+    {
+        title: "Grand carrousel",
+        text: "Tous les cadeaux passent deux personnes plus loin, vers la gauche.",
+        effect: { kind: "rotateAll", steps: 2 },
+        minPlayers: 4,
+    },
+    {
+        title: "Chassé-croisé",
+        text: "Tout le monde échange son cadeau, deux par deux, au hasard.",
+        effect: { kind: "swapPairs" },
+        minPlayers: 4,
+    },
+    {
+        title: "Le monde à l'envers",
+        text: "La tête et la queue du classement échangent leurs cadeaux.",
+        effect: { kind: "swapExtremes" },
+        minPlayers: 3,
+    },
+    {
+        title: "Collision de traîneaux",
+        text: "Votre équipe échange ses cadeaux avec une équipe tirée au hasard.",
+        effect: { kind: "swapTeams" },
+        minPlayers: 3,
+        teamsOnly: true,
+    },
+    {
+        title: "Carambolage",
+        text: "Votre pion en rejoint un autre : échangez vos cadeaux !",
+        effect: { kind: "collide" },
     },
     {
         title: "Traîneau express",
@@ -634,6 +673,7 @@ const fate: Omit<FateCard, "id">[] = [
         effect: { kind: "moveOther", steps: 1 },
     },
     {
+        id: "roll-again",
         title: "Rennes en forme",
         text: "Relancez le dé et jouez un autre jeu !",
         effect: { kind: "rollAgain" },
@@ -643,12 +683,45 @@ const fate: Omit<FateCard, "id">[] = [
 // A pawn moved by a card does not play its new space (explained in the rules and the FAQ).
 export const FATE_CARDS: FateCard[] = fate.map((card, i) => ({
     ...card,
-    id: `fate-${i + 1}`,
+    id: card.id ?? `fate-${i + 1}`,
 }));
 
 const PAWN_EFFECTS: FateEffect["kind"][] = ["move", "moveOther", "rollAgain"];
 
-// Without real gifts, only the cards that move pawns are drawn.
-export const PAWN_FATE_CARDS = FATE_CARDS.filter((card) =>
-    PAWN_EFFECTS.includes(card.effect.kind),
+const movesPawns = (card: FateCard) => PAWN_EFFECTS.includes(card.effect.kind);
+
+// With real gifts, every card moves gifts; without them, every card moves pawns.
+export const PAWN_FATE_CARDS = FATE_CARDS.filter(movesPawns);
+export const GIFT_FATE_CARDS = FATE_CARDS.filter(
+    (card) => !movesPawns(card) && card.effect.kind !== "collide",
 );
+
+// Never drawn: played when a pawn joins another one.
+export const COLLISION_CARD = FATE_CARDS.find(
+    (card) => card.effect.kind === "collide",
+)!;
+
+const COLLECTIVE_EFFECTS: FateEffect["kind"][] = [
+    "rotateAll",
+    "shuffleAll",
+    "swapPairs",
+    "swapExtremes",
+];
+
+// The whole table votes between two of these: no card about one team or person.
+export const VOTE_CARDS = FATE_CARDS.filter((card) =>
+    COLLECTIVE_EFFECTS.includes(card.effect.kind),
+);
+
+// Santa's sack: after this many rolls without a Coup du sort, it draws one.
+export const SACK_SIZE = 3;
+
+// A vote every time each pawn has rolled, but not more often than this many rolls.
+export const VOTE_MIN_ROLLS = 4;
+
+// With real gifts: games won in a row (at least one case each) that earn a move of the gifts.
+// One more with many pawns: each of them can earn it, so it would come up too often.
+// The server follows the same rule (board_streak_target).
+export const STREAK_LONG_PAWNS = 4;
+export const streakTarget = (pawns: number) =>
+    pawns >= STREAK_LONG_PAWNS ? 4 : 3;

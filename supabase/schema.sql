@@ -362,14 +362,16 @@ create table board_rooms (
   -- « board » : le plateau, avec la TV. Sinon, un jeu seul : sans dé ni Coup du sort, chacun
   -- pour soi, sur une sélection de cartes (deck), et positions sert de score.
   game text not null default 'board' check (game in ('board', 'quiz', 'mime', 'list', 'impostor')),
+  -- « vote » : la table choisit entre deux cartes Coup du sort.
+  -- « streak » : une équipe a gagné plusieurs jeux de suite et déplace des cadeaux.
   -- « challenge » : Mime, Cite 5 ou Imposteur en cours (chrono, puis résultat donné par l'hôte·sse).
   status text not null default 'lobby' check (
-    status in ('lobby', 'rolling', 'landed', 'answering', 'grouping', 'reveal', 'fate', 'challenge', 'ended')
+    status in ('lobby', 'rolling', 'landed', 'answering', 'grouping', 'reveal', 'vote', 'fate', 'streak', 'challenge', 'ended')
   ),
   board_size int not null check (board_size between 10 and 100),
   -- Chacun pour soi : au lancement, chaque personne devient sa propre équipe (dans l'ordre d'inscription).
   solo boolean not null default false,
-  -- Vrais cadeaux : sans eux, les cartes Coup du sort qui échangent des cadeaux ne sont pas tirées.
+  -- Vrais cadeaux : les cartes Coup du sort les font circuler ; sans eux, elles déplacent les pions.
   gifts boolean not null default false,
   -- Types de cases retirés du plateau par l'hôte·sse ; il en reste toujours au moins un.
   excluded_kinds text[] not null default '{}' check (
@@ -382,6 +384,12 @@ create table board_rooms (
   deck text[] not null default '{}',
   -- Cases gagnées par chaque équipe (index = équipe - 1) : la place du pion est le score.
   positions int[] not null default '{}',
+  -- Jeux gagnés de suite par chaque équipe, comptés seulement avec de vrais cadeaux.
+  streaks int[] not null default '{}',
+  -- Lancers depuis le dernier Coup du sort : la hotte déborde quand elle est pleine.
+  sack int not null default 0,
+  -- Personnes dont le cadeau vient de changer : affichées jusqu'à la suite du tour.
+  gift_moves uuid[] not null default '{}',
   -- Numéro du tour en cours, toutes équipes confondues.
   turn int not null default 0,
   active_team int,
@@ -418,6 +426,8 @@ create table board_players (
   team int,
   -- Numéro collé sur le cadeau que la personne a en main.
   gift int not null,
+  -- Carte choisie dans le vote en cours.
+  vote int check (vote in (0, 1)),
   created_at timestamptz not null default now(),
   constraint board_players_team_check check (team between 1 and 20),
   unique (room_id, name),
@@ -636,9 +646,11 @@ begin
     where p.id = ranked.id and p.team <> ranked.new_team;
   end if;
 
+  update board_players set vote = null where room_id = p_room_id and vote is not null;
   update board_rooms
   set status = case when game = 'board' then 'rolling' else 'landed' end,
       rounds = p_rounds, positions = array_fill(0, array[team_count]),
+      streaks = array_fill(0, array[team_count]), sack = 0,
       turn = 1, active_team = 1, die = null, question_id = null, fate_card = null
   where id = p_room_id and status = 'lobby';
 end;
@@ -662,7 +674,7 @@ begin
 end;
 $$;
 
--- Carte « Rennes en forme » (fate-13 dans src/data/board.ts) : relancer le dé, donc jouer un
+-- Carte « Rennes en forme » (roll-again dans src/data/board.ts) : relancer le dé, donc jouer un
 -- autre jeu. Seule cette carte le permet : sinon, relancer servirait à échapper à une carte.
 create or replace function board_roll_again(p_room_id uuid, p_expected_turn int, p_die int) returns void
 language plpgsql security definer set search_path = public as $$
@@ -675,7 +687,7 @@ begin
   end if;
   update board_rooms
   set status = 'landed', die = p_die, fate_card = null
-  where id = p_room_id and status = 'fate' and fate_card = 'fate-13' and turn = p_expected_turn;
+  where id = p_room_id and status = 'fate' and fate_card = 'roll-again' and turn = p_expected_turn;
 end;
 $$;
 
@@ -721,26 +733,27 @@ begin
 end;
 $$;
 
--- Les pions avancent et le tour passe en une seule opération : un double clic ne compte jamais
--- deux fois les cases gagnées. p_positions : nouvelles positions (null pour ne rien changer).
--- Jeu seul : la carte suivante arrive directement, et la partie s'arrête après la dernière.
-create or replace function board_next_turn(p_room_id uuid, p_expected_turn int, p_positions int[]) returns void
-language plpgsql security definer set search_path = public as $$
+-- Une valeur par équipe, jamais négative ; null : rien à changer.
+create or replace function board_check_moves(p_room_id uuid, p_positions int[], p_streaks int[]) returns void
+language plpgsql stable security definer set search_path = public as $$
 declare
-  is_host boolean := board_can_control(p_room_id);
+  team_count int := (select cardinality(positions) from board_rooms where id = p_room_id);
 begin
-  if not (is_host or board_can_apply_fate(p_room_id)) then
-    raise exception 'Accès refusé.' using errcode = '42501';
-  end if;
-  if p_positions is not null and (
-    cardinality(p_positions) <> (select cardinality(positions) from board_rooms where id = p_room_id)
-    or exists (select 1 from unnest(p_positions) as position where position < 0)
-  ) then
+  if cardinality(p_positions) <> team_count or 0 > any (p_positions) then
     raise exception 'Positions invalides.' using errcode = 'GA001';
   end if;
+  if cardinality(p_streaks) <> team_count or 0 > any (p_streaks) then
+    raise exception 'Séries invalides.' using errcode = 'GA001';
+  end if;
+end;
+$$;
+
+-- Fin du tour, une fois les pions et les cadeaux déplacés. Jeu seul : la carte suivante arrive
+-- directement, et la partie s'arrête après la dernière.
+create or replace function board_pass_turn(p_room_id uuid) returns void
+language sql security definer set search_path = public as $$
   update board_rooms
-  set positions = coalesce(p_positions, positions),
-      turn = turn + 1,
+  set turn = turn + 1,
       active_team = turn % array_length(positions, 1) + 1,
       status = case
         when game = 'board' then
@@ -749,15 +762,56 @@ begin
           case when round >= cardinality(deck) then 'ended' else 'landed' end
       end,
       die = null, question_id = null, fate_card = null, round_ends_at = null
-  where id = p_room_id and turn = p_expected_turn and status not in ('lobby', 'ended')
-    and (is_host or status = 'fate');
+  where id = p_room_id;
+$$;
+
+-- Jeux à gagner de suite pour déplacer des cadeaux : un de plus à partir de 4 pions, qui peuvent
+-- tous y arriver (streakTarget dans src/data/board.ts).
+create or replace function board_streak_target(p_teams int) returns int
+language sql immutable set search_path = public as $$
+  select case when p_teams >= 4 then 4 else 3 end;
+$$;
+
+-- Les pions avancent et le tour passe en une seule opération : un double clic ne compte jamais
+-- deux fois les cases gagnées. p_positions, p_streaks : nouvelles valeurs (null pour ne rien
+-- changer). Le tour attend si une équipe a gagné assez de jeux de suite
+-- (board_streak_target) : elle déplace d'abord des cadeaux (board_use_streak).
+create or replace function board_next_turn(
+  p_room_id uuid, p_expected_turn int, p_positions int[], p_streaks int[] default null
+) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  is_host boolean := board_can_control(p_room_id);
+  new_streaks int[];
+begin
+  if not (is_host or board_can_apply_fate(p_room_id)) then
+    raise exception 'Accès refusé.' using errcode = '42501';
+  end if;
+  perform board_check_moves(p_room_id, p_positions, p_streaks);
+  update board_rooms
+  set positions = coalesce(p_positions, positions), streaks = coalesce(p_streaks, streaks),
+      sack = case when status = 'reveal' then sack + 1 else sack end, gift_moves = '{}'
+  where id = p_room_id and turn = p_expected_turn and status not in ('lobby', 'vote', 'ended')
+    -- Série à jouer : le tour ne passe pas avant ; série jouée : le résultat a été vu.
+    and (status <> 'streak' or gift_moves <> '{}')
+    and (is_host or status = 'fate')
+  returning streaks into new_streaks;
+  if not found then
+    return;
+  end if;
+  if board_streak_target(cardinality(new_streaks)) <= any (new_streaks) then
+    update board_rooms set status = 'streak', round_ends_at = null where id = p_room_id;
+  else
+    perform board_pass_turn(p_room_id);
+  end if;
 end;
 $$;
 
--- L'hôte·sse avance les pions ; si celui de l'équipe dont c'est le tour s'arrête sur une case
--- Coup du sort, la carte est choisie par son téléphone (tirage reproductible).
+-- Un Coup du sort sort avant la fin du tour : case, carambolage, hotte pleine ou résultat du vote
+-- (p_positions null : les pions ont déjà avancé). Le téléphone de l'hôte·sse choisit la carte
+-- (src/lib/boardRules.ts, nextFate). La hotte se vide.
 create or replace function board_land_on_fate(
-  p_room_id uuid, p_expected_turn int, p_positions int[], p_card text
+  p_room_id uuid, p_expected_turn int, p_positions int[], p_card text, p_streaks int[] default null
 ) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -767,29 +821,112 @@ begin
   if char_length(p_card) > 40 then
     raise exception 'Carte invalide.' using errcode = 'GA001';
   end if;
-  if cardinality(p_positions) <> (select cardinality(positions) from board_rooms where id = p_room_id)
-    or exists (select 1 from unnest(p_positions) as position where position < 0) then
-    raise exception 'Positions invalides.' using errcode = 'GA001';
-  end if;
+  perform board_check_moves(p_room_id, p_positions, p_streaks);
   update board_rooms
-  set status = 'fate', fate_card = p_card, positions = p_positions
+  set status = 'fate', fate_card = p_card, sack = 0, gift_moves = '{}',
+      positions = coalesce(p_positions, positions), streaks = coalesce(p_streaks, streaks)
+  where id = p_room_id and status in ('reveal', 'vote') and turn = p_expected_turn and game = 'board';
+  if found then
+    -- Effacés maintenant : au vote suivant, aucun écran ne voit d'anciens votes.
+    update board_players set vote = null where room_id = p_room_id and vote is not null;
+  end if;
+end;
+$$;
+
+-- Les pions avancent, puis toute la table vote entre deux cartes, les mêmes sur chaque écran
+-- (src/lib/boardRules.ts, voteCards). board_land_on_fate joue la carte choisie.
+create or replace function board_start_vote(
+  p_room_id uuid, p_expected_turn int, p_positions int[], p_streaks int[]
+) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not board_can_control(p_room_id) then
+    raise exception 'Accès refusé.' using errcode = '42501';
+  end if;
+  perform board_check_moves(p_room_id, p_positions, p_streaks);
+  update board_rooms
+  set status = 'vote', round_ends_at = null,
+      positions = coalesce(p_positions, positions), streaks = coalesce(p_streaks, streaks)
   where id = p_room_id and status = 'reveal' and turn = p_expected_turn and game = 'board';
 end;
 $$;
 
--- Échange, rotation ou vol de cadeaux en une seule instruction : jamais deux fois le même numéro.
-create or replace function board_set_gifts(p_room_id uuid, p_players uuid[], p_gifts int[]) returns void
+create or replace function board_vote_card(p_room_id uuid, p_choice int) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not board_can_apply_fate(p_room_id) then
-    raise exception 'Accès refusé.' using errcode = '42501';
+  if not exists (select 1 from board_rooms where id = p_room_id and status = 'vote') then
+    raise exception 'Le vote est terminé.' using errcode = 'GA001';
   end if;
+  update board_players set vote = p_choice
+  where room_id = p_room_id and user_id = auth.uid() and vote is null;
+end;
+$$;
+
+-- Échange, rotation ou vol de cadeaux en une seule instruction : jamais deux fois le même numéro.
+create or replace function board_move_gifts(p_room_id uuid, p_players uuid[], p_gifts int[]) returns void
+language plpgsql security definer set search_path = public as $$
+begin
   if cardinality(p_players) <> cardinality(p_gifts) then
     raise exception 'Échange de cadeaux invalide.' using errcode = 'GA001';
   end if;
   update board_players p set gift = g.gift
   from unnest(p_players, p_gifts) as g(id, gift)
   where p.id = g.id and p.room_id = p_room_id;
+end;
+$$;
+
+create or replace function board_set_gifts(p_room_id uuid, p_players uuid[], p_gifts int[]) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not board_can_apply_fate(p_room_id) then
+    raise exception 'Accès refusé.' using errcode = '42501';
+  end if;
+  -- Une seule fois par carte, même si l'hôte·sse et l'équipe valident ensemble. Le résultat
+  -- reste affiché jusqu'à board_next_turn.
+  update board_rooms set gift_moves = p_players
+  where id = p_room_id and status = 'fate' and gift_moves = '{}';
+  if found then
+    perform board_move_gifts(p_room_id, p_players, p_gifts);
+  end if;
+end;
+$$;
+
+-- L'équipe qui a gagné assez de jeux de suite (ou l'hôte·sse à sa place) déplace des cadeaux, ou aucun,
+-- et sa série repart de zéro. Une équipe à la fois. Le résultat reste affiché jusqu'à
+-- board_next_turn ; sans échange, le tour continue aussitôt.
+create or replace function board_use_streak(
+  p_room_id uuid, p_expected_turn int, p_team int, p_players uuid[], p_gifts int[]
+) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  room board_rooms;
+  target int;
+begin
+  if not (board_can_control(p_room_id) or exists (
+    select 1 from board_players
+    where room_id = p_room_id and user_id = auth.uid() and team = p_team
+  )) then
+    raise exception 'Accès refusé.' using errcode = '42501';
+  end if;
+  -- Verrou : deux téléphones de l'équipe ne jouent pas la même série deux fois.
+  select * into room from board_rooms
+  where id = p_room_id and status = 'streak' and turn = p_expected_turn and gift_moves = '{}'
+  for update;
+  if not found then
+    return;
+  end if;
+  target := board_streak_target(cardinality(room.streaks));
+  if p_team is distinct from (
+    select min(i) from generate_subscripts(room.streaks, 1) as i where room.streaks[i] >= target
+  ) then
+    return;
+  end if;
+  perform board_move_gifts(p_room_id, p_players, p_gifts);
+  room.streaks[p_team] := 0;
+  update board_rooms set streaks = room.streaks, gift_moves = p_players where id = p_room_id;
+  if cardinality(p_players) = 0 and not target <= any (room.streaks) then
+    perform board_pass_turn(p_room_id);
+  end if;
 end;
 $$;
 
@@ -904,7 +1041,8 @@ on board_answers to authenticated;
 
 -- Appelées seulement par les autres fonctions.
 revoke execute on function
-  random_room_code(), check_wrong_codes(), board_can_play_turn(uuid), board_can_apply_fate(uuid)
+  random_room_code(), check_wrong_codes(), board_can_play_turn(uuid), board_can_apply_fate(uuid),
+  board_check_moves(uuid, int[], int[]), board_streak_target(int), board_pass_turn(uuid), board_move_gifts(uuid, uuid[], int[])
 from public, anon, authenticated;
 
 revoke execute on function
@@ -914,8 +1052,10 @@ revoke execute on function
   board_is_member(uuid), board_can_control(uuid), board_create_room(int, text), board_enter_room(text),
   board_join_room(uuid, text), board_choose_team(uuid, int), board_start_game(uuid, int),
   board_roll(uuid, int, int), board_roll_again(uuid, int, int), board_start_question(uuid, int, text),
-  board_start_challenge(uuid, int, text, int), board_next_turn(uuid, int, int[]),
-  board_land_on_fate(uuid, int, int[], text), board_set_gifts(uuid, uuid[], int[]),
+  board_start_challenge(uuid, int, text, int), board_next_turn(uuid, int, int[], int[]),
+  board_land_on_fate(uuid, int, int[], text, int[]), board_set_gifts(uuid, uuid[], int[]),
+  board_use_streak(uuid, int, int, uuid[], int[]), board_start_vote(uuid, int, int[], int[]),
+  board_vote_card(uuid, int),
   board_restart_game(uuid, text[]), board_take_host(uuid)
 from public, anon;
 grant execute on function
@@ -925,8 +1065,10 @@ grant execute on function
   board_is_member(uuid), board_can_control(uuid), board_create_room(int, text), board_enter_room(text),
   board_join_room(uuid, text), board_choose_team(uuid, int), board_start_game(uuid, int),
   board_roll(uuid, int, int), board_roll_again(uuid, int, int), board_start_question(uuid, int, text),
-  board_start_challenge(uuid, int, text, int), board_next_turn(uuid, int, int[]),
-  board_land_on_fate(uuid, int, int[], text), board_set_gifts(uuid, uuid[], int[]),
+  board_start_challenge(uuid, int, text, int), board_next_turn(uuid, int, int[], int[]),
+  board_land_on_fate(uuid, int, int[], text, int[]), board_set_gifts(uuid, uuid[], int[]),
+  board_use_streak(uuid, int, int, uuid[], int[]), board_start_vote(uuid, int, int[], int[]),
+  board_vote_card(uuid, int),
   board_restart_game(uuid, text[]), board_take_host(uuid)
 to authenticated;
 grant execute on function server_now() to anon, authenticated;

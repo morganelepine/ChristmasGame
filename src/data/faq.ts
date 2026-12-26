@@ -59,7 +59,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Faut-il apporter des cadeaux ?",
                 answer: [
-                    "Non, c'est une option que l'hôte·sse coche en créant la partie. Chaque personne apporte alors un cadeau emballé et y écrit le numéro donné par son téléphone. Certains Coups du sort font circuler les cadeaux, et chacun·e repart avec celui qu'il ou elle a en main à la fin.",
+                    "Non, c'est une option que l'hôte·sse coche en créant la partie. Chaque personne apporte alors un cadeau emballé et y écrit le numéro donné par son téléphone. Les Coups du sort font circuler les cadeaux, et chacun·e repart avec celui qu'il ou elle a en main à la fin.",
                 ],
             },
             {
@@ -223,7 +223,23 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Que font les cartes Coup du sort ?",
                 answer: [
                     "Une case sur trois du plateau est un Coup du sort. Quand les cases gagnées par l'équipe dont c'est le tour arrêtent son pion dessus, elle tire une carte depuis son téléphone. Sans l'option cadeaux, les cartes font avancer ou reculer une équipe d'1 ou 2 cases, ou relancer le dé pour jouer un autre jeu.",
-                    "Avec l'option cadeaux, d'autres cartes font aussi circuler les cadeaux : échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner…",
+                    "Avec l'option cadeaux, les cartes ne déplacent plus les pions : elles font toutes circuler les cadeaux. Échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner ou les mélanger… Quand le hasard ou le classement décide, la TV et les téléphones indiquent qui prend quel numéro.",
+                ],
+            },
+            {
+                question: "Quand sort une carte Coup du sort ?",
+                answer: [
+                    "Quand le pion de l'équipe dont c'est le tour s'arrête sur une case Coup du sort. Et au plus tard au 3e lancer sans carte : la hotte, affichée sur la TV, est pleine et déborde.",
+                    "Avec l'option cadeaux, deux autres cas. Carambolage : si ce pion en rejoint un autre sur sa case, les deux équipes échangent leurs cadeaux. Vote : quand chaque pion a lancé le dé une fois (deux fois avec 2 ou 3 pions), toute la table choisit entre deux cartes.",
+                    "Une seule carte sort par lancer, et la hotte se vide à chaque fois.",
+                ],
+            },
+            {
+                question:
+                    "Que gagne-t-on avec plusieurs jeux gagnés de suite ?",
+                answer: [
+                    "Avec l'option cadeaux, l'équipe qui avance d'au moins 1 case à 3 jeux de suite (4 à partir de 4 pions) a le choix : prendre un cadeau contre le sien ou, à partir de 3 personnes, les faire tous tourner vers la gauche ou la droite. Sa série repart ensuite de zéro.",
+                    "Un jeu sans case gagnée remet la série à zéro, sauf Cite 5 quand c'est une autre équipe qui y joue.",
                 ],
             },
             {

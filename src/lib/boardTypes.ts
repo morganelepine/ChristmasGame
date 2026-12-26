@@ -12,6 +12,10 @@ export type BoardStatus =
     | "grouping"
     | "reveal"
     | "fate"
+    // Everyone picks the next Coup du sort between two cards.
+    | "vote"
+    // A team that won several games in a row moves the gifts before the turn ends.
+    | "streak"
     | "challenge"
     | "ended";
 
@@ -27,13 +31,20 @@ export type BoardRoom = {
     board_size: number;
     // Everyone plays alone: each player becomes a team when the game starts.
     solo: boolean;
-    // Real gifts are swapped by some Coup du sort cards; without them, those cards are left out.
+    // Real gifts, moved by the Coup du sort cards; without them, the cards move the pawns.
     gifts: boolean;
     // Kinds of cards left out of the board by the host.
     excluded_kinds: CardKind[];
     rounds: number;
     // Distance covered by each team (index = team - 1), laps included.
     positions: number[];
+    // Games won in a row by each team (index = team - 1), counted with real gifts only.
+    streaks: number[];
+    // Rolls since the last Coup du sort.
+    sack: number;
+    // Ids of the people whose gifts a card has just moved: every screen shows it until the
+    // turn goes on. Two people: the first one swapped with the second.
+    gift_moves: string[];
     turn: number;
     active_team: number | null;
     die: number | null;
@@ -57,6 +68,8 @@ export type BoardPlayer = {
     user_id: string | null;
     team: number | null;
     gift: number;
+    // Card picked in the vote under way (0 or 1).
+    vote: number | null;
     created_at: string;
 };
 

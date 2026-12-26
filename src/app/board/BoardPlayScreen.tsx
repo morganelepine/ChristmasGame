@@ -18,6 +18,7 @@ import {
     LIST_TARGET,
     REWARDS,
     SPACE_LABELS,
+    streakTarget,
     TEAMS,
     type GameKind,
 } from "@/data/board";
@@ -41,10 +42,11 @@ import {
     chooseTeam,
     closeBoardAnswers,
     advancePawns,
+    nextTurn,
+    closeCardVote,
     drawCard,
     endBoardGame,
     joinBoardRoom,
-    nextTurn,
     restartBoardGame,
     showBoardScores,
     revealImpostor,
@@ -59,8 +61,9 @@ import {
 } from "@/lib/board";
 import {
     activeSpace,
-    addMoves,
-    landsOnFate,
+    everyoneVotedCard,
+    fateReason,
+    nextFate,
     cardIdsOf,
     choiceOrder,
     currentCommonCard,
@@ -69,10 +72,13 @@ import {
     impostorOf,
     currentQuiz,
     currentWhoCard,
+    giftMoves,
     everyoneAnswered,
     everyoneVoted,
     isSingleGame,
     nextChallenge,
+    nextStreaks,
+    streakTeam,
     teamAnswers,
     teamRanking,
 } from "@/lib/boardRules";
@@ -91,7 +97,9 @@ import {
     SingleGameSettingsFields,
 } from "./BoardSettings";
 import { ReviewPanel } from "../play/ReviewPanel";
+import { CardVote } from "./CardVote";
 import { FateControls } from "./FateControls";
+import { StreakControls } from "./StreakControls";
 import {
     ChallengeOutcome,
     challengeScoring,
@@ -100,7 +108,10 @@ import {
 } from "./Results";
 import {
     BoardLabels,
+    FATE_REASONS,
     roundMoves,
+    StreakReward,
+    SwapNames,
     TeamName,
     unitOf,
     useTeamLabel,
@@ -191,12 +202,13 @@ const playedInTurn = (space: GameKind | null) =>
 function MimeCard({ text, solo }: { text: string; solo: boolean }) {
     return (
         <div className="flex flex-col gap-2 rounded-2xl bg-olive p-5 text-ink">
-            <p>{solo ? "À toi de mimer :" : "À votre équipe de mimer :"}</p>
-            <h1 className="text-2xl font-bold text-balance">{text}</h1>
             <p>
-                Sans parler et sans utiliser ce qu&apos;il y a autour de toi.
-                {!solo && " Une seule personne de l'équipe mime."}
+                {solo
+                    ? "Sans parler et sans utiliser ce qu'il y a autour de toi, mime l'action suivante :"
+                    : "À votre équipe de mimer :"}
             </p>
+            <h1 className="text-2xl font-bold text-balance">{text}</h1>
+            {!solo && <p>Une seule personne de l&apos;équipe mime.</p>}
         </div>
     );
 }
@@ -668,6 +680,17 @@ function HostControls({
         return () => clearTimeout(timer);
     }, [allVoted, room, players, answers]);
 
+    const cardVoted =
+        room.status === "vote" && everyoneVotedCard(players, presence.isAbsent);
+    useEffect(() => {
+        if (!cardVoted) return;
+        const timer = setTimeout(
+            () => void closeCardVote(room, players).catch(() => {}),
+            CLOSE_DELAY_MS,
+        );
+        return () => clearTimeout(timer);
+    }, [cardVoted, room, players]);
+
     // Without the board, cards start on their own: everyone already knows the game.
     // In Mime and Cite 5, the person whose turn it is starts it when ready.
     useEffect(() => {
@@ -684,8 +707,11 @@ function HostControls({
     const moves =
         room.status === "reveal" ? roundMoves(room, answers, players) : [];
     const anyMove = moves.some((steps) => steps > 0);
-    const positions = addMoves(room.positions, moves);
-    const toFate = !singleRoom && landsOnFate(room, positions);
+    // A vote, a Coup du sort or a streak comes before the next turn.
+    const turnGoesOn =
+        nextFate(room, moves, players.length) !== null ||
+        streakTeam(nextStreaks(room, moves) ?? []) !== null;
+    const rewarded = streakTeam(room.streaks);
 
     return (
         <section className="flex flex-col gap-3 border-t border-ink/15 pt-5">
@@ -796,9 +822,7 @@ function HostControls({
                     pending={busy}
                     onClick={() =>
                         void run(() =>
-                            singleRoom || !anyMove
-                                ? nextTurn(room, anyMove ? positions : null)
-                                : advancePawns(room, positions, players.length),
+                            advancePawns(room, moves, players.length),
                         )
                     }
                 >
@@ -806,7 +830,7 @@ function HostControls({
                         ? room.round < room.deck.length
                             ? "Carte suivante"
                             : "Voir le classement final"
-                        : toFate
+                        : turnGoesOn
                           ? "Avancer les pions"
                           : anyMove
                             ? "Avancer les pions et passer au tour suivant"
@@ -829,6 +853,15 @@ function HostControls({
                 ) : (
                     <ChallengeResult room={room} run={run} busy={busy} />
                 ))}
+            {room.status === "vote" && (
+                <Button
+                    variant="secondary"
+                    pending={busy}
+                    onClick={() => void run(() => closeCardVote(room, players))}
+                >
+                    Arrêter le vote et jouer la carte
+                </Button>
+            )}
             {room.status === "fate" && (
                 <FateControls
                     key={room.turn}
@@ -838,6 +871,27 @@ function HostControls({
                     busy={busy}
                 />
             )}
+            {/* What the team chose stays on the screens until the host moves on. */}
+            {room.status === "streak" && room.gift_moves.length > 0 && (
+                <Button
+                    pending={busy}
+                    onClick={() => void run(() => nextTurn(room))}
+                >
+                    Continuer
+                </Button>
+            )}
+            {room.status === "streak" &&
+                !room.gift_moves.length &&
+                rewarded && (
+                    <StreakControls
+                        key={`${room.turn}:${rewarded}`}
+                        room={room}
+                        team={rewarded}
+                        players={players}
+                        run={run}
+                        busy={busy}
+                    />
+                )}
             {room.status !== "lobby" && (
                 <EndGameButton
                     busy={busy}
@@ -894,6 +948,28 @@ export function BoardPlayScreen({ code }: { code: string }) {
     const activeTeam = room.active_team ?? 1;
     const space = activeSpace(room);
     const fate = currentFateCard(room);
+    const reason = fate && fateReason(room, players.length);
+    const rewarded = streakTeam(room.streaks);
+    const moved = giftMoves(room, players);
+    const giftsMoved = room.gift_moves.length > 0;
+    const myNewGift = moved?.find(({ player }) => player.id === me.id)?.gift;
+    const giftResult = (
+        <div role="status" className="font-semibold">
+            {moved && (
+                <>
+                    {giftsMoved && <SwapNames moves={moved} />}
+                    <p>
+                        {myNewGift
+                            ? `Prenez le cadeau n° ${myNewGift}.`
+                            : "Vous gardez votre cadeau."}
+                    </p>
+                </>
+            )}
+        </div>
+    );
+    const streakGoal = streakTarget(room.positions.length);
+    const almostStreak =
+        room.gifts && !!me.team && room.streaks[me.team - 1] === streakGoal - 1;
     const mime =
         room.status === "landed" && space === "mime"
             ? nextChallenge(room, "mime")
@@ -1007,6 +1083,14 @@ export function BoardPlayScreen({ code }: { code: string }) {
                             le dé.
                         </p>
                     ))}
+
+                {room.status === "rolling" && almostStreak && (
+                    <p>
+                        {streakGoal - 1} jeux gagnés de suite : encore un et{" "}
+                        {room.solo ? "vous pourrez" : "votre équipe pourra"}{" "}
+                        prendre le cadeau d&apos;une autre personne !
+                    </p>
+                )}
 
                 {room.status === "landed" && isSingleGame(room) && (
                     <p className="text-xl">
@@ -1199,13 +1283,25 @@ export function BoardPlayScreen({ code }: { code: string }) {
                     />
                 )}
 
+                {room.status === "vote" && (
+                    <CardVote
+                        key={room.turn}
+                        room={room}
+                        me={me}
+                        players={players}
+                        run={run}
+                        busy={busy}
+                    />
+                )}
                 {room.status === "fate" && fate && (
                     <div className="flex flex-col gap-2 rounded-2xl bg-red p-5 text-white">
+                        {reason && <p>{FATE_REASONS[reason]}</p>}
                         <p>
                             Coup du sort pour <TeamName team={activeTeam} />
                         </p>
                         <h1 className="text-2xl font-bold">{fate.title}</h1>
                         <p>{fate.text}</p>
+                        {giftResult}
                     </div>
                 )}
                 {/* The team applies its own card; the host has the same controls below. */}
@@ -1218,6 +1314,37 @@ export function BoardPlayScreen({ code }: { code: string }) {
                         busy={busy}
                     />
                 )}
+
+                {room.status === "streak" && (rewarded || giftsMoved) && (
+                    <div className="flex flex-col gap-2 rounded-2xl bg-red p-5 text-white">
+                        <h1 className="text-2xl font-bold">
+                            {streakGoal} jeux gagnés de suite !
+                        </h1>
+                        {rewarded && !giftsMoved && (
+                            <p>
+                                <StreakReward
+                                    team={rewarded}
+                                    playerCount={players.length}
+                                />
+                            </p>
+                        )}
+                        {giftResult}
+                    </div>
+                )}
+                {room.status === "streak" &&
+                    rewarded &&
+                    rewarded === me.team &&
+                    !giftsMoved &&
+                    !isHost && (
+                        <StreakControls
+                            key={`${room.turn}:${rewarded}`}
+                            room={room}
+                            team={rewarded}
+                            players={players}
+                            run={run}
+                            busy={busy}
+                        />
+                    )}
 
                 {room.status === "ended" && (
                     <GameOver

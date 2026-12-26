@@ -2,18 +2,21 @@
 
 import { useState } from "react";
 import { Button } from "@/components/Button";
-import { PLACEHOLDER_OPTION, SelectField } from "@/components/SelectField";
+import { SelectField } from "@/components/SelectField";
 import type { Run } from "@/hooks/useAction";
 import { nextTurn, rollAgain, setGifts } from "@/lib/board";
 import {
     currentFateCard,
+    drawnGiftChange,
     moveTeam,
     neighbor,
     randomOther,
     rotateGifts,
     swapGifts,
+    type GiftChange,
 } from "@/lib/boardRules";
 import type { BoardPlayer, BoardRoom } from "@/lib/boardTypes";
+import { MemberField, PlayerField, SwapPreview } from "./GiftFields";
 import { useTeamLabel } from "./shared";
 
 type Props = {
@@ -22,11 +25,6 @@ type Props = {
     run: Run;
     busy: boolean;
 };
-
-const playerOption = (player: BoardPlayer) => ({
-    value: player.id,
-    label: `${player.name} (cadeau n° ${player.gift})`,
-});
 
 export function FateControls({ room, players, run, busy }: Props) {
     const label = useTeamLabel();
@@ -50,37 +48,26 @@ export function FateControls({ room, players, run, busy }: Props) {
         (player) => player.id === secondId && player.id !== targetId,
     );
 
-    // Gift changes first, then the turn ends in one server call (safe on double click).
-    const finish = (before?: () => Promise<unknown>, positions?: number[]) =>
-        void run(async () => {
-            await before?.();
-            await nextTurn(room, positions ?? null);
-        });
+    const finish = (positions?: number[]) =>
+        void run(() => nextTurn(room, positions ?? null));
+    // The turn waits, so that everyone sees who swapped with whom.
+    const moveGifts = (change: GiftChange) =>
+        void run(() =>
+            change.players.length ? setGifts(room, change) : nextTurn(room),
+        );
 
-    const memberPicker = members.length > 1 && (
-        <SelectField
-            label="Qui est visé·e dans l'équipe ?"
+    if (room.gift_moves.length)
+        return (
+            <Button pending={busy} onClick={() => finish()}>
+                Tour suivant
+            </Button>
+        );
+
+    const memberPicker = (
+        <MemberField
+            players={members}
             value={memberId}
-            options={members.map(playerOption)}
             onChange={setMemberId}
-        />
-    );
-    const choosePlayer = (
-        label: string,
-        value: string,
-        set: (id: string) => void,
-        exclude = "",
-    ) => (
-        <SelectField
-            label={label}
-            value={value}
-            options={[
-                PLACEHOLDER_OPTION,
-                ...others
-                    .filter((player) => player.id !== exclude)
-                    .map(playerOption),
-            ]}
-            onChange={set}
         />
     );
     const chooseTeam = (
@@ -101,22 +88,13 @@ export function FateControls({ room, players, run, busy }: Props) {
             return (
                 <>
                     {memberPicker}
-                    {member && other && (
-                        <p>
-                            {member.name} échange avec {other.name}.
-                        </p>
-                    )}
+                    <SwapPreview a={member} b={other} />
                     <Button
                         pending={busy}
-                        onClick={() =>
-                            finish(() =>
-                                member && other
-                                    ? setGifts(room, swapGifts(member, other))
-                                    : Promise.resolve(),
-                            )
-                        }
+                        disabled={!member || !other}
+                        onClick={() => moveGifts(swapGifts(member!, other!))}
                     >
-                        Appliquer et passer au tour suivant
+                        Échanger
                     </Button>
                 </>
             );
@@ -126,12 +104,7 @@ export function FateControls({ room, players, run, busy }: Props) {
                 <Button
                     pending={busy}
                     onClick={() =>
-                        finish(() =>
-                            setGifts(
-                                room,
-                                rotateGifts(players, effect.direction),
-                            ),
-                        )
+                        moveGifts(rotateGifts(players, effect.steps))
                     }
                 >
                     Faire tourner les cadeaux
@@ -142,23 +115,23 @@ export function FateControls({ room, players, run, busy }: Props) {
             return (
                 <>
                     {memberPicker}
-                    {choosePlayer(
-                        effect.kind === "steal"
-                            ? "Quel cadeau prendre ?"
-                            : "Quel cadeau secouer ?",
-                        targetId,
-                        setTargetId,
-                    )}
+                    <PlayerField
+                        label={
+                            effect.kind === "steal"
+                                ? "Quel cadeau prendre ?"
+                                : "Quel cadeau secouer ?"
+                        }
+                        players={others}
+                        value={targetId}
+                        onChange={setTargetId}
+                    />
+                    <SwapPreview a={member} b={target} />
                     <Button
                         pending={busy}
                         disabled={!target || !member}
-                        onClick={() =>
-                            finish(() =>
-                                setGifts(room, swapGifts(member!, target!)),
-                            )
-                        }
+                        onClick={() => moveGifts(swapGifts(member!, target!))}
                     >
-                        Échanger et passer au tour suivant
+                        Échanger
                     </Button>
                     {effect.kind === "shakeThenSwap" && (
                         <Button
@@ -177,17 +150,11 @@ export function FateControls({ room, players, run, busy }: Props) {
                     {memberPicker}
                     <Button
                         pending={busy}
-                        onClick={() =>
-                            finish(async () => {
-                                const other =
-                                    member && randomOther(players, member);
-                                if (member && other)
-                                    await setGifts(
-                                        room,
-                                        swapGifts(member, other),
-                                    );
-                            })
-                        }
+                        disabled={!member}
+                        onClick={() => {
+                            const other = randomOther(players, member!);
+                            moveGifts(swapGifts(member!, other ?? member!));
+                        }}
                     >
                         Tirer au sort et échanger
                     </Button>
@@ -196,35 +163,52 @@ export function FateControls({ room, players, run, busy }: Props) {
         case "swapTwoOthers":
             return (
                 <>
-                    {choosePlayer("Première personne", targetId, setTargetId)}
-                    {choosePlayer(
-                        "Deuxième personne",
-                        secondId,
-                        setSecondId,
-                        targetId,
-                    )}
+                    <PlayerField
+                        label="Première personne"
+                        players={others}
+                        value={targetId}
+                        onChange={setTargetId}
+                    />
+                    <PlayerField
+                        label="Deuxième personne"
+                        players={others.filter(
+                            (player) => player.id !== targetId,
+                        )}
+                        value={secondId}
+                        onChange={setSecondId}
+                    />
+                    <SwapPreview a={target} b={second} />
                     <Button
                         pending={busy}
                         disabled={!target || !second}
-                        onClick={() =>
-                            finish(() =>
-                                setGifts(room, swapGifts(target!, second!)),
-                            )
-                        }
+                        onClick={() => moveGifts(swapGifts(target!, second!))}
                     >
                         Échanger leurs cadeaux
                     </Button>
                 </>
             );
+        case "shuffleAll":
+        case "swapPairs":
+        case "swapExtremes":
+        case "swapTeams":
+        case "collide": {
+            const change = drawnGiftChange(room, players);
+            return (
+                <Button
+                    pending={busy}
+                    disabled={!change}
+                    onClick={() => moveGifts(change!)}
+                >
+                    Échanger les cadeaux
+                </Button>
+            );
+        }
         case "move":
             return (
                 <Button
                     pending={busy}
                     onClick={() =>
-                        finish(
-                            undefined,
-                            moveTeam(room.positions, team, effect.steps),
-                        )
+                        finish(moveTeam(room.positions, team, effect.steps))
                     }
                 >
                     Déplacer le pion
@@ -238,7 +222,6 @@ export function FateControls({ room, players, run, busy }: Props) {
                         pending={busy}
                         onClick={() =>
                             finish(
-                                undefined,
                                 moveTeam(
                                     room.positions,
                                     targetTeam,
