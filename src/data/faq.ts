@@ -1,3 +1,4 @@
+import { countOf } from "@/lib/format";
 import {
     IMPOSTOR_MIN_PLAYERS,
     MAX_PAWNS,
@@ -9,6 +10,9 @@ import {
     REWARDS,
     cases,
 } from "./board";
+
+const best = countOf(REWARDS.best, "point");
+const correct = countOf(REWARDS.correct, "point");
 
 export type FaqEntry = {
     question: string;
@@ -47,7 +51,9 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Que fait l'hôte·sse ?",
                 answer: [
-                    "C'est la première personne inscrite. Elle choisit le nombre de cartes, tirées au hasard pour qu'elle ne les connaisse pas, et le temps de réponse (de 20 à 90 secondes), lance la partie, vérifie les réponses et passe à la carte suivante. Elle joue aussi, comme tout le monde.",
+                    "C'est la première personne inscrite. Elle choisit les réglages, lance la partie et passe à la suite après chaque carte. Elle joue aussi, comme tout le monde.",
+                    "Sur le plateau, elle choisit les jeux, le nombre de tours, les équipes ou chacun pour soi, et l'option cadeaux. Sans plateau, elle choisit le nombre de cartes, tirées au hasard pour qu'elle ne les connaisse pas. À Culture G, Esprit commun et Qui de nous ?, elle règle aussi le temps de réponse : de 20 à 60 secondes, ou jusqu'à 90 à Esprit commun et Qui de nous ? sans plateau.",
+                    `Certains jeux lui demandent d'arbitrer : elle vérifie les réponses d'Esprit commun, indique qui a trouvé le mime et compte les bonnes réponses de Cite ${LIST_TARGET}.`,
                     "Elle peut donner son rôle à quelqu'un d'autre à tout moment, depuis son téléphone.",
                 ],
             },
@@ -148,7 +154,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Les votes sont-ils anonymes ?",
                 answer: [
-                    "Au jeu de cartes, non : chaque téléphone montre qui a voté pour qui, une fois que tout le monde a répondu ou que le temps est écoulé.",
+                    "Sans plateau, non : chaque téléphone montre qui a voté pour qui, une fois que tout le monde a répondu ou que le temps est écoulé.",
                     "Sur le plateau, le grand écran montre seulement le nombre de votes reçus par chaque prénom.",
                 ],
             },
@@ -158,11 +164,12 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
         title: "Culture G",
         entries: [
             {
-                question: "Comment avance-t-on ?",
+                question: "Comment avance-t-on, ou marque-t-on des points ?",
                 answer: [
                     "Toutes les équipes répondent, pas seulement celle qui a lancé le dé.",
                     `La bonne réponse la plus rapide avance de ${cases(REWARDS.best)}, les autres bonnes réponses de ${cases(REWARDS.correct)}.`,
                     "Une mauvaise réponse ne fait pas reculer.",
+                    `Sans plateau, chacun·e répond pour soi : ${best} pour la bonne réponse la plus rapide, ${correct} pour les autres bonnes réponses.`,
                 ],
             },
         ],
@@ -171,10 +178,11 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
         title: "Mime",
         entries: [
             {
-                question: "Comment avance-t-on ?",
+                question: "Comment avance-t-on, ou marque-t-on des points ?",
                 answer: [
                     `Une personne de l'équipe qui a lancé le dé mime la scène affichée sur son téléphone, sans parler. Les autres équipes devinent à voix haute pendant ${MIME_SECONDS} secondes.`,
                     `Si une équipe trouve à temps, l'équipe qui mime avance de ${cases(REWARDS.best)} et celle qui trouve de ${cases(REWARDS.correct)}. Sinon, personne n'avance. C'est l'hôte·sse qui indique qui a trouvé.`,
+                    `Sans plateau, on mime à tour de rôle. Si quelqu'un trouve à temps : ${best} pour qui mime, ${correct} pour qui a trouvé.`,
                 ],
             },
         ],
@@ -183,10 +191,11 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
         title: `Cite ${LIST_TARGET}`,
         entries: [
             {
-                question: "Comment avance-t-on ?",
+                question: "Comment avance-t-on, ou marque-t-on des points ?",
                 answer: [
                     `L'équipe qui a lancé le dé a ${LIST_SECONDS} secondes pour donner ${LIST_TARGET} réponses sur le thème affiché. L'hôte·sse compte les bonnes réponses.`,
                     `${LIST_TARGET} bonnes réponses : ${cases(REWARDS.best)}.\n${LIST_PARTIAL} bonnes réponses ou plus : ${cases(REWARDS.correct)}.\nMoins : l'équipe n'avance pas.\nLes autres équipes n'avancent pas.`,
+                    `Sans plateau, chacun·e répond à son tour : ${best} pour ${LIST_TARGET} bonnes réponses, ${correct} à partir de ${LIST_PARTIAL}.`,
                 ],
             },
         ],
@@ -203,9 +212,10 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 ],
             },
             {
-                question: "Comment avance-t-on ?",
+                question: "Comment avance-t-on, ou marque-t-on des points ?",
                 answer: [
                     `Si l'imposteur·ice est démasqué·e, toutes les autres équipes avancent de ${cases(REWARDS.correct)}. Sinon, son équipe avance de ${cases(REWARDS.best)}. Démasqué·e veut dire : plus de votes que n'importe qui d'autre. En cas d'égalité, l'imposteur·ice s'en sort.`,
+                    `Sans plateau, démasquer l'imposteur·ice rapporte ${correct} à chacun·e des autres. Sinon, l'imposteur·ice marque ${best}.`,
                 ],
             },
             {
@@ -271,16 +281,16 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Peut-on arriver en cours de partie ?",
                 answer: [
-                    "Au jeu de cartes, oui, tant que le classement final n'est pas affiché. Le code reste visible en haut de chaque téléphone. On commence avec 0 point.",
-                    "Sur le plateau, non : les équipes sont fixées au lancement. Pour accueillir quelqu'un, attendez la fin de la partie : l'hôte·sse peut alors la relancer.",
+                    "À Esprit commun et Qui de nous ? sans plateau, oui, tant que le classement final n'est pas affiché. Le code reste visible en haut de chaque téléphone. On commence avec 0 point.",
+                    "Sur le plateau et dans les autres jeux, non : les équipes ou les joueur·euse·s sont fixé·e·s au lancement. Pour accueillir quelqu'un, attendez la fin de la partie : l'hôte·sse peut alors la relancer.",
                 ],
             },
             {
                 question:
                     "J'ai fermé la page ou changé de téléphone, que faire ?",
                 answer: [
-                    "Sur le même téléphone, rouvrez la partie avec son code : vous retrouvez votre place. Au jeu de cartes, vous pouvez aussi toucher « Jouer », puis « Reprendre la partie ».",
-                    "Au jeu de cartes, sur un autre téléphone, entrez le code de la partie et touchez votre prénom. La demande doit être acceptée sur le téléphone de l'hôte·sse. Sur le plateau, ce n'est pas encore possible : votre équipe peut continuer à jouer depuis le téléphone d'un·e coéquipier·ère.",
+                    "Sur le même téléphone, rouvrez la partie avec son code : vous retrouvez votre place. Vous pouvez aussi toucher « Jouer » sur la page du jeu, puis « Reprendre la partie ».",
+                    "Sur un autre téléphone, à Esprit commun et Qui de nous ? sans plateau, entrez le code de la partie et touchez votre prénom. La demande doit être acceptée sur le téléphone de l'hôte·sse. Sur le plateau et dans les autres jeux, ce n'est pas encore possible. En équipes, la vôtre peut continuer à jouer depuis le téléphone d'un·e coéquipier·ère.",
                 ],
             },
             {
@@ -292,8 +302,8 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Peut-on rejouer avec les mêmes personnes ?",
                 answer: [
-                    "Oui. Au jeu de cartes, après le classement final, l'hôte·sse touche « Rejouer » : les scores repartent à zéro et les cartes pas encore jouées passent en premier.",
-                    "Sur le plateau, l'hôte·sse touche « Rejouer avec les mêmes joueur·euse·s » : les pions repartent de la case Départ, et les équipes peuvent être modifiées avant de relancer. Avec l'option cadeaux, chacun·e garde le cadeau qu'il ou elle a en main.",
+                    "Oui. Après le classement final, l'hôte·sse touche « Rejouer avec les mêmes joueur·euse·s ». Sans plateau, les scores repartent à zéro et les cartes pas encore jouées passent en premier.",
+                    "Sur le plateau, les pions repartent de la case Départ, et les équipes peuvent être modifiées avant de relancer. Avec l'option cadeaux, chacun·e garde le cadeau qu'il ou elle a en main.",
                 ],
             },
         ],

@@ -6,14 +6,14 @@ import phoneRevealCommon from "../screenshots/phone-reveal-common.webp";
 export const metadata: Metadata = {
     title: "Esprit commun ~ Les Esprits de Noël",
     description:
-        "Le jeu de cartes des fêtes où il faut deviner ce que les autres vont répondre.",
+        "Le jeu des fêtes où il faut deviner ce que les autres vont répondre.",
 };
 
 export default function CommonGamePage() {
     return (
         <SingleGamePage
             game="common"
-            tagline="Le jeu de cartes où il faut deviner ce que les autres vont répondre."
+            tagline="Le jeu où il faut deviner ce que les autres vont répondre."
             screens={[
                 {
                     src: phoneCommon,

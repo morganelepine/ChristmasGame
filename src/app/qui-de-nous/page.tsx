@@ -6,14 +6,14 @@ import phoneRevealWho from "../screenshots/phone-reveal-who.webp";
 export const metadata: Metadata = {
     title: "Qui de nous ? ~ Les Esprits de Noël",
     description:
-        "Le jeu de cartes des fêtes où il faut désigner qui, parmi vous, serait le ou la plus susceptible de faire ça.",
+        "Le jeu des fêtes où il faut désigner qui, parmi vous, serait le ou la plus susceptible de faire ça.",
 };
 
 export default function WhoGamePage() {
     return (
         <SingleGamePage
             game="who"
-            tagline="Le jeu de cartes où il faut désigner qui, parmi vous, serait le ou la plus susceptible de faire ça."
+            tagline="Le jeu où il faut désigner qui, parmi vous, serait le ou la plus susceptible de faire ça."
             screens={[
                 {
                     src: phoneWho,
