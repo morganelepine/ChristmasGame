@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
     BOARD,
+    dieKinds,
     GAME_KINDS,
+    IMPOSTORS,
     kindOfDie,
     trackOf,
     FATE_CARDS,
@@ -98,6 +100,8 @@ const answer = (
 });
 
 describe("questions", () => {
+    const KINDS = dieKinds([]).length;
+
     test("the same room always gets the same question", () => {
         expect(nextQuestionId(room(), "quiz")).toBe(
             nextQuestionId(room(), "quiz"),
@@ -106,7 +110,7 @@ describe("questions", () => {
 
     test("no quiz question comes back before the list runs out", () => {
         const ids = QUIZ.map((_, i) =>
-            nextQuestionId(room({ round: i }), "quiz"),
+            nextQuestionId(room({ round: i * KINDS }), "quiz"),
         );
         expect(new Set(ids).size).toBe(QUIZ.length);
     });
@@ -129,8 +133,26 @@ describe("questions", () => {
         const deck = boardDeck([], new Set());
         const quiz = deck.filter((id) => id.startsWith("quiz-"));
         expect(nextQuestionId(room({ deck, round: 0 }), "quiz")).toBe(quiz[0]);
-        expect(nextQuestionId(room({ deck, round: 3 }), "quiz")).toBe(quiz[3]);
+        expect(nextQuestionId(room({ deck, round: 3 * KINDS }), "quiz")).toBe(
+            quiz[3],
+        );
     });
+
+    test.each([[[]], [["mime", "who"]]] as CardKind[][][])(
+        "a long game never repeats an Imposteur card too early (without %j)",
+        (excluded) => {
+            const deck = boardDeck(excluded, new Set());
+            const cards: (string | undefined)[] = [];
+            const games = IMPOSTORS.length * dieKinds(excluded).length;
+            for (let round = 0; round < games; round++) {
+                const before = room({ deck, excluded_kinds: excluded, round });
+                if (nextGame(before) !== "impostor") continue;
+                cards.push(nextChallenge(before, "impostor")?.id);
+            }
+            expect(cards).toHaveLength(IMPOSTORS.length);
+            expect(new Set(cards).size).toBe(IMPOSTORS.length);
+        },
+    );
 
     test("choices are shown in a shuffled but complete order", () => {
         expect([...choiceOrder(room())].sort()).toEqual([0, 1, 2, 3]);
@@ -509,6 +531,25 @@ describe("impostor votes", () => {
             true,
         );
     });
+});
+
+test("past impostors can be picked again, everyone about as often", () => {
+    const players = Array.from({ length: 8 }, (_, i) =>
+        player(`player-${i}`, i + 1),
+    );
+    const picks = Array.from(
+        { length: 800 },
+        (_, round) => impostorOf(room({ round }), players)!.id,
+    );
+    // Twice in a row: one time in eight on average.
+    const repeats = picks.filter((id, i) => id === picks[i - 1]).length;
+    expect(repeats).toBeGreaterThan(50);
+    expect(repeats).toBeLessThan(150);
+    for (const { id } of players) {
+        const times = picks.filter((pick) => pick === id).length;
+        expect(times).toBeGreaterThan(50);
+        expect(times).toBeLessThan(150);
+    }
 });
 
 test("every screen picks the same impostor, whatever the order of the players", () => {

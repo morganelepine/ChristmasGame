@@ -224,8 +224,8 @@ async function who() {
     await cardReveal(host, "phone-reveal-who");
 }
 
-async function boardGame(game, names = NAMES) {
-    const host = await playGame(`/${game}/jouer`, names);
+async function boardGame(game, names = NAMES, options) {
+    const host = await playGame(`/${game}/jouer`, names, options);
     await button(host, "Lancer la partie").click();
     return host;
 }
@@ -323,11 +323,20 @@ async function voteAll(suspectOf) {
     }
 }
 
-// The impostor changes at each card, without repeat until everyone had a turn: the cards
-// go on (the others unmask the impostor) until it is Kiwi, who gets away with it and wins.
+// All of them (src/data/board.ts).
+const IMPOSTOR_CARDS = 20;
+
+// The impostor is drawn again at each card, past ones included: the cards go on (the others
+// unmask the impostor) until it is Kiwi, who gets away with it and wins. With all the cards,
+// Kiwi is almost certain to be picked; otherwise, run it again.
 async function impostor() {
-    const host = await boardGame("imposteur");
-    for (let card = 1; card <= NAMES.length; card++) {
+    const host = await boardGame("imposteur", NAMES, {
+        setUp: (page) =>
+            page
+                .getByLabel("Nombre de cartes")
+                .selectOption({ label: `Toutes (${IMPOSTOR_CARDS})` }),
+    });
+    for (let card = 1; card <= IMPOSTOR_CARDS; card++) {
         const words = {};
         for (const name of NAMES) {
             await phones[name].getByText("Votre mot :").waitFor();
@@ -356,6 +365,7 @@ async function impostor() {
                 ? NAMES.find((other) => other !== name)
                 : impostor,
         );
+        if (card === IMPOSTOR_CARDS) break;
         await button(host, "Carte suivante").click();
         // The words of the next card replace the results.
         await host.getByText(/L'imposteur était/).waitFor({ state: "hidden" });

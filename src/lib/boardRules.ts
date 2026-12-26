@@ -111,8 +111,11 @@ function nextFrom<T extends { id: string }>(
         return items.find((item) => item.id === room.deck[room.round]);
     const ids = new Set(items.map((item) => item.id));
     const deck = room.deck.filter((id) => ids.has(id));
-    if (!deck.length) return nth(items, seed, room.round + 1);
-    const id = deck[room.round % deck.length];
+    // How many times this game came out before: each cycle of the bag (nextGame) holds every
+    // game once. The round alone would skip cards, then bring some back too early.
+    const index = Math.floor(room.round / dieKinds(room.excluded_kinds).length);
+    if (!deck.length) return nth(items, seed, index + 1);
+    const id = deck[index % deck.length];
     return items.find((item) => item.id === id);
 }
 
@@ -210,10 +213,13 @@ export const currentChallenge = <K extends ChallengeKind>(
     );
 
 // Drawn among everyone, whatever their team; same pick on every screen.
+// Each draw ignores the previous ones: otherwise past impostors would be above suspicion.
+// The deck changes at each start, so a restarted room draws other people.
 export const impostorOf = (room: BoardRoom, players: BoardPlayer[]) =>
-    players.length
-        ? nth(seatingOrder(players), `${room.id}:impostor`, room.round)
-        : undefined;
+    seededShuffle(
+        seatingOrder(players),
+        `${room.id}:${room.deck[0] ?? ""}:impostor:${room.round}`,
+    ).at(0);
 
 export const currentFateCard = (room: BoardRoom) =>
     FATE_CARDS.find((card) => card.id === room.fate_card);
