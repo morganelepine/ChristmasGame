@@ -25,13 +25,11 @@ export function JoinForm({ room, players, presence, userId }: Props) {
     const { run, busy } = action;
 
     // The first person to sign up becomes the host and sets the game up.
-    if (room.host_player_id === null)
-        return <HostSetupForm room={room} players={players} />;
+    if (room.host_player_id === null) return <HostSetupForm room={room} />;
 
     return (
         <JoinNameForm
             code={room.code}
-            taken={players.map((player) => player.name)}
             join={(name) => joinRoom(room.id, name)}
             action={action}
         >

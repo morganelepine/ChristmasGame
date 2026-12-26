@@ -22,7 +22,7 @@ Pour chaque carte (« Ouvrir ses cadeaux en avance »), chaque joueur·euse choi
 ### Déroulé d'une partie
 
 1. **Sur un téléphone**, « Créer une partie » ouvre l'écran « Vous êtes l'hôte·sse » : son prénom, le temps par carte et le nombre de cartes, tirées au hasard en commençant par celles jamais jouées sur ce téléphone (une liste à cocher dévoilerait les cartes à l'hôte·sse, qui joue aussi). Rien n'est enregistré avant « Créer la partie ».
-2. Chaque téléphone affiche alors le QR code et le code à 4 lettres pour **les autres joueur·euse·s**, qui s'inscrivent avec leur prénom ou un surnom tiré au hasard. L'hôte·sse peut encore modifier les réglages, puis lance la partie.
+2. Chaque téléphone affiche alors le QR code et le code à 4 lettres pour **les autres joueur·euse·s**, qui s'inscrivent avec leur prénom ou un surnom. L'hôte·sse peut encore modifier les réglages, puis lance la partie.
 3. Pour chaque carte : tout le monde répond, à Esprit commun, l'hôte·sse vérifie les réponses (fusionne celles qui veulent dire la même chose et refuse celles qui sont hors sujet), puis chaque téléphone affiche les réponses, les points et le classement. L'hôte·sse passe à la carte suivante ou termine la partie.
 4. Au classement final, l'hôte·sse peut **rejouer** avec les mêmes joueur·euse·s : scores à zéro, nouvelles cartes.
 

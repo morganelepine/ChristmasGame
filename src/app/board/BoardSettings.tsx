@@ -20,7 +20,7 @@ import {
     type CardKind,
 } from "@/data/board";
 import { cardIdsOf } from "@/lib/boardRules";
-import type { BoardPlayer, BoardRoom, SingleBoardGame } from "@/lib/boardTypes";
+import type { BoardRoom, SingleBoardGame } from "@/lib/boardTypes";
 import { drawDeck } from "@/lib/random";
 import { Term } from "@/app/HowToPlay";
 
@@ -249,36 +249,22 @@ export function SingleGameSettingsFields({
     );
 }
 
-export function BoardHostSetupForm({
-    room,
-    players,
-}: {
-    room: BoardRoom;
-    players: BoardPlayer[];
-}) {
+export function BoardHostSetupForm({ room }: { room: BoardRoom }) {
     if (room.game !== "board")
-        return (
-            <SingleGameHostSetupForm
-                room={{ ...room, game: room.game }}
-                players={players}
-            />
-        );
-    return <BoardGameHostSetupForm room={room} players={players} />;
+        return <SingleGameHostSetupForm room={{ ...room, game: room.game }} />;
+    return <BoardGameHostSetupForm room={room} />;
 }
 
 function SingleGameHostSetupForm({
     room,
-    players,
 }: {
     room: BoardRoom & { game: SingleBoardGame };
-    players: BoardPlayer[];
 }) {
     const [settings, setSettings] = useState(() => singleGameSettings(room));
     const { playedIds } = usePlayedCards();
 
     return (
         <HostSetupFrame
-            taken={players.map((player) => player.name)}
             create={async (name) => {
                 await joinBoardRoom(room.id, name);
                 await saveSingleGameSettings(room, settings, playedIds);
@@ -299,13 +285,7 @@ function SingleGameHostSetupForm({
     );
 }
 
-function BoardGameHostSetupForm({
-    room,
-    players,
-}: {
-    room: BoardRoom;
-    players: BoardPlayer[];
-}) {
+function BoardGameHostSetupForm({ room }: { room: BoardRoom }) {
     const [settings, setSettings] = useState<BoardSettingsValue>({
         solo: room.solo,
         gifts: room.gifts,
@@ -316,7 +296,6 @@ function BoardGameHostSetupForm({
 
     return (
         <HostSetupFrame
-            taken={players.map((player) => player.name)}
             create={async (name) => {
                 await joinBoardRoom(room.id, name);
                 await Promise.all([

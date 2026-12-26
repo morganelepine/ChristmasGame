@@ -360,23 +360,15 @@ function ImpostorVote({
     );
 }
 
-function JoinForm({
-    room,
-    players,
-}: {
-    room: BoardRoom;
-    players: BoardPlayer[];
-}) {
+function JoinForm({ room }: { room: BoardRoom }) {
     const action = useAction();
     if (room.status !== "lobby")
         return <p className="text-xl">Cette partie a déjà commencé.</p>;
     // The first person to sign up becomes the host and sets the game up.
-    if (room.host_player_id === null)
-        return <BoardHostSetupForm room={room} players={players} />;
+    if (room.host_player_id === null) return <BoardHostSetupForm room={room} />;
     return (
         <JoinNameForm
             code={room.code}
-            taken={players.map((player) => player.name)}
             join={(name) => joinBoardRoom(room.id, name)}
             action={action}
         />
@@ -907,7 +899,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
     if (!me)
         return (
             <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-5 pt-10 text-center">
-                <JoinForm room={room} players={players} />
+                <JoinForm room={room} />
             </main>
         );
 

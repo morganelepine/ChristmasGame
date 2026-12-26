@@ -2,13 +2,11 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useAction } from "@/hooks/useAction";
-import { chosenName } from "@/lib/nicknames";
 import { Button } from "./Button";
 import { ErrorMessage } from "./ErrorMessage";
 import { NameField } from "./NameField";
 
 type Props = {
-    taken: string[];
     // Joins under this name, then saves the settings: joining first makes this
     // phone the host, allowed to save them.
     create: (name: string) => Promise<unknown>;
@@ -21,7 +19,6 @@ type Props = {
 
 // The phone that creates the game, in both engines: it becomes the host.
 export function HostSetupFrame({
-    taken,
     create,
     nameClassName,
     sharedScreen = true,
@@ -33,7 +30,7 @@ export function HostSetupFrame({
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
         if (busy) return;
-        void run(() => create(chosenName(name, taken)));
+        void run(() => create(name.trim()));
     };
 
     return (
@@ -45,7 +42,7 @@ export function HostSetupFrame({
                 ensuite le QR code pour les autres joueur·euse·s.
             </p>
             <div className={nameClassName}>
-                <NameField value={name} onChange={setName} taken={taken} />
+                <NameField value={name} onChange={setName} />
             </div>
             {children}
             <Button type="submit" pending={busy}>
