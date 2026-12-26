@@ -241,14 +241,16 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
             {
                 question: "Que se passe-t-il à la fin du temps ?",
                 answer: [
-                    "Seules les réponses validées comptent. Un texte écrit mais pas validé est perdu : il ne rapporte rien.",
+                    "Seules les réponses validées comptent. Une réponse écrite ou choisie mais pas validée est perdue : elle ne rapporte rien.",
                     "Vous pouvez valider en laissant une des deux réponses vide : elle ne rapporte rien.",
                     "Si tout le monde a répondu avant (toutes les équipes, sur le plateau), on n'attend pas la fin du temps.",
                 ],
             },
             {
                 question: "Peut-on changer une réponse ?",
-                answer: ["Non, une réponse validée est définitive."],
+                answer: [
+                    "Oui, tant que vous ne l'avez pas validée. Une réponse validée est définitive.",
+                ],
             },
             {
                 question: "Peut-on arriver en cours de partie ?",

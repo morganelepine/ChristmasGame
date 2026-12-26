@@ -260,17 +260,23 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Kiwi answers right first; Morgane and Arthur right but slower; the others wrong.
 async function quiz() {
     const host = await boardGame("culture-g");
-    await button(host, /^A\. /).waitFor();
+    await host.getByText(/^A\. /).waitFor();
     await shot(phones.Roxane, "quiz-phone");
     const right = quizAnswer(await host.locator("h1:visible").innerText());
-    const rightChoice = (page) =>
-        button(page, new RegExp(`^[A-D]\\. ${escape(right)}$`)).click();
+    const rightLabel = new RegExp(`^[A-D]\\. ${escape(right)}$`);
+    const answer = async (page, choice) => {
+        await choice.click();
+        await button(page, "Valider ma réponse").click();
+    };
+    const rightChoice = (page) => answer(page, page.getByText(rightLabel));
     const wrongChoice = (page) =>
-        page
-            .getByRole("button", { name: /^[A-D]\. / })
-            .filter({ hasNotText: new RegExp(`^[A-D]\\. ${escape(right)}$`) })
-            .first()
-            .click();
+        answer(
+            page,
+            page
+                .getByText(/^[A-D]\. /)
+                .filter({ hasNotText: rightLabel })
+                .first(),
+        );
     await rightChoice(phones.Kiwi);
     await rightChoice(phones.Morgane);
     await rightChoice(phones.Arthur);
@@ -290,7 +296,8 @@ async function mime() {
     await button(host, "Lancer le chrono").click();
     await phones.Roxane.getByText(/Devinez à voix haute/).waitFor();
     await shot(host, "mime-phone");
-    await host.getByRole("button", { name: "Roxane", exact: true }).click();
+    await pick(host, "Qui a trouvé ?", "Roxane");
+    await button(host, "Valider le résultat").click();
     await phones.Roxane.getByText(/Trouvé par/).waitFor();
     await boardReveal(phones.Roxane, "mime-phone-reveal");
 }
@@ -301,7 +308,8 @@ async function list() {
     await button(host, "Lancer le chrono").click();
     await phones.Roxane.getByText(/répond à voix haute/).waitFor();
     await shot(host, "list-phone");
-    await host.getByRole("button", { name: "5", exact: true }).click();
+    await pick(host, "Combien de bonnes réponses ?", "5");
+    await button(host, "Valider le résultat").click();
     await phones.Roxane.getByText(/5 bonnes réponses/).waitFor();
     await boardReveal(phones.Roxane, "list-phone-reveal");
 }

@@ -16,7 +16,7 @@ const correct = countOf(REWARDS.correct, "point");
 const RULES: Record<SingleBoardGame, { round: ReactNode; points: ReactNode }> =
     {
         quiz: {
-            round: "À chaque question, choisissez la bonne réponse parmi les quatre proposées sur votre téléphone, avant la fin du temps. Une réponse envoyée ne se change plus.",
+            round: "À chaque question, choisissez la bonne réponse parmi les quatre proposées sur votre téléphone, puis validez-la avant la fin du temps. Une réponse validée ne se change plus.",
             points: `La bonne réponse la plus rapide rapporte ${best}, les autres bonnes réponses ${correct}.`,
         },
         mime: {

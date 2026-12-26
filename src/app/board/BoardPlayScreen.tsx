@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { Countdown } from "@/components/Countdown";
 import { unlockAudioOnFirstGesture } from "@/lib/sound";
@@ -98,7 +98,13 @@ import {
     QuizChoices,
     singleGameScores,
 } from "./Results";
-import { BoardLabels, roundMoves, TeamName, unitOf } from "./shared";
+import {
+    BoardLabels,
+    roundMoves,
+    TeamName,
+    unitOf,
+    useTeamLabel,
+} from "./shared";
 
 // Without the board, long enough to see that a new card is coming.
 const QUESTION_DELAY_MS = 3000;
@@ -196,46 +202,6 @@ function MimeCard({ text, solo }: { text: string; solo: boolean }) {
 }
 
 // The host gives the result of a Mime or Cite 5, then the TV shows it.
-function ChallengeResultPicker({
-    room,
-    legend,
-    options,
-    grid = false,
-    run,
-    busy,
-}: {
-    room: BoardRoom;
-    legend: string;
-    options: { result: number; label: ReactNode }[];
-    grid?: boolean;
-    run: Run;
-    busy: boolean;
-}) {
-    return (
-        <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">{legend}</legend>
-            <div
-                className={
-                    grid ? "grid grid-cols-3 gap-2" : "flex flex-col gap-2"
-                }
-            >
-                {options.map(({ result, label }) => (
-                    <Button
-                        key={result}
-                        variant="secondary"
-                        pending={busy}
-                        onClick={() =>
-                            void run(() => showChallengeResult(room, result))
-                        }
-                    >
-                        {label}
-                    </Button>
-                ))}
-            </div>
-        </fieldset>
-    );
-}
-
 function ChallengeResult({
     room,
     run,
@@ -245,39 +211,43 @@ function ChallengeResult({
     run: Run;
     busy: boolean;
 }) {
-    const space = activeSpace(room);
-    if (space === "list")
-        return (
-            <ChallengeResultPicker
-                room={room}
-                legend="Combien de bonnes réponses ?"
-                options={Array.from({ length: LIST_TARGET + 1 }, (_, i) => ({
-                    result: i,
-                    label: i,
-                }))}
-                grid
-                run={run}
-                busy={busy}
-            />
-        );
-    // Mime: the team that found it, 0 for nobody.
-    const finders = room.positions
-        .map((_, i) => i + 1)
-        .filter((team) => team !== room.active_team);
+    const [result, setResult] = useState<number | null>(null);
+    const teamLabel = useTeamLabel();
+    const isList = activeSpace(room) === "list";
+    const options = isList
+        ? Array.from({ length: LIST_TARGET + 1 }, (_, i) => ({
+              value: i,
+              label: String(i),
+          }))
+        : // Mime: the team that found it, 0 for nobody.
+          [
+              ...room.positions
+                  .map((_, i) => i + 1)
+                  .filter((team) => team !== room.active_team)
+                  .map((team) => ({ value: team, label: teamLabel(team) })),
+              { value: 0, label: "Personne n'a trouvé à temps" },
+          ];
+
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        if (result === null) return;
+        void run(() => showChallengeResult(room, result));
+    };
+
     return (
-        <ChallengeResultPicker
-            room={room}
-            legend="Qui a trouvé ?"
-            options={[
-                ...finders.map((team) => ({
-                    result: team,
-                    label: <TeamName team={team} />,
-                })),
-                { result: 0, label: "Personne n'a trouvé à temps" },
-            ]}
-            run={run}
-            busy={busy}
-        />
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            <ChoiceField
+                label={
+                    isList ? "Combien de bonnes réponses ?" : "Qui a trouvé ?"
+                }
+                value={result}
+                options={options}
+                onChange={setResult}
+            />
+            <Button type="submit" pending={busy} disabled={result === null}>
+                {busy ? "Envoi…" : "Valider le résultat"}
+            </Button>
+        </form>
     );
 }
 
@@ -442,40 +412,56 @@ function QuizForm({
     run: Run;
     busy: boolean;
 }) {
+    const [picked, setPicked] = useState<number | null>(null);
     const question = currentQuiz(room);
     const ours = answers.find((answer) => answer.team === me.team);
     if (!question) return null;
+    const choice = ours?.choice ?? picked;
+
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        if (choice === null) return;
+        void run(() => submitBoardAnswer(room, me, { choice }));
+    };
+
     return (
-        <div className="flex flex-col gap-3">
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <h1 className="text-2xl font-bold text-balance">
                 {question.prompt}
             </h1>
-            {choiceOrder(room).map((choice, i) => (
-                <Button
-                    key={choice}
-                    variant={ours?.choice === choice ? "primary" : "secondary"}
-                    pending={busy}
-                    disabled={!!ours && ours.choice !== choice}
-                    aria-pressed={ours?.choice === choice}
-                    onClick={() =>
-                        ours ||
-                        void run(() => submitBoardAnswer(room, me, { choice }))
-                    }
-                    className="text-left"
-                >
-                    {CHOICE_LETTERS[i]}. {question.choices[choice]}
-                </Button>
-            ))}
-            <p className="text-sm text-ink-muted">
+            <ChoiceField
+                label={room.solo ? "Votre réponse" : "La réponse de l'équipe"}
+                value={choice}
+                options={choiceOrder(room).map((value, i) => ({
+                    value,
+                    label: `${CHOICE_LETTERS[i]}. ${question.choices[value]}`,
+                }))}
+                onChange={setPicked}
+                layout="list"
+                disabled={!!ours}
+            />
+            {/* Kept once sent, so that focus is not lost. */}
+            <Button
+                type="submit"
+                pending={busy || !!ours}
+                disabled={choice === null}
+            >
+                {busy
+                    ? "Envoi…"
+                    : ours
+                      ? "Réponse validée"
+                      : room.solo
+                        ? "Valider ma réponse"
+                        : "Valider pour l'équipe"}
+            </Button>
+            <p role="status" className="text-sm text-ink-muted">
                 {ours
                     ? room.solo
                         ? "Réponse verrouillée."
                         : "Réponse de l'équipe verrouillée."
-                    : room.solo
-                      ? `Une seule réponse, la plus rapide gagne ${countOf(REWARDS.best, unitOf(room))}.`
-                      : `Une seule réponse par équipe, la plus rapide gagne ${countOf(REWARDS.best, unitOf(room))}.`}
+                    : `Une fois validée, la réponse est définitive. La bonne réponse validée le plus vite gagne ${countOf(REWARDS.best, unitOf(room))}.`}
             </p>
-        </div>
+        </form>
     );
 }
 
@@ -1169,6 +1155,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                             />
                         ) : (
                             <QuizForm
+                                key={room.round}
                                 room={room}
                                 me={me}
                                 answers={answers}
