@@ -4,11 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/Button";
 import { PLACEHOLDER_OPTION, SelectField } from "@/components/SelectField";
 import type { Run } from "@/hooks/useAction";
-import { freezeGift, nextTurn, rollAgain, setGifts } from "@/lib/board";
+import { nextTurn, rollAgain, setGifts } from "@/lib/board";
 import {
     currentFateCard,
-    frozenUntil,
-    isFrozen,
     moveTeam,
     neighbor,
     randomOther,
@@ -34,7 +32,6 @@ export function FateControls({ room, players, run, busy }: Props) {
     const label = useTeamLabel();
     const card = currentFateCard(room);
     const team = room.active_team ?? 1;
-    const turn = room.turn;
     const members = players.filter((player) => player.team === team);
     const [memberId, setMemberId] = useState(members[0]?.id ?? "");
     const [targetId, setTargetId] = useState("");
@@ -47,10 +44,7 @@ export function FateControls({ room, players, run, busy }: Props) {
     if (!card) return null;
     const { effect } = card;
     const member = players.find((player) => player.id === memberId);
-    const movable = (player: BoardPlayer) => !isFrozen(player, turn);
-    const others = players.filter(
-        (player) => player.id !== memberId && movable(player),
-    );
+    const others = players.filter((player) => player.id !== memberId);
     const target = others.find((player) => player.id === targetId);
     const second = others.find(
         (player) => player.id === secondId && player.id !== targetId,
@@ -70,11 +64,6 @@ export function FateControls({ room, players, run, busy }: Props) {
             options={members.map(playerOption)}
             onChange={setMemberId}
         />
-    );
-    const frozenNote = member && !movable(member) && (
-        <p className="text-ink-muted">
-            Le cadeau de {member.name} est gelé : il ne bouge pas.
-        </p>
     );
     const choosePlayer = (
         label: string,
@@ -108,13 +97,11 @@ export function FateControls({ room, players, run, busy }: Props) {
 
     switch (effect.kind) {
         case "swapNeighbor": {
-            const other =
-                member && neighbor(players, member, effect.side, turn);
+            const other = member && neighbor(players, member, effect.side);
             return (
                 <>
                     {memberPicker}
-                    {frozenNote}
-                    {member && other && movable(member) && (
+                    {member && other && (
                         <p>
                             {member.name} échange avec {other.name}.
                         </p>
@@ -124,10 +111,7 @@ export function FateControls({ room, players, run, busy }: Props) {
                         onClick={() =>
                             finish(() =>
                                 member && other
-                                    ? setGifts(
-                                          room,
-                                          swapGifts(member, other, turn),
-                                      )
+                                    ? setGifts(room, swapGifts(member, other))
                                     : Promise.resolve(),
                             )
                         }
@@ -145,7 +129,7 @@ export function FateControls({ room, players, run, busy }: Props) {
                         finish(() =>
                             setGifts(
                                 room,
-                                rotateGifts(players, effect.direction, turn),
+                                rotateGifts(players, effect.direction),
                             ),
                         )
                     }
@@ -158,7 +142,6 @@ export function FateControls({ room, players, run, busy }: Props) {
             return (
                 <>
                     {memberPicker}
-                    {frozenNote}
                     {choosePlayer(
                         effect.kind === "steal"
                             ? "Quel cadeau prendre ?"
@@ -171,10 +154,7 @@ export function FateControls({ room, players, run, busy }: Props) {
                         disabled={!target || !member}
                         onClick={() =>
                             finish(() =>
-                                setGifts(
-                                    room,
-                                    swapGifts(member!, target!, turn),
-                                ),
+                                setGifts(room, swapGifts(member!, target!)),
                             )
                         }
                     >
@@ -195,18 +175,16 @@ export function FateControls({ room, players, run, busy }: Props) {
             return (
                 <>
                     {memberPicker}
-                    {frozenNote}
                     <Button
                         pending={busy}
                         onClick={() =>
                             finish(async () => {
                                 const other =
-                                    member &&
-                                    randomOther(players, member, turn);
+                                    member && randomOther(players, member);
                                 if (member && other)
                                     await setGifts(
                                         room,
-                                        swapGifts(member, other, turn),
+                                        swapGifts(member, other),
                                     );
                             })
                         }
@@ -230,34 +208,11 @@ export function FateControls({ room, players, run, busy }: Props) {
                         disabled={!target || !second}
                         onClick={() =>
                             finish(() =>
-                                setGifts(
-                                    room,
-                                    swapGifts(target!, second!, turn),
-                                ),
+                                setGifts(room, swapGifts(target!, second!)),
                             )
                         }
                     >
                         Échanger leurs cadeaux
-                    </Button>
-                </>
-            );
-        case "freeze":
-            return (
-                <>
-                    {memberPicker}
-                    <Button
-                        pending={busy}
-                        disabled={!member}
-                        onClick={() =>
-                            finish(() =>
-                                freezeGift(
-                                    member!,
-                                    frozenUntil(room, effect.turns),
-                                ),
-                            )
-                        }
-                    >
-                        Geler le cadeau
                     </Button>
                 </>
             );

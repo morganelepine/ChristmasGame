@@ -426,14 +426,6 @@ export function teamRanking(room: BoardRoom) {
     }));
 }
 
-// A frozen gift does not move at all, whoever triggers the card.
-export const isFrozen = (player: BoardPlayer, turn: number) =>
-    player.frozen_until >= turn;
-
-// "Turns" on cards are full rounds: every team rolls once per turn.
-export const frozenUntil = (room: BoardRoom, turns: number) =>
-    room.turn + turns * teamCount(room);
-
 // People sit around the table in the order they joined.
 export const seatingOrder = (players: BoardPlayer[]) =>
     [...players].sort(byTime);
@@ -442,50 +434,34 @@ export type GiftChange = { players: string[]; gifts: number[] };
 
 const noChange: GiftChange = { players: [], gifts: [] };
 
-export function swapGifts(
-    a: BoardPlayer,
-    b: BoardPlayer,
-    turn: number,
-): GiftChange {
-    if (a.id === b.id || isFrozen(a, turn) || isFrozen(b, turn)) {
-        return noChange;
-    }
+export function swapGifts(a: BoardPlayer, b: BoardPlayer): GiftChange {
+    if (a.id === b.id) return noChange;
     return { players: [a.id, b.id], gifts: [b.gift, a.gift] };
 }
 
-// Closest person on that side whose gift can move.
 export function neighbor(
     players: BoardPlayer[],
     player: BoardPlayer,
     side: "left" | "right",
-    turn: number,
 ): BoardPlayer | null {
     const seats = seatingOrder(players);
     const start = seats.findIndex((seat) => seat.id === player.id);
+    if (start === -1 || seats.length < 2) return null;
     const step = side === "left" ? 1 : -1;
-    const count = seats.length;
-    for (let offset = 1; offset < count; offset++) {
-        const seat = seats[(((start + step * offset) % count) + count) % count];
-        if (!isFrozen(seat, turn)) return seat;
-    }
-    return null;
+    return seats[(start + step + seats.length) % seats.length];
 }
 
-// Gifts pass to the left (1) or right (-1); frozen gifts stay where they are.
+// Gifts pass to the left (1) or right (-1).
 export function rotateGifts(
     players: BoardPlayer[],
     direction: 1 | -1,
-    turn: number,
 ): GiftChange {
-    const moving = seatingOrder(players).filter(
-        (player) => !isFrozen(player, turn),
-    );
-    if (moving.length < 2) return noChange;
+    const seats = seatingOrder(players);
+    if (seats.length < 2) return noChange;
     return {
-        players: moving.map((player) => player.id),
-        gifts: moving.map(
-            (_, i) =>
-                moving[(i - direction + moving.length) % moving.length].gift,
+        players: seats.map((player) => player.id),
+        gifts: seats.map(
+            (_, i) => seats[(i - direction + seats.length) % seats.length].gift,
         ),
     };
 }
@@ -493,11 +469,8 @@ export function rotateGifts(
 export function randomOther(
     players: BoardPlayer[],
     player: BoardPlayer,
-    turn: number,
     random: () => number = Math.random,
 ): BoardPlayer | null {
-    const others = players.filter(
-        (other) => other.id !== player.id && !isFrozen(other, turn),
-    );
+    const others = players.filter((other) => other.id !== player.id);
     return others.length ? others[Math.floor(random() * others.length)] : null;
 }

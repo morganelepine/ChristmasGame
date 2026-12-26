@@ -14,7 +14,6 @@ import {
     commonColumnMoves,
     commonMoves,
     everyoneAnswered,
-    frozenUntil,
     everyoneVoted,
     impostorMoves,
     impostorOf,
@@ -70,14 +69,13 @@ const room = (changes: Partial<BoardRoom> = {}): BoardRoom => ({
     ...changes,
 });
 
-const player = (name: string, gift: number, frozen_until = 0): BoardPlayer => ({
+const player = (name: string, gift: number): BoardPlayer => ({
     id: name,
     room_id: "room-1",
     name,
     user_id: null,
     team: 1,
     gift,
-    frozen_until,
     created_at: `2026-12-24T20:00:0${gift}.000000+00:00`,
 });
 
@@ -301,46 +299,40 @@ describe("pawns", () => {
 });
 
 describe("gifts", () => {
-    const turn = 5;
     const [ana, ben, cleo, dan] = [
         player("ana", 1),
         player("ben", 2),
-        player("cleo", 3, 6),
+        player("cleo", 3),
         player("dan", 4),
     ];
     const players = [dan, cleo, ben, ana];
 
-    test("frozen gifts cannot be swapped", () => {
-        expect(swapGifts(ana, ben, turn)).toEqual({
+    test("two people swap their gifts", () => {
+        expect(swapGifts(ana, ben)).toEqual({
             players: ["ana", "ben"],
             gifts: [2, 1],
         });
-        expect(swapGifts(ana, cleo, turn).players).toEqual([]);
-        expect(swapGifts(ana, cleo, 7).players).toEqual(["ana", "cleo"]);
+        expect(swapGifts(ana, ana).players).toEqual([]);
     });
 
-    test("neighbours follow the joining order, skip frozen gifts and wrap", () => {
-        expect(neighbor(players, ben, "left", turn)?.id).toBe("dan");
-        expect(neighbor(players, ana, "right", turn)?.id).toBe("dan");
-        expect(neighbor(players, dan, "left", turn)?.id).toBe("ana");
+    test("neighbours follow the joining order and wrap", () => {
+        expect(neighbor(players, ben, "left")?.id).toBe("cleo");
+        expect(neighbor(players, ana, "right")?.id).toBe("dan");
+        expect(neighbor(players, dan, "left")?.id).toBe("ana");
     });
 
-    test("rotation leaves frozen gifts in place", () => {
-        expect(rotateGifts(players, 1, turn)).toEqual({
-            players: ["ana", "ben", "dan"],
-            gifts: [4, 1, 2],
+    test("rotation passes every gift to the next person", () => {
+        expect(rotateGifts(players, 1)).toEqual({
+            players: ["ana", "ben", "cleo", "dan"],
+            gifts: [4, 1, 2, 3],
         });
     });
 
-    test("random swaps never pick oneself or a frozen gift", () => {
+    test("random swaps never pick oneself", () => {
         for (const value of [0, 0.5, 0.99]) {
-            const other = randomOther(players, ana, turn, () => value);
-            expect(["ben", "dan"]).toContain(other?.id);
+            const other = randomOther(players, ana, () => value);
+            expect(["ben", "cleo", "dan"]).toContain(other?.id);
         }
-    });
-
-    test("freezing lasts full rounds of every team", () => {
-        expect(frozenUntil(room({ turn: 5 }), 3)).toBe(5 + 3 * 3);
     });
 });
 

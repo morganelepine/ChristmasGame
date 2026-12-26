@@ -239,13 +239,6 @@ export async function setGifts(room: BoardRoom, change: GiftChange) {
     });
 }
 
-export const freezeGift = (player: BoardPlayer, frozenUntil: number) =>
-    rpc("board_freeze_gift", {
-        p_room_id: player.room_id,
-        p_player_id: player.id,
-        p_until: frozenUntil,
-    });
-
 // "Rennes en forme": the team rolls again and plays another game, from its own phone or the host's.
 export const rollAgain = (room: BoardRoom) =>
     rpc("board_roll_again", {

@@ -57,8 +57,6 @@ export type BoardPlayer = {
     user_id: string | null;
     team: number | null;
     gift: number;
-    // Last turn during which this gift cannot move.
-    frozen_until: number;
     created_at: string;
 };
 

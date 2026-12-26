@@ -550,7 +550,6 @@ export type FateEffect =
     | { kind: "swapRandom" }
     | { kind: "swapTwoOthers" }
     | { kind: "shakeThenSwap" }
-    | { kind: "freeze"; turns: number }
     | { kind: "move"; steps: number }
     | { kind: "moveOther"; steps: number }
     | { kind: "rollAgain" };
@@ -561,10 +560,11 @@ export type FateCard = {
     text: string;
     effect: FateEffect;
     // Fewer people would make the card pointless (same neighbour on both sides, no one
-    // else to pick) or block the game (no gift left to swap).
+    // else to pick).
     minPlayers?: number;
 };
 
+// The ids come from the positions: the server checks the one of "Rennes en forme".
 const fate: Omit<FateCard, "id">[] = [
     {
         title: "Bon voisinage",
@@ -608,10 +608,10 @@ const fate: Omit<FateCard, "id">[] = [
         effect: { kind: "shakeThenSwap" },
     },
     {
-        title: "Papier collant",
-        text: "Votre cadeau est gelé : personne ne peut vous le prendre pendant 3 tours.",
-        effect: { kind: "freeze", turns: 3 },
-        minPlayers: 4,
+        title: "Pioche surprise",
+        text: "Échangez votre cadeau avec celui d'une personne tirée au hasard.",
+        effect: { kind: "swapRandom" },
+        minPlayers: 3,
     },
     {
         title: "Traîneau express",
@@ -637,12 +637,6 @@ const fate: Omit<FateCard, "id">[] = [
         title: "Rennes en forme",
         text: "Relancez le dé et jouez un autre jeu !",
         effect: { kind: "rollAgain" },
-    },
-    {
-        title: "Pioche surprise",
-        text: "Échangez votre cadeau avec celui d'une personne tirée au hasard.",
-        effect: { kind: "swapRandom" },
-        minPlayers: 3,
     },
 ];
 

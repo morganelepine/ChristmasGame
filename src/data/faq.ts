@@ -223,7 +223,7 @@ export const FAQ: { title: string; entries: FaqEntry[] }[] = [
                 question: "Que font les cartes Coup du sort ?",
                 answer: [
                     "Une case sur trois du plateau est un Coup du sort. Quand les cases gagnées par l'équipe dont c'est le tour arrêtent son pion dessus, elle tire une carte depuis son téléphone. Sans l'option cadeaux, les cartes font avancer ou reculer une équipe d'1 ou 2 cases, ou relancer le dé pour jouer un autre jeu.",
-                    "Avec l'option cadeaux, d'autres cartes font aussi circuler les cadeaux : échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner, en geler un pour quelques tours…",
+                    "Avec l'option cadeaux, d'autres cartes font aussi circuler les cadeaux : échanger le sien avec un·e voisin·e, en voler un, tous les faire tourner…",
                 ],
             },
             {

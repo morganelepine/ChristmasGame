@@ -64,7 +64,7 @@ const STEPS: Step[] = [
                 reculer, relancer le dé…{"\n"}
                 Avec l&apos;<Term>option cadeaux</Term>, les cartes{" "}
                 <Term>Coup du sort</Term> font aussi circuler les cadeaux&nbsp;:
-                échanger le sien avec un·e voisin·e, en voler un, le geler…
+                échanger le sien avec un·e voisin·e, en voler un…
             </>
         ),
         image: boardFate,

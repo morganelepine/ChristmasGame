@@ -38,7 +38,6 @@ import {
     whoMoves,
     whoRound,
     majorityGroups,
-    isFrozen,
     teamRanking,
     type ColumnMove,
 } from "@/lib/boardRules";
@@ -130,9 +129,6 @@ function GiftLine({ player, room }: { player: BoardPlayer; room: BoardRoom }) {
         <li>
             {player.name} ~ cadeau{" "}
             <strong className="text-accent">n° {player.gift}</strong>
-            {isFrozen(player, room.turn) && room.turn > 0 && (
-                <span className="text-ink-muted"> (gelé)</span>
-            )}
         </li>
     );
 }
