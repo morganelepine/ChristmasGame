@@ -131,9 +131,9 @@ const CHALLENGE_SECONDS: Record<ChallengeKind, number> = {
     impostor: IMPOSTOR_SECONDS,
 };
 
-// The challenges share the server's "mime" status: a timer, then the host gives the result.
+// Mime, Cite 5 and Imposteur: a timer, then the host gives the result.
 export const showChallengeResult = (room: BoardRoom, result: number) =>
-    update(room, "mime", { status: "reveal", challenge_result: result });
+    update(room, "challenge", { status: "reveal", challenge_result: result });
 
 // Imposteur: the votes decide.
 export function revealImpostor(
@@ -149,7 +149,7 @@ export function revealImpostor(
 }
 
 const startChallenge = (room: BoardRoom, kind: ChallengeKind) =>
-    rpc("board_start_mime", {
+    rpc("board_start_challenge", {
         p_room_id: room.id,
         p_expected_round: room.round,
         p_question_id: nextChallenge(room, kind)?.id,
@@ -269,17 +269,8 @@ export const takeBoardHost = (room: BoardRoom) =>
 
 // Back to the lobby with the same players and teams; gifts stay where they are.
 // Without the board, deck: the new cards, drawn as in the card games.
-export async function restartBoardGame(room: BoardRoom, deck?: string[]) {
-    await rpc("board_restart_game", { p_room_id: room.id });
-    if (deck)
-        await execute(
-            getSupabase()
-                .from("board_rooms")
-                .update({ deck })
-                .eq("id", room.id)
-                .eq("status", "lobby"),
-        );
-}
+export const restartBoardGame = (room: BoardRoom, deck?: string[]) =>
+    rpc("board_restart_game", { p_room_id: room.id, p_deck: deck ?? null });
 
 export async function endBoardGame(room: BoardRoom) {
     await update(room, room.status, { status: "ended" });

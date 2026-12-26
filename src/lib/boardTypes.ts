@@ -12,7 +12,7 @@ export type BoardStatus =
     | "grouping"
     | "reveal"
     | "fate"
-    | "mime"
+    | "challenge"
     | "ended";
 
 export type BoardRoom = {

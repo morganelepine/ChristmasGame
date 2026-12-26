@@ -635,7 +635,7 @@ function CenterPanel({
                     <p className="text-4xl">{fate.text}</p>
                 </div>
             ) : null;
-        case "mime": {
+        case "challenge": {
             const list =
                 space === "list" ? currentChallenge(room, "list") : undefined;
             const countdown = (

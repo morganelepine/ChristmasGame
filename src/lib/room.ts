@@ -120,51 +120,25 @@ export const submitAnswer = (
 export const roundResult = (room: Room, answers: Answer[]) =>
     computeRound(answers, room, currentCardType(room));
 
-// scored_round acts as a lock so points are never added twice for the same round.
-async function applyScores(room: Room, players: Player[], answers: Answer[]) {
-    const locked = await execute(
-        rooms()
-            .update({ scored_round: room.round })
-            .eq("id", room.id)
-            .lt("scored_round", room.round)
-            .select("id"),
-    );
-    if (!locked?.length) return;
-
-    const { points } = roundResult(room, answers);
-    await Promise.all(
-        players
-            .filter((player) => points[player.id])
-            .map((player) =>
-                execute(
-                    getSupabase()
-                        .from("players")
-                        .update({ score: player.score + points[player.id] })
-                        .eq("id", player.id),
-                ),
-            ),
-    );
-}
+// The server adds the points and locks the round in one call: never twice, never half.
+const applyScores = (room: Room, answers: Answer[]) =>
+    rpc("apply_scores", {
+        p_room_id: room.id,
+        p_round: room.round,
+        p_points: roundResult(room, answers).points,
+    });
 
 export const hasNextCard = (room: Room) => room.round < room.deck.length;
 
-export async function goToNextCard(
-    room: Room,
-    players: Player[],
-    answers: Answer[],
-) {
-    await applyScores(room, players, answers);
+export async function goToNextCard(room: Room, answers: Answer[]) {
+    await applyScores(room, answers);
     if (hasNextCard(room)) await startNextRound(room);
-    else await endGame(room, players, answers);
+    else await endGame(room, answers);
 }
 
-export async function endGame(
-    room: Room,
-    players: Player[],
-    answers: Answer[],
-) {
+export async function endGame(room: Room, answers: Answer[]) {
     if (room.status === "grouping" || room.status === "reveal")
-        await applyScores(room, players, answers);
+        await applyScores(room, answers);
     await execute(rooms().update({ status: "ended" }).eq("id", room.id));
 }
 

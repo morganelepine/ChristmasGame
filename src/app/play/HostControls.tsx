@@ -111,9 +111,7 @@ export function HostControls({ room, players, answers }: Props) {
             {room.status === "reveal" && (
                 <Button
                     pending={busy}
-                    onClick={() =>
-                        void run(() => goToNextCard(room, players, answers))
-                    }
+                    onClick={() => void run(() => goToNextCard(room, answers))}
                 >
                     {hasNextCard(room)
                         ? "Carte suivante"
@@ -124,9 +122,7 @@ export function HostControls({ room, players, answers }: Props) {
             {room.status !== "lobby" && room.status !== "ended" && (
                 <EndGameButton
                     busy={busy}
-                    onEnd={() =>
-                        void run(() => endGame(room, players, answers))
-                    }
+                    onEnd={() => void run(() => endGame(room, answers))}
                 />
             )}
 

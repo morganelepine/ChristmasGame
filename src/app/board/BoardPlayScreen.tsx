@@ -639,7 +639,7 @@ function HostControls({
         room.game === "board" ? null : { ...room, game: room.game };
     // Remembered so a later game can avoid repeats (as in the card games).
     const playing =
-        room.status === "answering" || room.status === "mime"
+        room.status === "answering" || room.status === "challenge"
             ? room.question_id
             : null;
     useEffect(() => {
@@ -656,7 +656,7 @@ function HostControls({
 
     // As soon as every phone still here has voted.
     const allVoted =
-        room.status === "mime" &&
+        room.status === "challenge" &&
         space === "impostor" &&
         everyoneVoted(players, answers, presence.isAbsent);
     useEffect(() => {
@@ -813,7 +813,7 @@ function HostControls({
                             : "Tour suivant"}
                 </Button>
             )}
-            {room.status === "mime" &&
+            {room.status === "challenge" &&
                 (space === "impostor" ? (
                     <Button
                         variant="secondary"
@@ -899,7 +899,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
             ? nextChallenge(room, "mime")
             : currentChallenge(room, "mime");
     const list =
-        room.status === "mime" && space === "list"
+        room.status === "challenge" && space === "list"
             ? currentChallenge(room, "list")
             : undefined;
     // Without the board there is no TV: each phone shows the code, who answered and the results.
@@ -1039,7 +1039,7 @@ export function BoardPlayScreen({ code }: { code: string }) {
                     </p>
                 )}
 
-                {room.status === "mime" && (
+                {room.status === "challenge" && (
                     <>
                         {space !== "impostor" && (
                             <div className="flex justify-center">
@@ -1099,12 +1099,12 @@ export function BoardPlayScreen({ code }: { code: string }) {
                     </>
                 )}
 
-                {(room.status === "landed" || room.status === "mime") &&
+                {(room.status === "landed" || room.status === "challenge") &&
                     space === "mime" &&
                     mime &&
                     myTurn && <MimeCard text={mime.text} solo={room.solo} />}
 
-                {room.status === "mime" && single && (
+                {room.status === "challenge" && single && (
                     <p className="text-sm text-ink-muted">
                         {challengeScoring(room)}
                     </p>
